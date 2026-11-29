@@ -133,6 +133,23 @@ export function VoteList({
     else toast.success(`Took ${res.label ?? confirming.label} off the vote`);
   };
 
+  // Tick (or untick) a place, moving your one pick when you only get one. The vote toggle and
+  // the place page's Vote for this both come here.
+  const tapVote = (r: VoteRow) => {
+    if (readOnly) return void toast.info(readOnly);
+    const step = voteStep(mineIds, r.id, maxPicks);
+    if (step.kind === "none") return;
+    // All picks used: say so here rather than send a vote the server will turn down.
+    if (step.kind === "full") return void toast.info(`That's your ${step.max} picks. Untick one to swap it.`);
+    play(r.mine ? "deselect" : "select");
+    startVote(async () => {
+      moveVote(r.id);
+      // Moving your one pick is safe to resend; a tick or untick isn't.
+      const res = await send(() => vote(r.id), { what: "your vote", retry: step.kind === "move" });
+      if (res && res.error) toast.error(res.error);
+    });
+  };
+
   // The vote toggle: tick (or untick) a place, moving your one pick when you only get one.
   const voteButton = (r: VoteRow) =>
     open && (
@@ -145,20 +162,7 @@ export function VoteList({
         aria-pressed={r.mine}
         aria-label={r.mine ? (picked > 1 || maxPicks > 1 ? `Untick ${r.label}` : `Your pick: ${r.label}`) : `Vote for ${r.label}`}
         disabled={!canVote || (voting && maxPicks <= 1 && !r.mine)}
-        onClick={() => {
-          if (readOnly) return void toast.info(readOnly);
-          const step = voteStep(mineIds, r.id, maxPicks);
-          if (step.kind === "none") return;
-          // All picks used: say so here rather than send a vote the server will turn down.
-          if (step.kind === "full") return void toast.info(`That's your ${step.max} picks. Untick one to swap it.`);
-          play(r.mine ? "deselect" : "select");
-          startVote(async () => {
-            moveVote(r.id);
-            // Moving your one pick is safe to resend; a tick or untick isn't.
-            const res = await send(() => vote(r.id), { what: "your vote", retry: step.kind === "move" });
-            if (res && res.error) toast.error(res.error);
-          });
-        }}
+        onClick={() => tapVote(r)}
       >
         <Button.Icon as="i" className="ri-check-line" />
       </Button.Root>
@@ -463,7 +467,22 @@ export function VoteList({
           </Modal.Footer>
         </Modal.Content>
       </Modal.Root>
-      <PlaceDetailsSheet place={viewing && { placeId: viewing.place_id, name: viewing.label, address: viewing.note }} onClose={() => setViewing(null)} />
+      <PlaceDetailsSheet
+        place={viewing && { placeId: viewing.place_id, name: viewing.label, address: viewing.note }}
+        onClose={() => setViewing(null)}
+        action={
+          viewing && open && canVote && !readOnly
+            ? {
+                label: viewing.mine ? "Untick it" : "Vote for this",
+                icon: viewing.mine ? "ri-close-line" : "ri-thumb-up-line",
+                onClick: () => {
+                  tapVote(viewing);
+                  setViewing(null);
+                },
+              }
+            : null
+        }
+      />
     </Fresh>
     </GoogleMaps>
   );
