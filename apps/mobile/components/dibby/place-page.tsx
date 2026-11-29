@@ -302,14 +302,14 @@ function ActionBar({ tiles, bottom }: { tiles: Tile[]; bottom: number }) {
   const shadow = useShadow("md");
   return (
     <Reanimated.View entering={FadeInDown.duration(280).delay(120)} pointerEvents="box-none" className="absolute left-4 right-4" style={{ bottom }}>
-      <View className="flex-row gap-1.5 rounded-2xl bg-bg-strong-950 p-1.5" style={shadow}>
+      <View className="flex-row gap-1.5 rounded-lg bg-bg-strong-950 p-1.5" style={shadow}>
         {tiles.slice(0, 4).map((t) => (
           <Pressable
             key={t.label}
             accessibilityRole="button"
             accessibilityLabel={t.label}
             onPress={t.onPress}
-            className={cn("min-h-14 flex-1 items-center justify-center gap-1 rounded-xl px-1 active:opacity-80", t.lead && "bg-primary-base")}
+            className={cn("min-h-14 flex-1 items-center justify-center gap-1 rounded-md px-1 active:opacity-80", t.lead && "bg-primary-base")}
           >
             <Icon name={t.icon} className={cn("text-[20px] leading-[20px]", t.lead ? "text-static-white" : "text-text-white-0")} />
             <Text numberOfLines={1} className={cn("text-[12px] font-sans-semibold leading-[16px]", t.lead ? "text-static-white" : "text-text-white-0")}>
