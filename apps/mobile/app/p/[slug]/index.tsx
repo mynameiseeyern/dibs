@@ -474,7 +474,7 @@ function Vote({ slug, detail, apply }: { slug: string; detail: PlanDetail; apply
         placeId={viewing?.place_id ?? null}
         name={viewing?.label ?? ""}
         address={viewing?.note ?? null}
-        action={viewing && open && full ? { label: viewing.mine ? "Untick it" : "Vote for this", onPress: () => (tap(viewing), setViewing(null)) } : null}
+        action={viewing && open && full ? { label: viewing.mine ? "Untick it" : "Vote for this", icon: viewing.mine ? "close-line" : "thumb-up-line", onPress: () => (tap(viewing), setViewing(null)) } : null}
       />
       <Modal.Root open={locking} onOpenChange={setLocking}>
         <Modal.Content>
