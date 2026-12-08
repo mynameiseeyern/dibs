@@ -19,7 +19,8 @@
     "./plan-text": "./src/plan-text.ts",
     "./moderation": "./src/moderation.ts",
     "./report-reasons": "./src/report-reasons.ts",
-    "./crews": "./src/crews.ts"
+    "./crews": "./src/crews.ts",
+    "./inbox": "./src/inbox.ts"
   },
   "scripts": {
     "test": "vitest run",

@@ -1,0 +1,181 @@
+import "server-only";
+import { FILTERED_NOTE, isFiltered } from "@dibs/shared/moderation";
+import {
+  cleanBody,
+  cleanContext,
+  HOURLY_LIMIT,
+  isKind,
+  isStatus,
+  sortThreads,
+  statusAfterMessage,
+  statusLine,
+  threadUnread,
+  titleFrom,
+  updatesUnread,
+  visibleUpdates,
+  type FeedbackStatus,
+  type FeedbackThread,
+  type FeedbackThreadSummary,
+  type InboxMessage,
+  type InboxResponse,
+} from "@dibs/shared/inbox";
+import { inbox, type MessageRow, type ThreadRow } from "./inbox";
+
+/**
+ * What the inbox routes (and later the web's server actions and /admin) do, with the rules from
+ * @dibs/shared/inbox. Every person-facing call takes the signed-in account's id and checks the
+ * thread is theirs: the store uses the service key, so this is the gate.
+ */
+
+/** The name on team replies and status lines, until the thread's naming is settled (ARV-124). */
+export const TEAM_NAME = process.env.INBOX_TEAM_NAME?.trim() || "Ee";
+
+export class InboxError extends Error {
+  constructor(
+    message: string,
+    readonly status: number
+  ) {
+    super(message);
+  }
+}
+
+const PREVIEW = 120;
+const preview = (m: MessageRow | undefined) => {
+  if (!m) return "";
+  const line = m.body.replace(/\s+/g, " ").trim();
+  return line.length > PREVIEW ? `${line.slice(0, PREVIEW - 1)}…` : line;
+};
+
+function summary(t: ThreadRow, last: MessageRow | undefined): FeedbackThreadSummary {
+  return {
+    id: t.id,
+    kind: t.kind,
+    title: t.title,
+    status: t.status,
+    preview: preview(last),
+    last_message_at: t.last_message_at,
+    unread: threadUnread(t),
+  };
+}
+
+const toMessage = (m: MessageRow): InboxMessage => ({
+  id: m.id,
+  from: m.from,
+  author: m.from === "person" ? null : TEAM_NAME,
+  body: m.body,
+  created_at: m.created_at,
+  reply_to_update: m.reply_to_update,
+});
+
+/** The whole inbox: updates they can see, and their threads with open ones first. */
+export async function loadInbox(userId: string): Promise<InboxResponse> {
+  const [person, updates, threads] = await Promise.all([inbox.person(userId), inbox.listUpdates(), inbox.threadsFor(userId)]);
+  const visible = visibleUpdates(updates, person.first_seen_at);
+  const last = await inbox.lastMessages(threads.map((t) => t.id));
+  const list = sortThreads(threads).map((t) => summary(t, last.get(t.id)));
+  return {
+    updates: visible.map((u) => ({
+      id: u.note_id,
+      title: u.title,
+      markdown: u.markdown,
+      posted_at: u.posted_at,
+      unread: !person.updates_read_at || u.posted_at > person.updates_read_at,
+    })),
+    threads: list,
+    unread: updatesUnread(visible, person.updates_read_at) + list.filter((t) => t.unread).length,
+  };
+}
+
+async function ownThread(userId: string, threadId: string): Promise<ThreadRow> {
+  const t = await inbox.getThread(threadId);
+  // Someone else's thread looks the same as one that doesn't exist.
+  if (!t || t.user_id !== userId) throw new InboxError("Couldn't find that.", 404);
+  return t;
+}
+
+async function threadView(t: ThreadRow): Promise<FeedbackThread> {
+  const messages = await inbox.messages(t.id);
+  return { thread: summary(t, messages.at(-1)), messages: messages.map(toMessage) };
+}
+
+/** One thread with its messages. Opening it counts as reading it. */
+export async function loadThread(userId: string, threadId: string): Promise<FeedbackThread> {
+  const t = await ownThread(userId, threadId);
+  if (threadUnread(t)) {
+    const at = new Date().toISOString();
+    await inbox.updateThread(t.id, { last_read_at: at });
+    t.last_read_at = at;
+  }
+  return threadView(t);
+}
+
+/** Checks a person's message before it's saved: something to say, nothing filtered, under the hourly limit. */
+async function checkPersonMessage(userId: string, raw: unknown): Promise<string> {
+  const body = cleanBody(raw);
+  if (!body) throw new InboxError("Write something first.", 400);
+  if (isFiltered(body)) throw new InboxError(FILTERED_NOTE, 400);
+  const hourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+  if ((await inbox.sentSince(userId, hourAgo)) >= HOURLY_LIMIT) throw new InboxError("That's a lot in an hour. Give it a bit and try again.", 429);
+  return body;
+}
+
+/** New feedback: a new thread, status Received. `reply_to_update` when it started from an update's Reply. */
+export async function sendFeedback(userId: string, input: Record<string, unknown>): Promise<FeedbackThread> {
+  const kind = isKind(input.kind) ? input.kind : input.reply_to_update ? "other" : null;
+  if (!kind) throw new InboxError("Pick bug, idea or something else.", 400);
+  const body = await checkPersonMessage(userId, input.body);
+  const update = typeof input.reply_to_update === "string" ? await inbox.getUpdate(input.reply_to_update) : null;
+  const replyTo = update?.note_id ?? null;
+  const title = update ? titleFrom(`Re: ${update.title}`) : titleFrom(body);
+  const { thread } = await inbox.createThread(
+    { userId, kind, title },
+    { from: "person", user_id: userId, body, context: cleanContext(input.context), reply_to_update: replyTo },
+  );
+  return threadView(thread);
+}
+
+/** A person's message in their own thread. Replying to something Fixed or Closed reopens it. */
+export async function sendMessage(userId: string, threadId: string, input: Record<string, unknown>): Promise<FeedbackThread> {
+  const t = await ownThread(userId, threadId);
+  const body = await checkPersonMessage(userId, input.body);
+  const status = statusAfterMessage(t.status, "person");
+  await inbox.addMessage(
+    t.id,
+    { from: "person", user_id: userId, body, context: cleanContext(input.context), reply_to_update: null },
+    { needs_reply: true, ...(status !== t.status ? { status } : {}) },
+  );
+  return threadView((await inbox.getThread(t.id))!);
+}
+
+/** `{ updates: true }` marks Updates read. Threads are read by opening them. */
+export async function markUpdatesRead(userId: string): Promise<void> {
+  await inbox.person(userId);
+  await inbox.markUpdatesRead(userId, new Date().toISOString());
+}
+
+// ---------- Team side, for /admin/inbox (ARV-120). Callers check isAdmin() first. ----------
+
+/** A reply from the team. Clears the needs-reply flag and lights the person's unread dot. */
+export async function teamReply(threadId: string, raw: unknown): Promise<MessageRow> {
+  const t = await inbox.getThread(threadId);
+  if (!t) throw new InboxError("Couldn't find that thread.", 404);
+  const body = cleanBody(raw);
+  if (!body) throw new InboxError("Write something first.", 400);
+  const at = new Date().toISOString();
+  return inbox.addMessage(t.id, { from: "team", user_id: null, body, context: {}, reply_to_update: null }, { needs_reply: false, last_team_at: at });
+}
+
+/** Moves a thread's status, with a line in the thread the person sees. `fixedIn` is an update's note id. */
+export async function setStatus(threadId: string, to: unknown, fixedIn?: string | null): Promise<void> {
+  if (!isStatus(to)) throw new InboxError("That's not a status.", 400);
+  const t = await inbox.getThread(threadId);
+  if (!t) throw new InboxError("Couldn't find that thread.", 404);
+  if (t.status === to) return;
+  const update = to === "fixed" && fixedIn ? await inbox.getUpdate(fixedIn) : null;
+  const at = new Date().toISOString();
+  await inbox.addMessage(
+    t.id,
+    { from: "system", user_id: null, body: statusLine(to as FeedbackStatus, TEAM_NAME, update?.title), context: {}, reply_to_update: null },
+    { status: to, last_team_at: at, ...(to === "fixed" ? { fixed_in: update?.note_id ?? null } : {}) },
+  );
+}
