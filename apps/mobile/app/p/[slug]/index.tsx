@@ -26,6 +26,7 @@ import { useSession } from "@/lib/session";
 import { useColour, useShadow } from "@/lib/theme";
 import { cn } from "@/utils/cn";
 import { countdown, whenLong, whenParts } from "@/lib/dates";
+import { addPlanToCalendar } from "@/lib/calendar";
 import { usePlan } from "@/lib/use-plan";
 import { AppBar } from "@/components/dibby/app-bar";
 import { ReportPlan } from "@/components/dibby/report-plan";
@@ -88,7 +89,7 @@ function Plan({ slug, detail, apply, refresh }: { slug: string; detail: PlanDeta
     !off && me ? (
       <View className={onePage ? "flex-row flex-wrap gap-4" : "flex-row flex-wrap gap-2"} accessibilityRole="toolbar" accessibilityLabel="Plan actions">
         {locked ? <CircleAction dibs={me.host} icon="whatsapp-line" label="Share" onPress={share} /> : null}
-        {detail.calendar ? <CircleAction icon="calendar-line" label="Calendar" onPress={() => Linking.openURL(detail.calendar!)} /> : null}
+        {detail.calendar ? <CircleAction icon="calendar-line" label="Calendar" onPress={() => addPlanToCalendar(slug, detail)} /> : null}
         {detail.directions ? <CircleAction icon="direction-line" label="Directions" onPress={() => Linking.openURL(detail.directions!)} /> : null}
         {chat ? <CircleAction icon="chat-3-line" label="Chat" badge={detail.unread || undefined} onPress={() => router.push(`/p/${slug}/chat`)} /> : null}
       </View>
