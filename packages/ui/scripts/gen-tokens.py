@@ -118,20 +118,27 @@ tokens = {
   "meta": {"source": "code", "note": "Structure (semantic bg/text/stroke ladder, status families, type-scale names, control sizes) derived from the Align UI-based finance, HR, marketing and AI templates; values come from the Dibs V3 logo (violet #6D4AFF, lime #C8F03C, ink #141216) and the Friends App product plan.", "synced": "2026-10-21"},
   "color": {"themes": [{"id": "light", "name": "Light"}, {"id": "dark", "name": "Dark"}], "tokens": T},
   "type": {
+    "note": "One face for everything: Allo by Josh Puckett (SIL OFL 1.1), a variable font with weight, optical size and roundness (ROND) axes. The web loads the variable file; the app loads static cuts (fonts/Allo/README.md). Titles go rounder (font-round-title); numbers and codes use tabular figures instead of a mono face.",
     "fonts": [
-      {"family": "DM Mono", "file": "fonts/DMMono-Regular.ttf", "weight": "400", "style": "normal"},
-      {"family": "DM Mono", "file": "fonts/DMMono-Medium.ttf", "weight": "500", "style": "normal"}],
-    "families": {"display": "\"Bricolage Grotesque Variable\", \"Bricolage Grotesque\", Figtree, system-ui, sans-serif", "sans": "Figtree, \"DM Sans\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
-                 "mono": "\"DM Mono\", ui-monospace, \"SF Mono\", Menlo, monospace"},
+      {"family": "Allo", "file": "fonts/Allo/AlloVariable-latin.woff2", "weight": "100 900", "style": "normal"},
+      {"family": "Allo", "file": "fonts/Allo/Allo-Regular.otf", "weight": "400", "style": "normal"},
+      {"family": "Allo", "file": "fonts/Allo/Allo-Medium.otf", "weight": "500", "style": "normal"},
+      {"family": "Allo", "file": "fonts/Allo/Allo-SemiBold.otf", "weight": "600", "style": "normal"},
+      {"family": "Allo", "file": "fonts/Allo/Allo-Bold.otf", "weight": "700", "style": "normal"},
+      {"family": "Allo", "file": "fonts/Allo/Allo-ExtraBold.otf", "weight": "800", "style": "normal"},
+      {"family": "Allo Title", "file": "fonts/Allo/AlloTitle-Bold.ttf", "weight": "700", "style": "normal"},
+      {"family": "Allo Title", "file": "fonts/Allo/AlloTitle-ExtraBold.ttf", "weight": "800", "style": "normal"}],
+    "families": {"display": "Allo, system-ui, -apple-system, \"Segoe UI\", sans-serif", "sans": "Allo, system-ui, -apple-system, \"Segoe UI\", sans-serif",
+                 "mono": "Allo, ui-monospace, \"SF Mono\", Menlo, monospace"},
     "groups": [
       {"name": "Title", "family": "display", "styles": [
-        {"name": "title-display", "fontSize": "56px", "lineHeight": "60px", "fontWeight": 800, "letterSpacing": "-0.015em", "opticalSize": 96, "fontWidth": "font-width-title-lg", "sample": "suggest it, square up", "usage": "Marketing heroes on screens ≥ 768px. On phones use title-h2."},
-        {"name": "title-h1", "fontSize": "44px", "lineHeight": "48px", "fontWeight": 800, "letterSpacing": "-0.01em", "opticalSize": 96, "fontWidth": "font-width-title-lg", "sample": "Friday dinner?", "usage": "Page hero on tablet/desktop. On phones step down to title-h3. Always sentence case or lowercase, never Title Case."},
-        {"name": "title-h2", "fontSize": "36px", "lineHeight": "42px", "fontWeight": 800, "letterSpacing": "-0.01em", "opticalSize": 96, "fontWidth": "font-width-title-lg", "sample": "Who’s in?", "usage": "Section heroes; the largest title on phones."},
-        {"name": "title-h3", "fontSize": "30px", "lineHeight": "36px", "fontWeight": 700, "letterSpacing": "-0.005em", "opticalSize": 72, "fontWidth": "font-width-title-lg", "sample": "Thai’s winning", "usage": "Page title on phones."},
-        {"name": "title-h4", "fontSize": "24px", "lineHeight": "30px", "fontWeight": 700, "letterSpacing": "-0.005em", "opticalSize": 72, "fontWidth": "font-width-title-md", "sample": "Up next", "usage": "Card and sheet titles."},
-        {"name": "title-h5", "fontSize": "20px", "lineHeight": "26px", "fontWeight": 700, "letterSpacing": "0em", "opticalSize": 32, "fontWidth": "font-width-title-sm", "sample": "Who’s coming", "usage": "Section headers inside cards, modal titles on phones."},
-        {"name": "title-h6", "fontSize": "18px", "lineHeight": "24px", "fontWeight": 700, "letterSpacing": "0em", "opticalSize": 24, "fontWidth": "font-width-title-sm", "sample": "Your groups", "usage": "List group headers."}]},
+        {"name": "title-display", "fontSize": "56px", "lineHeight": "60px", "fontWeight": 800, "letterSpacing": "-0.025em", "fontRound": "font-round-title", "sample": "suggest it, square up", "usage": "Marketing heroes on screens ≥ 768px. On phones use title-h2."},
+        {"name": "title-h1", "fontSize": "44px", "lineHeight": "48px", "fontWeight": 800, "letterSpacing": "-0.022em", "fontRound": "font-round-title", "sample": "Friday dinner?", "usage": "Page hero on tablet/desktop. On phones step down to title-h3. Always sentence case or lowercase, never Title Case."},
+        {"name": "title-h2", "fontSize": "36px", "lineHeight": "42px", "fontWeight": 800, "letterSpacing": "-0.018em", "fontRound": "font-round-title", "sample": "Who’s in?", "usage": "Section heroes; the largest title on phones."},
+        {"name": "title-h3", "fontSize": "30px", "lineHeight": "36px", "fontWeight": 700, "letterSpacing": "-0.015em", "fontRound": "font-round-title", "sample": "Thai’s winning", "usage": "Page title on phones."},
+        {"name": "title-h4", "fontSize": "24px", "lineHeight": "30px", "fontWeight": 700, "letterSpacing": "-0.01em", "fontRound": "font-round-title", "sample": "Up next", "usage": "Card and sheet titles."},
+        {"name": "title-h5", "fontSize": "20px", "lineHeight": "26px", "fontWeight": 700, "letterSpacing": "-0.005em", "fontRound": "font-round-title", "sample": "Who’s coming", "usage": "Section headers inside cards, modal titles on phones."},
+        {"name": "title-h6", "fontSize": "18px", "lineHeight": "24px", "fontWeight": 700, "letterSpacing": "0em", "fontRound": "font-round-title", "sample": "Your groups", "usage": "List group headers."}]},
       {"name": "Label", "family": "sans", "styles": [
         {"name": "label-lg", "fontSize": "18px", "lineHeight": "24px", "fontWeight": 600, "letterSpacing": "-0.01em", "sample": "Lock it in", "usage": "Large buttons, prominent row titles."},
         {"name": "label-md", "fontSize": "16px", "lineHeight": "22px", "fontWeight": 600, "letterSpacing": "-0.005em", "sample": "I’m in", "usage": "Default buttons, form labels, list row titles. The workhorse."},
@@ -143,12 +150,12 @@ tokens = {
         {"name": "paragraph-sm", "fontSize": "14px", "lineHeight": "22px", "fontWeight": 400, "letterSpacing": "0em", "sample": "Voting closes Friday 6pm", "usage": "Hints, helper text, secondary row text."},
         {"name": "paragraph-xs", "fontSize": "12px", "lineHeight": "18px", "fontWeight": 400, "letterSpacing": "0.01em", "sample": "18+ only. No cut, no stakes.", "usage": "Legal and captions only."}]},
       {"name": "Subheading", "family": "sans", "styles": [
-        {"name": "subheading-sm", "fontSize": "13px", "lineHeight": "16px", "fontWeight": 700, "letterSpacing": "0.08em", "sample": "THIS WEEKEND", "usage": "Uppercase eyebrow above a group of rows. Write it in capitals."},
-        {"name": "subheading-xs", "fontSize": "11px", "lineHeight": "14px", "fontWeight": 700, "letterSpacing": "0.08em", "sample": "BETA", "usage": "Uppercase micro-labels inside badges."}]},
+        {"name": "subheading-sm", "fontSize": "13px", "lineHeight": "16px", "fontWeight": 700, "letterSpacing": "0.06em", "sample": "THIS WEEKEND", "usage": "Uppercase eyebrow above a group of rows. Write it in capitals."},
+        {"name": "subheading-xs", "fontSize": "11px", "lineHeight": "14px", "fontWeight": 700, "letterSpacing": "0.06em", "sample": "BETA", "usage": "Uppercase micro-labels inside badges."}]},
       {"name": "Numbers", "family": "mono", "styles": [
-        {"name": "number-lg", "fontSize": "32px", "lineHeight": "36px", "fontWeight": 500, "letterSpacing": "-0.02em", "sample": "$248.60", "usage": "Balances and hero stats."},
-        {"name": "number-md", "fontSize": "16px", "lineHeight": "22px", "fontWeight": 500, "letterSpacing": "0em", "sample": "$42.00", "usage": "Amounts in rows and tables; aligns digits."},
-        {"name": "code", "fontSize": "14px", "lineHeight": "20px", "fontWeight": 400, "letterSpacing": "0em", "sample": "DIBS-7F3K", "usage": "IDs, codes, keyboard keys."}]}]},
+        {"name": "number-lg", "fontSize": "32px", "lineHeight": "36px", "fontWeight": 500, "letterSpacing": "-0.02em", "fontFeature": "\"tnum\"", "sample": "$248.60", "usage": "Balances and hero stats. Tabular figures."},
+        {"name": "number-md", "fontSize": "16px", "lineHeight": "22px", "fontWeight": 500, "letterSpacing": "0em", "fontFeature": "\"tnum\"", "sample": "$42.00", "usage": "Amounts in rows and tables; tabular figures line the digits up."},
+        {"name": "code", "fontSize": "14px", "lineHeight": "20px", "fontWeight": 400, "letterSpacing": "0em", "fontFeature": "\"tnum\", \"ss02\"", "sample": "DIBS-7F3K", "usage": "IDs, codes, keyboard keys. Tabular figures, and ss02 tells I l 1 0 apart."}]}]},
   "spacing": {"tokens": [
     {"name": "space-1", "value": "4px", "usage": "Icon-to-label gap in badges."},
     {"name": "space-2", "value": "8px", "usage": "Gap between an icon and its label; tight stacks."},
@@ -172,10 +179,8 @@ tokens = {
     {"name": "size-control-lg", "value": "52px", "usage": "Large buttons: the one main action at the bottom of a phone screen."},
     {"name": "size-control-md", "value": "44px", "usage": "Default buttons and inputs."},
     {"name": "size-control-sm", "value": "36px", "usage": "Compact buttons inside cards on desktop; pad the hit area to size-tap on touch."}]},
-  "fontWidth": {"note": "Bricolage Grotesque's width axis for title styles, applied as font-stretch. Fonts without a width axis (Figtree, DM Mono) ignore it.", "tokens": [
-    {"name": "font-width-title-lg", "value": "84%", "usage": "title-display to title-h3: the condensed display look."},
-    {"name": "font-width-title-md", "value": "86%", "usage": "title-h4: card and sheet titles."},
-    {"name": "font-width-title-sm", "value": "90%", "usage": "title-h5 and title-h6: small headers stay closer to normal width so they read easily."}]},
+  "fontRound": {"note": "Allo's roundness axis (ROND, 0 sharp to 100 round), applied with font-variation-settings. Text uses the font's default, 50.", "tokens": [
+    {"name": "font-round-title", "value": "80", "usage": "Every title style: softer, rounder corners for the friendly display look."}]},
   "motion": {"note": "Animate only to show cause and effect or to reward a moment. Nothing loops in the background. Under prefers-reduced-motion, 3D moments become a still and a fade.", "tokens": [
     {"name": "motion-fast", "value": "150ms", "usage": "Hover, press, toggles."},
     {"name": "motion-base", "value": "250ms", "usage": "Most transitions: cards appearing, values changing, tabs."},

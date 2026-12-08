@@ -103,31 +103,31 @@ module.exports = {
   },
   "fontFamily": {
     "display": [
-      "BricolageGrotesque_800ExtraBold"
+      "AlloTitle-ExtraBold"
     ],
     "title": [
-      "BricolageGrotesqueTitle"
+      "AlloTitle-ExtraBold"
     ],
     "display-bold": [
-      "BricolageGrotesque_700Bold"
+      "AlloTitle-Bold"
     ],
     "sans": [
-      "Figtree_400Regular"
+      "Allo-Regular"
     ],
     "sans-medium": [
-      "Figtree_500Medium"
+      "Allo-Medium"
     ],
     "sans-semibold": [
-      "Figtree_600SemiBold"
+      "Allo-SemiBold"
     ],
     "sans-bold": [
-      "Figtree_700Bold"
+      "Allo-Bold"
     ],
     "mono": [
-      "DMMono-Regular"
+      "Allo-Regular"
     ],
     "mono-medium": [
-      "DMMono-Medium"
+      "Allo-Medium"
     ]
   },
   "borderRadius": {
@@ -339,124 +339,133 @@ module.exports = {
   },
   "typeStyles": {
     ".text-title-display": {
-      "fontFamily": "BricolageGrotesqueTitle",
+      "fontFamily": "AlloTitle-ExtraBold",
       "fontSize": "56px",
       "lineHeight": "60px",
-      "letterSpacing": "-0.84px"
+      "letterSpacing": "-1.4px"
     },
     ".text-title-h1": {
-      "fontFamily": "BricolageGrotesqueTitle",
+      "fontFamily": "AlloTitle-ExtraBold",
       "fontSize": "44px",
       "lineHeight": "48px",
-      "letterSpacing": "-0.44px"
+      "letterSpacing": "-0.97px"
     },
     ".text-title-h2": {
-      "fontFamily": "BricolageGrotesqueTitle",
+      "fontFamily": "AlloTitle-ExtraBold",
       "fontSize": "36px",
       "lineHeight": "42px",
-      "letterSpacing": "-0.36px"
+      "letterSpacing": "-0.65px"
     },
     ".text-title-h3": {
-      "fontFamily": "BricolageGrotesqueTitle",
+      "fontFamily": "AlloTitle-Bold",
       "fontSize": "30px",
       "lineHeight": "36px",
-      "letterSpacing": "-0.15px"
+      "letterSpacing": "-0.45px"
     },
     ".text-title-h4": {
-      "fontFamily": "BricolageGrotesque_700Bold",
+      "fontFamily": "AlloTitle-Bold",
       "fontSize": "24px",
       "lineHeight": "30px",
-      "letterSpacing": "-0.12px"
+      "letterSpacing": "-0.24px"
     },
     ".text-title-h5": {
-      "fontFamily": "BricolageGrotesque_700Bold",
+      "fontFamily": "AlloTitle-Bold",
       "fontSize": "20px",
       "lineHeight": "26px",
-      "letterSpacing": "0px"
+      "letterSpacing": "-0.1px"
     },
     ".text-title-h6": {
-      "fontFamily": "BricolageGrotesque_700Bold",
+      "fontFamily": "AlloTitle-Bold",
       "fontSize": "18px",
       "lineHeight": "24px",
       "letterSpacing": "0px"
     },
     ".text-label-lg": {
-      "fontFamily": "Figtree_600SemiBold",
+      "fontFamily": "Allo-SemiBold",
       "fontSize": "18px",
       "lineHeight": "24px",
       "letterSpacing": "-0.18px"
     },
     ".text-label-md": {
-      "fontFamily": "Figtree_600SemiBold",
+      "fontFamily": "Allo-SemiBold",
       "fontSize": "16px",
       "lineHeight": "22px",
       "letterSpacing": "-0.08px"
     },
     ".text-label-sm": {
-      "fontFamily": "Figtree_600SemiBold",
+      "fontFamily": "Allo-SemiBold",
       "fontSize": "14px",
       "lineHeight": "20px",
       "letterSpacing": "0px"
     },
     ".text-label-xs": {
-      "fontFamily": "Figtree_600SemiBold",
+      "fontFamily": "Allo-SemiBold",
       "fontSize": "12px",
       "lineHeight": "16px",
       "letterSpacing": "0.06px"
     },
     ".text-paragraph-lg": {
-      "fontFamily": "Figtree_400Regular",
+      "fontFamily": "Allo-Regular",
       "fontSize": "18px",
       "lineHeight": "28px",
       "letterSpacing": "-0.09px"
     },
     ".text-paragraph-md": {
-      "fontFamily": "Figtree_400Regular",
+      "fontFamily": "Allo-Regular",
       "fontSize": "16px",
       "lineHeight": "26px",
       "letterSpacing": "0px"
     },
     ".text-paragraph-sm": {
-      "fontFamily": "Figtree_400Regular",
+      "fontFamily": "Allo-Regular",
       "fontSize": "14px",
       "lineHeight": "22px",
       "letterSpacing": "0px"
     },
     ".text-paragraph-xs": {
-      "fontFamily": "Figtree_400Regular",
+      "fontFamily": "Allo-Regular",
       "fontSize": "12px",
       "lineHeight": "18px",
       "letterSpacing": "0.12px"
     },
     ".text-subheading-sm": {
-      "fontFamily": "Figtree_700Bold",
+      "fontFamily": "Allo-Bold",
       "fontSize": "13px",
       "lineHeight": "16px",
-      "letterSpacing": "1.04px"
+      "letterSpacing": "0.78px"
     },
     ".text-subheading-xs": {
-      "fontFamily": "Figtree_700Bold",
+      "fontFamily": "Allo-Bold",
       "fontSize": "11px",
       "lineHeight": "14px",
-      "letterSpacing": "0.88px"
+      "letterSpacing": "0.66px"
     },
     ".text-number-lg": {
-      "fontFamily": "DMMono-Medium",
+      "fontFamily": "Allo-Medium",
       "fontSize": "32px",
       "lineHeight": "36px",
-      "letterSpacing": "-0.64px"
+      "letterSpacing": "-0.64px",
+      "fontVariant": [
+        "tabular-nums"
+      ]
     },
     ".text-number-md": {
-      "fontFamily": "DMMono-Medium",
+      "fontFamily": "Allo-Medium",
       "fontSize": "16px",
       "lineHeight": "22px",
-      "letterSpacing": "0px"
+      "letterSpacing": "0px",
+      "fontVariant": [
+        "tabular-nums"
+      ]
     },
     ".text-code": {
-      "fontFamily": "DMMono-Regular",
+      "fontFamily": "Allo-Regular",
       "fontSize": "14px",
       "lineHeight": "20px",
-      "letterSpacing": "0px"
+      "letterSpacing": "0px",
+      "fontVariant": [
+        "tabular-nums"
+      ]
     }
   },
   "typeNames": [

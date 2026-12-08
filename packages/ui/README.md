@@ -12,7 +12,7 @@ The Dibby design system in code. The published copy, with live previews of every
 - `docs/brand-book.md`: voice, colour, type, layout, shape, motion and icon rules. Read this first.
 - `docs/components/<Name>.md`: when to use each component and what markup it expects.
 - `assets/logos/`: the V3 "hands up" logo files and how to use them.
-- `fonts/`: DM Mono for amounts and codes.
+- `fonts/Allo/`: Allo, the one face. The web loads `AlloVariable-latin.woff2` (`src/fonts.css`); the app loads the static cuts. See `fonts/Allo/README.md`.
 
 ## Changing tokens
 

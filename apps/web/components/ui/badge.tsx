@@ -10,7 +10,7 @@ const BADGE_ROOT_NAME = 'BadgeRoot';
 const BADGE_ICON_NAME = 'BadgeIcon';
 const BADGE_DOT_NAME = 'BadgeDot';
 
-// AlignUI's Badge API, with the Dibs status families as colours. Pills, Figtree 600 12px,
+// AlignUI's Badge API, with the Dibs status families as colours. Pills, Allo 600 12px,
 // 24px tall; the default (lighter) is a soft fill with -dark text, as in the Dibs Badge.
 // Status always comes with a word or an icon, never colour alone.
 const BADGE_COLORS = {

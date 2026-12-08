@@ -171,7 +171,7 @@ export function DibbyAsks({ stepKey, question, hint, ack, extra }: { stepKey: st
   );
 }
 
-/** The web's `.pf-q`: Bricolage, the narrow title cut, 30/36. */
+/** The web's `.pf-q`: the Allo title cut, 30/36. */
 const QUESTION_TEXT = "font-title text-[30px] leading-[36px] text-text-strong-950";
 
 /** The answers for a question: hidden while Dibby hops and reads it out (`after`: the reading, from talkMs), then easing up. */

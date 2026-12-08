@@ -30,7 +30,7 @@ Open `packages/ui/design-system/index.html` in a browser to see every component 
 - `.db-` classes and the app's own classes are unlayered, so they beat Tailwind utilities. Don't put a `.db-`/app class and a utility for the same property on one element (e.g. use the `hidden` attribute, not the `hidden` class, on a `.section`).
 - No raw hex values in app code.
 - Violet `primary-base` is the brand; lime `accent-base` is the "calling dibs" moment, at most once per screen, always with black text.
-- Headings in Bricolage Grotesque, everything else Figtree, money and codes in DM Mono.
+- One face, Allo (`packages/ui/fonts/Allo`): titles 700–800 and rounder (ROND 80), text at the font's default, money and codes with tabular figures (`number-*`, `code`).
 - Phone first: 16px gutter, one column, main action pinned at the bottom as `<Button.Root size="large" block>`. Tap targets at least 44px.
 - Icons: Remix Icon, either the font (`<i className="ri-… db-icon" aria-hidden="true">`, or `<Button.Icon as="i" className="ri-…" />` inside a component) or `@remixicon/react`. Never emoji as icons.
 - The app is called **Dibby** (capital D in sentences; the logo is lowercase **dibby**). Dibby is the name of the app and of the AI helper in the chat; the next rule says how copy tells them apart. "dibs" is only the verb ("call dibs", the lime moment), never the product name.

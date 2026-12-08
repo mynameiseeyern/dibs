@@ -37,13 +37,13 @@ async function Image({ params }: { params: Promise<{ slug: string }> }) {
   // to "y dumplings". Centred, the square and the full card both read.
   return new ImageResponse(
     (
-      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "space-between", background: OG.violet, color: OG.white, padding: "52px 72px 60px", fontFamily: "Figtree", textAlign: "center" }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 12, fontFamily: "Bricolage", fontSize: 38, letterSpacing: "-0.04em" }}>
+      <div style={{ width: "100%", height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "space-between", background: OG.violet, color: OG.white, padding: "52px 72px 60px", fontFamily: "Allo", textAlign: "center" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 12, fontFamily: "Allo Title", fontSize: 38, letterSpacing: "-0.04em" }}>
           <OgMark size={48} tile="rgba(255,255,255,0.14)" />
           dibby
         </div>
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: 600 }}>
-          <div style={{ display: "flex", justifyContent: "center", textAlign: "center", fontFamily: "Bricolage", fontSize: title.length > 40 ? 54 : title.length > 18 ? 66 : 84, lineHeight: 1.02, letterSpacing: "-0.03em", textDecoration: cancelled ? "line-through" : "none" }}>{title}</div>
+          <div style={{ display: "flex", justifyContent: "center", textAlign: "center", fontFamily: "Allo Title", fontSize: title.length > 40 ? 54 : title.length > 18 ? 66 : 84, lineHeight: 1.02, letterSpacing: "-0.03em", textDecoration: cancelled ? "line-through" : "none" }}>{title}</div>
           {facts.length > 0 && (
             <div style={{ display: "flex", flexDirection: "column", alignItems: "center", fontSize: 32, lineHeight: 1.3, marginTop: 16, opacity: 0.92 }}>
               {facts.map((f) => (

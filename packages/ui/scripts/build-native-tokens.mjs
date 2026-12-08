@@ -62,19 +62,20 @@ for (const tok of t.shadow.tokens) {
 
 // ---------- type ----------
 // Custom fonts on Android can't pick a weight, so each style names its exact face.
+// One face, Allo. React Native can't set variable-font axes, so titles use static cuts made at
+// display optical size and the title roundness (packages/ui/fonts/Allo/README.md), and everything else
+// the font's own static weights. Numbers are Allo too, with tabular figures (fontVariant).
 const faces = {
-  display: { 700: "BricolageGrotesque_700Bold", 800: "BricolageGrotesque_800ExtraBold" },
-  // The big titles' condensed look (font-width-title-lg, 84%). React Native can't set variable-font
-  // axes, so this is a static cut: apps/mobile/assets/fonts/BricolageGrotesque-Title.ttf.
-  title: "BricolageGrotesqueTitle",
-  sans: { 400: "Figtree_400Regular", 500: "Figtree_500Medium", 600: "Figtree_600SemiBold", 700: "Figtree_700Bold" },
-  mono: { 400: "DMMono-Regular", 500: "DMMono-Medium" },
+  display: { 700: "AlloTitle-Bold", 800: "AlloTitle-ExtraBold" },
+  title: "AlloTitle-ExtraBold",
+  sans: { 400: "Allo-Regular", 500: "Allo-Medium", 600: "Allo-SemiBold", 700: "Allo-Bold", 800: "Allo-ExtraBold" },
+  mono: { 400: "Allo-Regular", 500: "Allo-Medium" },
 };
 const px = (v) => parseFloat(v);
 const typeStyles = {};
 for (const g of t.type.groups) {
   for (const s of g.styles) {
-    const face = s.fontWidth === "font-width-title-lg" ? faces.title : faces[g.family]?.[s.fontWeight];
+    const face = faces[g.family]?.[s.fontWeight];
     if (!face) throw new Error(`No ${g.family} face for weight ${s.fontWeight} (${s.name})`);
     const size = px(s.fontSize);
     typeStyles[`.text-${s.name}`] = {
@@ -83,6 +84,7 @@ for (const g of t.type.groups) {
       lineHeight: `${px(s.lineHeight)}px`,
       letterSpacing: `${+(parseFloat(s.letterSpacing ?? "0") * size).toFixed(2)}px`,
       ...(s.textTransform ? { textTransform: s.textTransform } : {}),
+      ...(s.fontFeature?.includes("tnum") ? { fontVariant: ["tabular-nums"] } : {}),
     };
   }
 }

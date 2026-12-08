@@ -1,20 +1,19 @@
 import { useFonts } from "expo-font";
-import { BricolageGrotesque_700Bold, BricolageGrotesque_800ExtraBold } from "@expo-google-fonts/bricolage-grotesque";
-import { Figtree_400Regular, Figtree_500Medium, Figtree_600SemiBold, Figtree_700Bold } from "@expo-google-fonts/figtree";
 
-/** Every face the type styles name (packages/ui/native/theme.cjs), plus the Remix Icon font. */
+/**
+ * Every face the type styles name (packages/ui/native/theme.cjs), plus the Remix Icon font.
+ * One family, Allo: its static weights for text and numbers, and two title cuts made at display
+ * optical size and the title roundness (packages/ui/fonts/Allo/README.md).
+ */
 export function useDibbyFonts() {
   return useFonts({
-    BricolageGrotesque_700Bold,
-    BricolageGrotesque_800ExtraBold,
-    // The condensed cut for title-display to title-h3 (see assets/fonts/README.md).
-    BricolageGrotesqueTitle: require("../assets/fonts/BricolageGrotesque-Title.ttf"),
-    Figtree_400Regular,
-    Figtree_500Medium,
-    Figtree_600SemiBold,
-    Figtree_700Bold,
-    "DMMono-Regular": require("@dibs/ui/fonts/DMMono-Regular.ttf"),
-    "DMMono-Medium": require("@dibs/ui/fonts/DMMono-Medium.ttf"),
+    "Allo-Regular": require("@dibs/ui/fonts/Allo/Allo-Regular.otf"),
+    "Allo-Medium": require("@dibs/ui/fonts/Allo/Allo-Medium.otf"),
+    "Allo-SemiBold": require("@dibs/ui/fonts/Allo/Allo-SemiBold.otf"),
+    "Allo-Bold": require("@dibs/ui/fonts/Allo/Allo-Bold.otf"),
+    "Allo-ExtraBold": require("@dibs/ui/fonts/Allo/Allo-ExtraBold.otf"),
+    "AlloTitle-Bold": require("@dibs/ui/fonts/Allo/AlloTitle-Bold.ttf"),
+    "AlloTitle-ExtraBold": require("@dibs/ui/fonts/Allo/AlloTitle-ExtraBold.ttf"),
     remixicon: require("remixicon/fonts/remixicon.ttf"),
   });
 }

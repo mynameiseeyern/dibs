@@ -45,7 +45,7 @@ export const dark = Object.fromEntries(names.map((n) => [n, pick(n, "dark")])) a
 // Single quotes: these go inside style="…" attributes.
 // Web fonts don't load in Gmail or Outlook, so each stack ends in something close that does.
 export const fonts = {
-  display: `'Bricolage Grotesque', 'Helvetica Neue', Arial, sans-serif`,
-  sans: `Figtree, -apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif`,
-  mono: `'DM Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace`,
+  display: `Allo, -apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif`,
+  sans: `Allo, -apple-system, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif`,
+  mono: `Allo, ui-monospace, 'SF Mono', Menlo, Consolas, monospace`,
 };
