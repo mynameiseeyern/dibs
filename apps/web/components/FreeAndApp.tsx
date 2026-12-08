@@ -15,6 +15,7 @@ const FREE = [
   "Spin the wheel",
   "The Dibby camera",
   "Recaps",
+  "Crews",
 ];
 
 export function AllFree() {
@@ -54,12 +55,10 @@ const APP = [
   "Everything in the browser, plus:",
   "Notifications instead of emails",
   "Every plan you’ve been on, in one spot",
-  "Saved crews: re-invite the same group in a tap",
-  "Scan the receipt to split it",
-  "See when everyone’s free from their calendars",
+  "Crews: your regular groups, with their own plans",
 ];
 
-export function BrowserOrApp({ appLink = true, appStatus = "Coming to iPhone and Android" }: { appLink?: boolean; appStatus?: string }) {
+export function BrowserOrApp({ appLink = true, appStatus = "Coming to iPhone soon, Android after" }: { appLink?: boolean; appStatus?: string }) {
   return (
     <section className="section" aria-labelledby="where-h">
       <h2 id="where-h" className="title-h4">
@@ -94,7 +93,7 @@ export function BrowserOrApp({ appLink = true, appStatus = "Coming to iPhone and
           </ul>
           {appLink && (
             <a className="label-sm" href="/app">
-              Hear when it&rsquo;s out <i className="ri-arrow-right-line db-icon" aria-hidden="true" />
+              Get the beta <i className="ri-arrow-right-line db-icon" aria-hidden="true" />
             </a>
           )}
         </div>

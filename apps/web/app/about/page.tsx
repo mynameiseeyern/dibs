@@ -29,7 +29,7 @@ export default async function About() {
       <section className="landing__hero">
         <h1 className="title-h2">About Dibby</h1>
         <p className="paragraph-lg muted">
-          Dibby gets the group chat from &ldquo;we should&rdquo; to a day, a spot and who&rsquo;s coming, then squares up the bill after.
+          Dibby gets your group chat from &ldquo;we should&rdquo; to a day, a spot and who&rsquo;s coming. Then it works out who owes what.
         </p>
       </section>
 
