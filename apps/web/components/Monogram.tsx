@@ -3,9 +3,9 @@ import type { MonogramColour } from "@dibs/shared/types";
 import * as Avatar from "@/components/ui/avatar";
 import * as AvatarGroup from "@/components/ui/avatar-group";
 
-const SIZE = { sm: "32", md: "40", lg: "56" } as const;
+const SIZE = { sm: "32", md: "40", lg: "56", xl: "80" } as const;
 
-export function Monogram({ name, colour, size }: { name: string; colour: MonogramColour; size?: "sm" | "lg" }) {
+export function Monogram({ name, colour, size }: { name: string; colour: MonogramColour; size?: "sm" | "lg" | "xl" }) {
   return (
     <Avatar.Root color={colour} size={SIZE[size ?? "md"]} aria-hidden="true">
       {monogram(name)}
