@@ -11,6 +11,8 @@ import { Icon, type IconName } from "@/components/ui/icon";
 import { cn } from "@/utils/cn";
 import * as Card from "./card";
 import { StatusPill } from "./status-pill";
+import Reanimated, { FadeIn } from "react-native-reanimated";
+import { useColour } from "@/lib/theme";
 
 export type PlanFact = { icon: IconName; text: string; muted?: boolean };
 
@@ -40,6 +42,8 @@ type PlanCardProps = {
   quiet?: boolean;
   /** The host's ⋯ (plan-menu.tsx), top right. */
   menu?: ReactNode;
+  /** You've said you can't go: the title's crossed out in red and this line sits under it ("Can't make it"). */
+  struck?: string | null;
 };
 
 // The web's status badges (apps/web/lib/status.ts): same words, tones and icons.
@@ -49,7 +53,8 @@ const STATUS: Record<Exclude<PlanStatus, "cancelled">, { label: string; tone: "w
   wrapped: { label: "Wrapped", tone: "primary", icon: "flag-line" },
 };
 
-export function PlanCard({ title, status, category, meta, byline, size = "row", facts = [], footer, className, plain, statusLabel, quiet, menu }: PlanCardProps) {
+export function PlanCard({ title, status, category, meta, byline, size = "row", facts = [], footer, className, plain, statusLabel, quiet, menu, struck }: PlanCardProps) {
+  const red = useColour("error-base");
   const off = status === "cancelled";
   const pill = status && !off ? STATUS[status] : null;
   return (
@@ -75,10 +80,17 @@ export function PlanCard({ title, status, category, meta, byline, size = "row", 
       <View className="gap-0.5">
         <Text
           accessibilityRole="header"
-          className={cn(size === "page" ? "text-title-h3" : quiet ? "text-title-h5" : "text-title-h4", off ? "text-text-sub-600" : "text-text-strong-950")}
+          className={cn(size === "page" ? "text-title-h3" : quiet ? "text-title-h5" : "text-title-h4", off || struck ? "text-text-soft-400" : "text-text-strong-950")}
+          style={struck ? { textDecorationLine: "line-through", textDecorationColor: red } : undefined}
         >
           {title}
         </Text>
+        {struck ? (
+          <Reanimated.View entering={FadeIn.duration(200)} className="flex-row items-center gap-1">
+            <Icon name="close-circle-line" className="text-[14px] leading-[14px] text-error-base" />
+            <Text className="text-label-sm text-error-base">{struck}</Text>
+          </Reanimated.View>
+        ) : null}
         {byline ? <Text className="text-paragraph-sm text-text-sub-600">{byline}</Text> : null}
       </View>
       {facts.length > 0 ? (
@@ -96,7 +108,7 @@ export function PlanCard({ title, status, category, meta, byline, size = "row", 
           <Icon name="close-circle-line" className="text-[16px] leading-[16px] text-warning-dark" />
           <Text className="shrink text-paragraph-sm text-warning-dark">This one&rsquo;s not happening. Nobody owes anything for it.</Text>
         </View>
-      ) : footer ? (
+      ) : footer && !struck ? (
         <View className="flex-row flex-wrap items-center justify-between gap-3">{footer}</View>
       ) : null}
     </Card.Root>
