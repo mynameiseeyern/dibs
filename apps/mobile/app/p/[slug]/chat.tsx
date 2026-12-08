@@ -1,5 +1,5 @@
 import { forwardRef, useCallback, useMemo, useRef, useState, type ComponentRef } from "react";
-import { ActivityIndicator, FlatList, Image, Platform, Pressable, StyleSheet, Text, TextInput, View, type ScrollViewProps } from "react-native";
+import { ActivityIndicator, FlatList, Image, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewProps } from "react-native";
 import Animated, { useAnimatedStyle, type SharedValue } from "react-native-reanimated";
 import type { KeyboardChatScrollViewProps, KeyboardChatScrollViewRef } from "react-native-keyboard-controller";
 import { keyboardController, useKeyboardFromEvents } from "@/lib/keyboard";
@@ -22,6 +22,8 @@ import { chatStamp } from "@/lib/dates";
 import { useColour } from "@/lib/theme";
 import { usePlan } from "@/lib/use-plan";
 import { MotionView } from "@/lib/motion";
+import { PlacePhoto, PlaceSheet, placeLine } from "@/components/dibby/place";
+import { usePlace } from "@/lib/places";
 
 type Chat = NonNullable<PlanDetail["chat"]>;
 type Msg = Chat["messages"][number];
@@ -434,6 +436,7 @@ function Row({
   const from = m.kind === "dibby" ? "dibby" : m.mine ? "me" : "them";
   const below = (
     <>
+      {from === "dibby" ? <DibbyPlaces places={m.places ?? []} /> : null}
       {from === "dibby" ? <DibbyExtras m={m} onDibby={onDibby} /> : null}
       <Reactions all={m.reactions ?? []} options={options} onReact={onReact} />
     </>
@@ -457,6 +460,51 @@ function Row({
       onAccessibilityAction={(e) => e.nativeEvent.actionName === "report" && open()}
     >
       {bubble}
+    </Pressable>
+  );
+}
+
+/**
+ * The places Dibby put on the vote, as a row of tiles under its reply (the web's PlaceTiles):
+ * photo, name, stars and price from Google. Tap one for the full place page.
+ */
+function DibbyPlaces({ places }: { places: NonNullable<Msg["places"]> }) {
+  const [viewing, setViewing] = useState<{ place_id: string; name: string } | null>(null);
+  if (places.length === 0) return null;
+  return (
+    <>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} className="mt-2" contentContainerClassName="gap-2 pr-4" accessibilityLabel="Places Dibby found">
+        {places.map((p) => (
+          <PlaceTile key={p.place_id} place={p} onOpen={() => setViewing(p)} />
+        ))}
+      </ScrollView>
+      <PlaceSheet open={viewing !== null} onOpenChange={(o) => !o && setViewing(null)} placeId={viewing?.place_id ?? null} name={viewing?.name ?? ""} address={null} action={null} />
+    </>
+  );
+}
+
+function PlaceTile({ place: p, onOpen }: { place: NonNullable<Msg["places"]>[number]; onOpen: () => void }) {
+  const info = usePlace(p.place_id);
+  const line = placeLine(info);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${p.name}${line ? `, ${line}` : ""}. ${p.on_vote ? "On the vote" : "Taken off the vote"}. Photos and details`}
+      onPress={onOpen}
+      className="w-44 overflow-hidden rounded-lg border border-stroke-soft-200 bg-bg-white-0 active:opacity-80"
+    >
+      <PlacePhoto place={info} className="h-24 w-full" />
+      <View className="gap-0.5 p-2.5">
+        <Text numberOfLines={1} className="text-label-sm text-text-strong-950">
+          {p.name}
+        </Text>
+        {line ? (
+          <Text numberOfLines={1} className="text-paragraph-xs text-text-sub-600">
+            {line}
+          </Text>
+        ) : null}
+        <Text className={p.on_vote ? "text-paragraph-xs text-primary-dark" : "text-paragraph-xs text-text-soft-400"}>{p.on_vote ? "On the vote" : "Taken off the vote"}</Text>
+      </View>
     </Pressable>
   );
 }
