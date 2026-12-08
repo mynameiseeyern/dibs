@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     "./tokens.css": "./src/tokens.css",
+    "./fonts.css": "./src/fonts.css",
     "./components.css": "./src/components.css",
     "./fonts/*": "./fonts/*",
     "./tokens.json": "./tokens.json",

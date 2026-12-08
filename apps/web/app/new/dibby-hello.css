@@ -23,7 +23,7 @@
   transform: rotate(45deg);
 }
 .dh-line { position: relative; margin: 0; text-align: center; font: 400 18px/26px var(--font-sans); color: var(--text-strong-950); animation: dh-in 200ms ease both; }
-.dh-line--hi { font: 800 24px/30px var(--font-display); font-stretch: var(--font-width-title-lg); letter-spacing: -0.01em; }
+.dh-line--hi { font: 800 24px/30px var(--font-display); font-variation-settings: "ROND" var(--font-round-title); letter-spacing: -0.018em; }
 .dh-hint { margin: 0; color: var(--text-soft-400); animation: dh-in 300ms 600ms ease both; }
 
 .dh-skip {

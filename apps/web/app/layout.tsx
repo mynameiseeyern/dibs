@@ -1,14 +1,7 @@
 import type { Metadata, Viewport } from "next";
-// Fonts are bundled (no Google request at build or run time).
-// Bricolage is the variable font with its weight, width and optical-size axes (title styles set the width).
-import "@fontsource-variable/bricolage-grotesque/standard.css";
-import "@fontsource/figtree/latin-400.css";
-import "@fontsource/figtree/latin-500.css";
-import "@fontsource/figtree/latin-600.css";
-import "@fontsource/figtree/latin-700.css";
-import "@fontsource/figtree/latin-800.css";
-import "@fontsource/dm-mono/latin-400.css";
-import "@fontsource/dm-mono/latin-500.css";
+// Fonts are bundled (no Google request at build or run time): Allo, one variable file with
+// weight, optical size and roundness axes (packages/ui/src/fonts.css).
+import "@dibs/ui/fonts.css";
 import "remixicon/fonts/remixicon.css";
 import "./globals.css";
 import { siteUrl } from "@/lib/site";

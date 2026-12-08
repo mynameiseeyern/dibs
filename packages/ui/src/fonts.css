@@ -1,0 +1,10 @@
+/* Allo by Josh Puckett (SIL OFL 1.1, fonts/Allo/OFL.txt): the one face for titles, text and numbers.
+   The variable file carries weight (100–900), optical size (9–32, follows font-size on its own) and
+   roundness (ROND 0–100, default 50). Subset to Latin; the app uses static cuts (fonts/Allo/README.md). */
+@font-face {
+  font-family: Allo;
+  src: url("../fonts/Allo/AlloVariable-latin.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}

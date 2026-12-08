@@ -23,14 +23,13 @@ Dibby is the friend-group app where a crew talks, decides, turns up and squares 
 - Status families (`success`, `warning`, `error`, `away`, `information`, `verified`, `highlighted`, `feature`, `stable`, `faded`) each come as `-base` (solid, ink text), `-dark` (text), `-light` (border) and `-lighter` (soft fill). Put `-dark` text on `-lighter` fills. Status always comes with a word or icon, never colour alone.
 - Every text pair meets 4.5:1 in both Light and Dark themes. `text-soft-400` is for meta on `bg-white-0` and `bg-weak-50` only.
 
-**Type.** Three faces, each with one job.
-- Headings `title-*` in Bricolage Grotesque, the wordmark’s face: heavy, a bit quirky.
-  - Push it past the default cut. Bricolage is the variable font, so big headings get its display optical size (sharper ink traps) on their own.
-  - Titles are slightly condensed: `font-stretch: var(--font-width-title-lg)` (84%) for `title-display` to `title-h3`, `--font-width-title-md` (86%) for `title-h4` and `--font-width-title-sm` (90%) for `title-h5` and `title-h6`. The `title-*` and `text-title-*` classes set this for you; hand-written CSS using `font:` must set `font-stretch` after it, since the shorthand resets it.
-  - Keep the tracking gentle (−1% at most). Tighter and the heavy letters touch.
-  - The wordmark keeps the normal width. In the native app use `font.title` for titles and `font.display` only for the wordmark.
-- Everything else in Figtree (`label-*`, `paragraph-*`, `subheading-*`), with DM Sans as the fallback.
-- Money and codes in DM Mono (`number-*`, `code`) so digits line up.
+**Type.** One face, Allo (Josh Puckett, SIL OFL 1.1): friendly, open, easy to read small. Its variable file has weight, optical size and roundness (ROND) axes.
+- Headings `title-*`: 800 for `title-display` to `title-h2`, 700 below. Big headings get Allo's display optical size on their own.
+  - Titles go rounder: `font-variation-settings: "ROND" var(--font-round-title)` (80; text stays at the font's 50). The `title-*` and `text-title-*` classes set this for you; hand-written CSS using `font:` must set it after.
+  - Tighten big titles: −2.5% on `title-display` easing to 0 on `title-h6`. Any tighter and Allo's word spaces close up.
+  - In the native app titles use the static title cuts (`font.display`, `font.title`), made at display optical size and ROND 80.
+- Everything else in Allo too (`label-*`, `paragraph-*`, `subheading-*`).
+- Money and codes in Allo with tabular figures (`number-*`, `code`, which set `"tnum"`) so digits line up; `code` adds `ss02` to tell I l 1 0 apart.
 - Body is `paragraph-md` (16px/26px), and reading text on phones is never smaller. Buttons and labels use `label-md`.
 - On phones the largest title is `title-h2`, and page titles are `title-h3`.
 
@@ -71,7 +70,7 @@ Dibby is the friend-group app where a crew talks, decides, turns up and squares 
 - The logo is Dibby waving: a 3D render of the lime friend on violet, `assets/logos/dibby-icon-1024.png`. Rounded with `radius-icon` wherever a platform doesn't round it for us.
 - Under 48px (favicons, the OG mark, inline names) use the flat face, `dibby-face.svg`, never the render.
 - Dibby's avatar in the chat and member lists is the face cropped from the icon, in a circle (`DibbyMark`). The app icon and the helper are the same character on purpose: one Dibby.
-- The wordmark is **dibby** in Bricolage Grotesque 800, lowercase. `dibby-wordmark-light` and `-dark` are the lockups outlined, for anywhere live text can't go.
+- The wordmark is **dibby** in Allo, lowercase (live text uses `font-display`). `dibby-wordmark-light` and `-dark` are the lockups outlined, for anywhere live text can't go.
 - Dibby's poses and animations for empty, loading, error and celebration states live in `assets/dibby/` and go in through `<Dibby mood="…" />`.
 
 ## Using the components

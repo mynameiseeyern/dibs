@@ -1,5 +1,5 @@
 // AlignUI Alert, ported to React Native and themed for Dibby. Soft fill with -dark text (lighter, the
-// default), radius-lg, Figtree 14/22, a 20px icon and an optional bold title line.
+// default), radius-lg, Allo 14/22, a 20px icon and an optional bold title line.
 // <Alert.Root status="success"><Alert.Icon name="mail-check-fill" /><Alert.Content><Alert.Title>Check your email</Alert.Title>Tap the link…</Alert.Content></Alert.Root>
 
 import { createContext, useContext, type ReactNode } from "react";

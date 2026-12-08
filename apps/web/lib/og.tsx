@@ -29,9 +29,10 @@ const font = (f: string) => readFile(join(process.cwd(), "assets/fonts", f));
 
 export async function ogFonts() {
   return [
-    { name: "Bricolage", data: await font("bricolage-grotesque-latin-800-normal.woff"), weight: 800 as const },
-    { name: "Figtree", data: await font("figtree-latin-600-normal.woff"), weight: 600 as const },
-    { name: "Figtree", data: await font("figtree-latin-800-normal.woff"), weight: 800 as const },
+    // Titles: Allo's title cut (display optical size, rounder). Everything else: Allo.
+    { name: "Allo Title", data: await font("AlloTitle-ExtraBold.ttf"), weight: 800 as const },
+    { name: "Allo", data: await font("Allo-SemiBold.otf"), weight: 600 as const },
+    { name: "Allo", data: await font("Allo-ExtraBold.otf"), weight: 800 as const },
   ];
 }
 

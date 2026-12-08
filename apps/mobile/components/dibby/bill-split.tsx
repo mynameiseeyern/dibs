@@ -1,5 +1,5 @@
 // The "square up" card, ported from `.db-split` (docs/components/BillSplit.md): who paid, the
-// total in DM Mono, then a row per share.
+// total in tabular figures, then a row per share.
 //
 // Privacy (root CLAUDE.md): balances are private. Only the payer gets every row; everyone else
 // gets their own row (`isYou`) and a count, via <BillSettled settled={4} of={6} />. This component

@@ -34,7 +34,7 @@ function MiniCard({ when, title, n, crew, tilt, side }: { when: string; title: s
       }}
     >
       <div style={{ fontSize: 20, fontWeight: 600, color: OG.sub }}>{when}</div>
-      <div style={{ fontFamily: "Bricolage", fontSize: 36, lineHeight: 1.02, letterSpacing: "-0.03em", marginTop: 8 }}>{title}</div>
+      <div style={{ fontFamily: "Allo Title", fontSize: 36, lineHeight: 1.02, letterSpacing: "-0.03em", marginTop: 8 }}>{title}</div>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 22 }}>
         <div style={{ display: "flex" }}>
           {crew.map((c, i) => (
@@ -54,15 +54,15 @@ function MiniCard({ when, title, n, crew, tilt, side }: { when: string; title: s
 export default async function Image() {
   return new ImageResponse(
     (
-      <div style={{ position: "relative", width: "100%", height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "space-between", background: OG.violet, color: OG.white, fontFamily: "Figtree", padding: "56px 0 52px" }}>
+      <div style={{ position: "relative", width: "100%", height: "100%", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "space-between", background: OG.violet, color: OG.white, fontFamily: "Allo", padding: "56px 0 52px" }}>
         <MiniCard when="Fri · 7 pm · Haymarket" title="Friday dumplings" n={4} crew={CREW} tilt={-8} side="left" />
         <MiniCard when="Sat · 10 am · Bondi" title="Beach brunch" n={3} crew={CREW.slice(1)} tilt={7} side="right" />
-        <div style={{ display: "flex", alignItems: "center", gap: 14, fontFamily: "Bricolage", fontSize: 44, letterSpacing: "-0.04em" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 14, fontFamily: "Allo Title", fontSize: 44, letterSpacing: "-0.04em" }}>
           <OgMark size={58} tile="rgba(255,255,255,0.14)" />
           dibby
         </div>
         <div style={{ display: "flex", flexDirection: "column", alignItems: "center", width: 580 }}>
-          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", fontFamily: "Bricolage", fontSize: 80, lineHeight: 0.98, letterSpacing: "-0.035em" }}>
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", fontFamily: "Allo Title", fontSize: 80, lineHeight: 0.98, letterSpacing: "-0.035em" }}>
             {TAGLINE.split(", ").map((line, i, all) => (
               <span key={line}>{i < all.length - 1 ? `${line},` : line}</span>
             ))}

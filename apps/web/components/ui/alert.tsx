@@ -11,7 +11,7 @@ const ALERT_ICON_NAME = 'AlertIcon';
 const ALERT_CLOSE_ICON_NAME = 'AlertCloseIcon';
 
 // AlignUI's Alert API, styled to the Dibs Alert: soft fill with -dark text (lighter, the default),
-// radius-lg, Figtree 14/22, a 20px icon and an optional bold title line.
+// radius-lg, Allo 14/22, a 20px icon and an optional bold title line.
 export const alertVariants = tv({
   slots: {
     root: 'w-full font-sans [&_strong]:block [&_strong]:text-label-md',

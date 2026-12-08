@@ -9,7 +9,7 @@ import { wrapText } from "@/utils/wrap-text";
 import { useShadow } from "@/lib/theme";
 import { Icon as BaseIcon, type IconName } from "./icon";
 
-// Pills, Figtree 600, 44px default, a quick press-in, and the lime "dibs" sticker.
+// Pills, Allo 600, 44px default, a quick press-in, and the lime "dibs" sticker.
 export const buttonVariants = tv({
   slots: {
     root: "flex-row items-center justify-center self-start rounded-full active:scale-[0.96]",

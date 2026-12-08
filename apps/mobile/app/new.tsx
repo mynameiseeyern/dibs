@@ -468,7 +468,7 @@ function PlanFlow() {
 }
 
 
-/** The web's `.pf-big` name field: big Bricolage on a violet underline, its label muted above. */
+/** The web's `.pf-big` name field: big Allo title on a violet underline, its label muted above. */
 function BigField({ label, caret, ...rest }: { label: string; caret: string } & ComponentProps<typeof TextInput>) {
   return (
     <View className="gap-1">

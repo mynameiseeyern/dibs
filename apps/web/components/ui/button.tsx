@@ -10,7 +10,7 @@ const BUTTON_ROOT_NAME = 'ButtonRoot';
 const BUTTON_ICON_NAME = 'ButtonIcon';
 
 // AlignUI's Button API (variant × mode × size), styled to the Dibs Button:
-// pills, Figtree 600, 44px default, spring press, and the lime "dibs" sticker.
+// pills, Allo 600, 44px default, spring press, and the lime "dibs" sticker.
 // Hover styles only apply on real pointers (Tailwind v4's hover:), so taps don't stick.
 export const buttonVariants = tv({
   slots: {
