@@ -5,7 +5,7 @@ export function SiteFooter() {
       <nav aria-label="Legal">
         <a href="/privacy">Privacy</a>
         <a href="/terms">Terms</a>
-        <a href="mailto:hello@dibby.social">Contact</a>
+        <a href="/support">Help</a>
       </nav>
       <p className="paragraph-xs muted">Dibby never holds or moves your money.</p>
     </footer>
