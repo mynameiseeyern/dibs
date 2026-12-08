@@ -1,20 +1,20 @@
 import QRCode from "qrcode";
 import * as Button from "@/components/ui/button";
-import { inApp, TESTFLIGHT_APP, type Device } from "@/lib/beta";
+import { inApp, type Device } from "@/lib/beta";
 
 /**
- * Getting the beta (TestFlight, Play testing), for /app while the beta's open. Phones get the steps
- * for their phone; a computer gets a QR code for this same page. With `next` (a crew invite or plan
- * they were opening), the last step takes them back to it in the app.
+ * Getting the app, for /app: the App Store on iPhone, Play testing on Android while it's open.
+ * Phones get the steps for their phone; a computer gets a QR code for this same page. With `next`
+ * (a crew invite or plan they were opening), the last step takes them back to it in the app.
  */
-export async function BetaSteps({ ios, android, device, next, pageUrl }: { ios: string | null; android: string | null; device: Device; next: string | null; pageUrl: string }) {
+export async function BetaSteps({ ios, android, device, next, pageUrl }: { ios: string; android: string | null; device: Device; next: string | null; pageUrl: string }) {
   if (device === "desktop") {
     const svg = await QRCode.toString(pageUrl, { type: "svg", margin: 1, errorCorrectionLevel: "M" });
     return (
       <div className="beta-qr">
         <div className="beta-qr__code" role="img" aria-label="QR code for this page" dangerouslySetInnerHTML={{ __html: svg }} />
         <p className="paragraph-md muted">
-          Scan it with your phone&rsquo;s camera to get the beta{ios && android ? " on iPhone or Android" : ios ? " on iPhone" : " on Android"}.
+          Scan it with your phone&rsquo;s camera to get the app on iPhone{android ? ", or the beta on Android" : ""}.
         </p>
       </div>
     );
@@ -36,24 +36,17 @@ export async function BetaSteps({ ios, android, device, next, pageUrl }: { ios: 
     </li>
   );
 
-  if (device === "ios" && ios)
+  if (device === "ios")
     return (
       <ol className="beta-steps">
         <li>
-          <strong>Get TestFlight</strong>
-          <span className="muted">Apple&rsquo;s free app for trying betas.</span>
-          <Button.Root asChild variant="neutral" mode="lighter" size="medium">
-            <a href={TESTFLIGHT_APP}>
-              <i className="ri-apple-fill db-icon" aria-hidden="true" />
-              Get TestFlight
-            </a>
-          </Button.Root>
-        </li>
-        <li>
-          <strong>Join the beta</strong>
-          <span className="muted">Opens TestFlight. Tap Accept, then Install.</span>
+          <strong>Get it on the App Store</strong>
+          <span className="muted">Free. Tap Get, then open it.</span>
           <Button.Root asChild variant="dibs" size="medium">
-            <a href={ios}>Join the Dibby beta</a>
+            <a href={ios}>
+              <i className="ri-apple-fill db-icon" aria-hidden="true" />
+              Get the Dibby app
+            </a>
           </Button.Root>
         </li>
         {signIn}

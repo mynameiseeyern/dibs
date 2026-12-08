@@ -1,23 +1,22 @@
 import "server-only";
 
 /**
- * The app's beta (TestFlight on iPhone, Play testing on Android). The links live in env vars so
- * opening or closing the beta is a Vercel setting, not a deploy:
+ * Where to get the app. iPhone: the App Store (live since 1.0.0). Android: Play testing while
+ * it's in beta, from an env var so opening or closing it is a Vercel setting, not a deploy:
  *
- *   TESTFLIGHT_URL     https://testflight.apple.com/join/XXXXXXXX  (the external group's public link)
  *   PLAY_TESTING_URL   https://play.google.com/apps/testing/<package>  (Play internal/closed testing)
  *
- * With neither set, /app is the waitlist, as before.
  */
 
-/** Apple's TestFlight app on the App Store. */
-export const TESTFLIGHT_APP = "https://apps.apple.com/app/testflight/id899247664";
+/** Dibby's App Store Connect app id (the same as `ascAppId` in apps/mobile/eas.json). */
+export const APP_STORE_ID = "6838720766";
+export const APP_STORE_URL = `https://apps.apple.com/au/app/id${APP_STORE_ID}`;
 
-export function betaLinks(): { ios: string | null; android: string | null } {
-  const ios = process.env.TESTFLIGHT_URL?.trim() || null;
+/** iPhone always has the App Store; Android has a link only while its Play test is open. */
+export function appLinks(): { ios: string; android: string | null } {
   const android = process.env.PLAY_TESTING_URL?.trim() || null;
   return {
-    ios: ios && /^https:\/\/testflight\.apple\.com\/join\/[A-Za-z0-9]+$/.test(ios) ? ios : null,
+    ios: APP_STORE_URL,
     android: android && /^https:\/\/play\.google\.com\//.test(android) ? android : null,
   };
 }

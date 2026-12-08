@@ -58,7 +58,7 @@ const APP = [
   "Crews: your regular groups, with their own plans",
 ];
 
-export function BrowserOrApp({ appLink = true, appStatus = "Coming to iPhone soon, Android after" }: { appLink?: boolean; appStatus?: string }) {
+export function BrowserOrApp({ appLink = true, appStatus = "On the App Store, Android soon" }: { appLink?: boolean; appStatus?: string }) {
   return (
     <section className="section" aria-labelledby="where-h">
       <h2 id="where-h" className="title-h4">
@@ -93,7 +93,7 @@ export function BrowserOrApp({ appLink = true, appStatus = "Coming to iPhone soo
           </ul>
           {appLink && (
             <a className="label-sm" href="/app">
-              Get the beta <i className="ri-arrow-right-line db-icon" aria-hidden="true" />
+              Get the app <i className="ri-arrow-right-line db-icon" aria-hidden="true" />
             </a>
           )}
         </div>
