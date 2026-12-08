@@ -3,7 +3,7 @@
 import * as Button from "@/components/ui/button";
 
 /**
- * "Get the Dibby app" for guests. It goes to /app (the waitlist until the app is in the store).
+ * "Get the Dibby app" for guests. It goes to /app, which sends iPhones to the App Store.
  * The tap is still counted (web to app, ARV-50): the count gets a moment to land, then we go.
  */
 export function GetTheApp({ onTap, slug }: { onTap: () => Promise<void>; slug?: string }) {

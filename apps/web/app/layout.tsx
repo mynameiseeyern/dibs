@@ -11,6 +11,7 @@ import { FinishSignIn } from "@/components/FinishSignIn";
 import { Toaster } from "@/components/ui/toast";
 import { OfflineBanner } from "@/components/OfflineBanner";
 import { KeyboardReset } from "@/components/KeyboardReset";
+import { APP_STORE_ID } from "@/lib/beta";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl()),
@@ -22,6 +23,8 @@ export const metadata: Metadata = {
   openGraph: { title: `${SITE_NAME}: ${TAGLINE.toLowerCase()}`, description: SITE_DESCRIPTION, siteName: SITE_NAME, type: "website", locale: "en_AU", url: "/" },
   twitter: { card: "summary_large_image", title: `${SITE_NAME}: ${TAGLINE.toLowerCase()}`, description: SITE_DESCRIPTION },
   appleWebApp: { title: SITE_NAME, capable: true, statusBarStyle: "default" },
+  // Safari's Smart App Banner on iPhone: "Get" or "Open" for the App Store app. Safari only.
+  itunes: { appId: APP_STORE_ID },
   formatDetection: { telephone: false },
 };
 
