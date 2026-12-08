@@ -57,6 +57,8 @@ export async function planDetail(slug: string): Promise<PlanDetail | null> {
   const directions = plan.venue_place_id && plan.venue_name ? mapsLink(plan.venue_place_id, plan.venue_name) : me && plan.venue_address ? mapsLink(null, plan.venue_address) : null;
 
   const onVote = new Set(options.map((o) => o.place_id).filter((id): id is string => Boolean(id)));
+  // Dibby's place tiles in the chat need a name for each place still on the vote.
+  const placeNames = new Map(options.filter((o) => o.place_id).map((o) => [o.place_id as string, o.label]));
   const gate = await crewGate(plan, { userId: view.organiser?.id ?? null, onPlan: Boolean(me) });
   return {
     plan: toPlanSummary(plan, members, formatShort(plan.starts_at)),
@@ -118,7 +120,7 @@ export async function planDetail(slug: string): Promise<PlanDetail | null> {
                 id: m.id,
                 kind: m.kind,
                 body: m.kind === "dibby" ? splitPlanLink(m.body).text : m.body,
-                ...(m.kind === "dibby" ? dibbyExtras(m, me!, view.isHost, plan.status === "voting", onVote) : {}),
+                ...(m.kind === "dibby" ? dibbyExtras(m, me!, view.isHost, plan.status === "voting", onVote, placeNames) : {}),
                 author: m.kind === "dibby" ? "Dibby" : m.member_id ? (byId.get(m.member_id)?.display_name ?? "Former member") : null,
                 colour: m.member_id ? (byId.get(m.member_id)?.colour ?? null) : null,
                 mine: m.member_id === me!.id,
@@ -138,12 +140,18 @@ export async function planDetail(slug: string): Promise<PlanDetail | null> {
 }
 
 /** Dibby's message for the app: the new-plan link, the confirm card (for the asker) and Undo (ARV-59). */
-function dibbyExtras(m: Message, me: { id: string; user_id: string | null }, isHost: boolean, voting: boolean, onVote: Set<string>) {
+function dibbyExtras(m: Message, me: { id: string; user_id: string | null }, isHost: boolean, voting: boolean, onVote: Set<string>, placeNames: Map<string, string>) {
   const pending = me.user_id && byOf(m.template) === me.id ? pendingOf(m.template) : null;
   const undoable = placesOf(m.template).filter((id) => onVote.has(id)).length;
   return {
     plan_link: splitPlanLink(m.body).slug,
     confirm: pending ? { title: pending.title, facts: pendingFacts(pending) } : null,
     undo: voting && !undoneOf(m.template) && canUndo(m.template, me, isHost) ? undoable : 0,
+    // Same as the web's Thread: the places it added, unless they were undone.
+    places: (undoneOf(m.template) ? [] : placesOf(m.template)).map((id) => ({
+      place_id: id,
+      name: placeNames.get(id) ?? "A place Dibby found",
+      on_vote: onVote.has(id),
+    })),
   };
 }

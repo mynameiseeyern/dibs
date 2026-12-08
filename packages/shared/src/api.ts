@@ -243,6 +243,11 @@ export interface PlanDetail {
       confirm?: { title: string; facts: string } | null;
       /** How many of Dibby's places on the vote this person can take back off (`action: "undo"`). 0 when they can't. */
       undo?: number;
+      /**
+       * The places Dibby put on the vote with this message, shown as tiles under it (the web's
+       * PlaceTiles). Load each card from `GET /api/v1/places/:id`. Empty once they're undone.
+       */
+      places?: { place_id: string; name: string; on_vote: boolean }[];
     }[];
     /** The line pinned at the top: "Housewarming · Sat, 28 Nov · 11:00 am · Unit 23 · 7 going". */
     summary?: string;
