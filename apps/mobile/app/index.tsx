@@ -1,6 +1,8 @@
 import { AppBar } from "@/components/dibby/app-bar";
-import { useCallback, useEffect, useState } from "react";
-import { Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
+import * as Haptics from "expo-haptics";
+import Reanimated from "react-native-reanimated";
 import { Redirect, router, Stack, useFocusEffect } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { FadeIn, FadeInDown, useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from "react-native-reanimated";
@@ -15,7 +17,13 @@ import * as AvatarGroup from "@/components/ui/avatar-group";
 import * as Button from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import * as LinkButton from "@/components/ui/link-button";
-import { getMyPlans } from "@/lib/api";
+import { editPlan, getMyPlans, setRsvp } from "@/lib/api";
+import { toast } from "@/components/ui/toast";
+import { SwipeRow } from "@/components/dibby/swipe-row";
+import { EmojiRain } from "@/components/dibby/emoji-rain";
+import { UndoBar } from "@/components/dibby/undo-bar";
+import { PlanPeek } from "@/components/dibby/plan-peek";
+import { homeHeadline } from "@/lib/home-headline";
 import { CrewsStrip } from "@/components/dibby/crews-strip";
 import { Choice } from "@/components/dibby/flow";
 import { useSession } from "@/lib/session";
@@ -183,7 +191,104 @@ function MyPlans({ signedIn }: { signedIn: boolean }) {
   const crewsIn = [...new Map(allRows.flatMap((p) => (p.crew ? [[p.crew.id, p.crew] as const] : []))).values()];
   // A crew that's no longer in your plans (left, deleted) falls back to All.
   const crewFilter = picked && crewsIn.some((c) => c.id === picked) ? picked : null;
-  const shown = (rows: MyPlan[]) => (crewFilter ? rows.filter((p) => p.crew?.id === crewFilter) : rows);
+  const shown = (rows: MyPlan[]) => (crewFilter ? rows.filter((p) => p.crew?.id === crewFilter) : rows).map(withLocal);
+
+  // Quick actions from the list (swipe, or long-press for the sheet). "Can't go" shows straight
+  // away but only goes to the server once the Undo bar's gone (5s), so Undo puts nothing back and
+  // your spot and vote stay put till then. Leaving the screen sends it.
+  const [out, setOut] = useState<Set<string>>(new Set());
+  const [off, setOff] = useState<Set<string>>(new Set());
+  const [undo, setUndo] = useState<{ slug: string; title: string } | null>(null);
+  const [rain, setRain] = useState(0);
+  const [swiping, setSwiping] = useState(false);
+  const [peek, setPeek] = useState<MyPlan | null>(null);
+  const pending = useRef<{ slug: string; timer: ReturnType<typeof setTimeout> } | null>(null);
+
+  function withLocal(p: MyPlan): MyPlan {
+    if (off.has(p.slug)) return { ...p, status: "cancelled" };
+    if (out.has(p.slug)) return { ...p, rsvp: "out" };
+    return p;
+  }
+  const drop = (set: Set<string>, slug: string) => {
+    const next = new Set(set);
+    next.delete(slug);
+    return next;
+  };
+
+  const commit = useCallback(async () => {
+    const p = pending.current;
+    if (!p) return;
+    clearTimeout(p.timer);
+    pending.current = null;
+    setUndo(null);
+    try {
+      await setRsvp(p.slug, "out");
+      await fetchPlans();
+    } catch (e) {
+      toast.error("Couldn't change that", { description: (e as Error).message });
+    }
+    setOut((s) => drop(s, p.slug));
+  }, [fetchPlans]);
+
+  // Off the screen (opening a plan, say): send what's waiting.
+  useFocusEffect(
+    useCallback(() => () => void commit(), [commit])
+  );
+
+  const cantGo = (p: MyPlan) => {
+    setPeek(null);
+    if (pending.current) void commit();
+    setOut((s) => new Set(s).add(p.slug));
+    pending.current = { slug: p.slug, timer: setTimeout(() => void commit(), 5000) };
+    setUndo({ slug: p.slug, title: p.title });
+  };
+  const undoIt = () => {
+    const p = pending.current;
+    if (!p) return;
+    clearTimeout(p.timer);
+    pending.current = null;
+    setUndo(null);
+    setOut((s) => drop(s, p.slug));
+    Haptics.selectionAsync().catch(() => {});
+  };
+
+  const callOff = (p: MyPlan) => {
+    setPeek(null);
+    Alert.alert(`Call off ${p.title}?`, "Everyone sees it's not happening, and nobody owes anything for it. The plan stays up so no one's left wondering.", [
+      { text: "Keep it", style: "cancel" },
+      {
+        text: "Call it off",
+        style: "destructive",
+        onPress: async () => {
+          try {
+            await editPlan(p.slug, { field: "cancel" });
+            setOff((s) => new Set(s).add(p.slug));
+            setRain((n) => n + 1);
+            Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
+            // Let the card sit there called off for a beat before it moves down to Been and done.
+            setTimeout(async () => {
+              await fetchPlans();
+              setOff((s) => drop(s, p.slug));
+            }, 1800);
+          } catch (e) {
+            toast.error("Couldn't call it off", { description: (e as Error).message });
+          }
+        },
+      },
+    ]);
+  };
+
+  const live = (p: MyPlan) => (p.status === "voting" || p.status === "locked") && (!p.starts_at || Date.parse(p.starts_at) > Date.now());
+  const quick = {
+    cantGo: (p: MyPlan) => (!p.host && live(p) && p.rsvp !== "out" ? cantGo : null),
+    callOff: (p: MyPlan) => (p.host && live(p) ? callOff : null),
+    peek: (p: MyPlan) => {
+      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+      setPeek(p);
+    },
+    swiping: setSwiping,
+  };
+  const head = load.kind === "ok" ? homeHeadline(shown(load.upcoming), shown(load.sortOut)) : null;
 
   return (
     <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
@@ -193,6 +298,7 @@ function MyPlans({ signedIn }: { signedIn: boolean }) {
       {/* The web's top bar: logo, and your initials (or ⋯) for the menu. */}
       <AppBar top={false} />
       <ScrollView
+        scrollEnabled={!swiping}
         contentContainerClassName="gap-4 p-4"
         refreshControl={
           <RefreshControl
@@ -205,6 +311,7 @@ function MyPlans({ signedIn }: { signedIn: boolean }) {
           />
         }
       >
+        {head && load.kind === "ok" && load.upcoming.length + load.sortOut.length + load.past.length > 0 ? <Headline {...head} /> : null}
         {!signedIn && load.kind === "ok" && load.upcoming.length + load.sortOut.length + load.past.length > 0 ? (
           <Pressable accessibilityRole="button" onPress={() => router.push("/sign-in")} className="flex-row gap-3 rounded-lg bg-information-lighter p-4 active:opacity-80">
             <Icon name="smartphone-line" className="text-[20px] leading-[24px] text-information-base" />
@@ -240,15 +347,16 @@ function MyPlans({ signedIn }: { signedIn: boolean }) {
           </View>
         ) : (
           <>
-            {shown(load.upcoming).length > 0 ? <Section title="Up next" lead plans={shown(load.upcoming)} /> : null}
-            {shown(load.sortOut).length > 0 ? <Section title="To sort out" plans={shown(load.sortOut)} /> : null}
-            {shown(load.past).length > 0 ? <Section title="Been and done" plans={shown(load.past)} quiet /> : null}
+            {shown(load.upcoming).length > 0 ? <Section title="Up next" plans={shown(load.upcoming)} quick={quick} /> : null}
+            {shown(load.sortOut).length > 0 ? <Section title="To sort out" plans={shown(load.sortOut)} quick={quick} /> : null}
+            {shown(load.past).length > 0 ? <Section title="Been and done" plans={shown(load.past)} quiet quick={quick} /> : null}
             {crewFilter && shown(load.upcoming).length + shown(load.sortOut).length + shown(load.past).length === 0 ? (
               <Text className="text-paragraph-md text-text-sub-600">Nothing from this crew yet.</Text>
             ) : null}
           </>
         )}
       </ScrollView>
+      {undo ? <UndoBar key={undo.slug} text={`Can't go to ${undo.title}`} onUndo={undoIt} /> : null}
       <View className="gap-3 p-4">
         <Button.Root variant="dibs" size="large" block onPress={() => router.push("/new")}>
           <Button.Icon name="add-line" />
@@ -258,20 +366,75 @@ function MyPlans({ signedIn }: { signedIn: boolean }) {
           Got a plan link? Open it
         </LinkButton.Root>
       </View>
+      <PlanPeek
+        plan={peek}
+        onClose={() => setPeek(null)}
+        onOpen={(p) => {
+          setPeek(null);
+          router.push(`/p/${p.slug}`);
+        }}
+        onCantGo={peek ? quick.cantGo(peek) : null}
+        onCallOff={peek ? quick.callOff(peek) : null}
+      />
+      {rain ? <EmojiRain key={rain} onDone={() => setRain(0)} /> : null}
     </SafeAreaView>
   );
 }
 
+/**
+ * The big line at the top: what's next, in words ("Next hang's Fri arvo."), and how the week's
+ * looking under it. Rewrites itself (with a little drop-in) when something changes.
+ */
+function Headline({ title, sub }: { title: string; sub: string }) {
+  return (
+    <View className="gap-1 pb-1 pt-2">
+      <Reanimated.Text key={title} entering={FadeInDown.duration(260)} accessibilityRole="header" className="font-display text-[34px] leading-[38px] text-text-strong-950">
+        {title}
+      </Reanimated.Text>
+      {sub ? (
+        <Reanimated.Text key={sub} entering={FadeIn.duration(260)} accessibilityLiveRegion="polite" className="text-paragraph-md text-text-sub-600">
+          {sub}
+        </Reanimated.Text>
+      ) : null}
+    </View>
+  );
+}
+
+type Quick = {
+  cantGo: (p: MyPlan) => ((p: MyPlan) => void) | null;
+  callOff: (p: MyPlan) => ((p: MyPlan) => void) | null;
+  peek: (p: MyPlan) => void;
+  swiping: (on: boolean) => void;
+};
+
 /** "Up next" leads the screen (title-h3); later sections are small eyebrows, like the web's /home. */
-function Section({ title, plans, lead, quiet }: { title: string; plans: MyPlan[]; lead?: boolean; quiet?: boolean }) {
+function Section({ title, plans, lead, quiet, quick }: { title: string; plans: MyPlan[]; lead?: boolean; quiet?: boolean; quick: Quick }) {
   return (
     <View className="gap-3">
       <Text accessibilityRole="header" className={lead ? "text-title-h3 text-text-strong-950" : "pt-2 text-subheading-sm uppercase text-text-soft-400"}>
         {title}
       </Text>
-      {plans.map((p) => (
-        <Pressable key={p.slug} accessibilityRole="button" accessibilityLabel={p.title} disabled={p.status === "cancelled"} onPress={() => router.push(`/p/${p.slug}`)}>
+      {plans.map((p) => {
+        const cantGo = quick.cantGo(p);
+        const callOff = quick.callOff(p);
+        return (
+        <SwipeRow
+          key={p.slug}
+          onSwiping={quick.swiping}
+          right={cantGo ? { label: "Can't go", icon: "close-circle-line", tone: "ink", onAction: () => cantGo(p) } : null}
+          left={callOff ? { label: "Call off", icon: "forbid-line", tone: "error", onAction: () => callOff(p) } : null}
+        >
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={p.title}
+          accessibilityHint="Hold for a quick look"
+          disabled={p.status === "cancelled"}
+          onPress={() => router.push(`/p/${p.slug}`)}
+          onLongPress={() => quick.peek(p)}
+          delayLongPress={350}
+        >
           <PlanCard
+            struck={p.rsvp === "out" && p.status !== "cancelled" ? "Can't make it" : null}
             plain
             quiet={quiet}
             title={p.title}
@@ -305,7 +468,9 @@ function Section({ title, plans, lead, quiet }: { title: string; plans: MyPlan[]
             }
           />
         </Pressable>
-      ))}
+        </SwipeRow>
+        );
+      })}
     </View>
   );
 }
