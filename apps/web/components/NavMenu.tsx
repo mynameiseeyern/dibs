@@ -2,7 +2,7 @@
 
 import { useTransition } from "react";
 import { signOutAction } from "@/app/actions";
-import * as Dropdown from "@/components/ui/dropdown";
+import * as Modal from "@/components/ui/modal";
 import * as Button from "@/components/ui/button";
 import { Monogram } from "./Monogram";
 
@@ -14,15 +14,17 @@ type Props = {
 };
 
 /**
- * The one menu in the top bar. With an account it's your avatar, and Your plans lives inside it.
- * Without one it's a kebab: Your plans if you're a guest here, About, and signing in.
+ * The one menu in the top bar. With an account the trigger is your avatar; without one it's a kebab.
+ * It opens a tall bottom sheet (the "You" sheet): who you are, the big rows (Your plans, your account),
+ * a card pointing to the app for crews (app only), small links, then signing in or out at the bottom.
+ * The app's version is apps/mobile/components/dibby/app-bar.tsx: keep the two in step.
  */
 export function NavMenu({ name, signedIn }: Props) {
   const [pending, start] = useTransition();
   const guest = !signedIn && Boolean(name);
   return (
-    <Dropdown.Root>
-      <Dropdown.Trigger asChild>
+    <Modal.Root>
+      <Modal.Trigger asChild>
         {signedIn && name ? (
           <button type="button" className="account-btn" aria-label={`You're ${name}. Menu`}>
             <Monogram name={name} colour="violet" />
@@ -32,53 +34,105 @@ export function NavMenu({ name, signedIn }: Props) {
             <Button.Icon as="i" className="ri-more-2-fill" />
           </Button.Root>
         )}
-      </Dropdown.Trigger>
-      <Dropdown.Content align="end" className="w-60">
-        {name && <Dropdown.Label>{signedIn ? name : `On this browser as ${name}`}</Dropdown.Label>}
+      </Modal.Trigger>
+      <Modal.Content
+        aria-describedby={undefined}
+        // Tall when there's someone here (the strip of Home above it says you haven't left); short otherwise.
+        className={`max-h-[calc(100dvh-3.5rem)] gap-0 overflow-y-auto md:min-h-0 ${name ? "min-h-[calc(100dvh-3.5rem)]" : ""}`}
+      >
+        <header className="flex flex-col items-center gap-1 pb-6 pt-8 text-center">
+          {name ? (
+            <>
+              <span className="mb-2">
+                <Monogram name={name} colour="violet" size="xl" />
+              </span>
+              <Modal.Title className="m-0 font-display text-title-h4 text-text-strong-950">{name}</Modal.Title>
+              {guest && <p className="m-0 text-paragraph-sm text-text-sub-600">On this browser, no account yet</p>}
+            </>
+          ) : (
+            <Modal.Title className="m-0 font-display text-title-h4 text-text-strong-950">Hey there</Modal.Title>
+          )}
+        </header>
+
         {name && (
-          <Item href="/home" icon="ri-calendar-event-line">
-            Your plans
-          </Item>
+          <nav aria-label="You" className="overflow-hidden rounded-lg bg-bg-weak-50">
+            <Row href="/home" icon="ri-calendar-event-line">
+              Your plans
+            </Row>
+            {signedIn && (
+              <Row href="/account" icon="ri-user-3-line" divider>
+                Your account
+              </Row>
+            )}
+            {guest && (
+              <Row href="/account" icon="ri-mail-line" divider>
+                Keep your plans
+              </Row>
+            )}
+          </nav>
         )}
-        <Item href="/new" icon="ri-add-line">
-          New plan
-        </Item>
-        {signedIn && (
-          <Item href="/account" icon="ri-user-3-line">
-            Your account
-          </Item>
-        )}
-        {guest && (
-          <Item href="/account" icon="ri-mail-line">
-            Keep your plans
-          </Item>
-        )}
-        <Item href="/about" icon="ri-information-line">
-          About Dibby
-        </Item>
-        <Dropdown.Separator />
-        {signedIn ? (
-          <Dropdown.Item disabled={pending} onSelect={() => start(() => signOutAction())}>
-            <Dropdown.ItemIcon as="i" className="ri-logout-box-r-line" aria-hidden="true" />
-            {pending ? "Signing out…" : "Sign out"}
-          </Dropdown.Item>
-        ) : (
-          <Item href="/login?next=/home" icon="ri-login-box-line">
-            Sign in
-          </Item>
-        )}
-      </Dropdown.Content>
-    </Dropdown.Root>
+
+        <a
+          href="/app"
+          className="mt-3 flex min-h-[76px] items-center gap-3.5 rounded-lg bg-primary-lighter px-4 text-text-strong-950 no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus-ring"
+        >
+          <i className="ri-group-line db-icon text-primary-dark" aria-hidden="true" />
+          <span className="flex flex-1 flex-col py-3">
+            <span className="font-display text-title-h6">Crews live in the app</span>
+            <span className="text-paragraph-sm text-text-sub-600">Your regular groups, all in one spot</span>
+          </span>
+          <span className="rounded-full bg-primary-base px-3 py-1.5 text-label-sm text-static-white">Get it</span>
+        </a>
+
+        <nav aria-label="More" className="mt-3 flex flex-col px-1">
+          <SmallLink href="/about">About Dibby</SmallLink>
+          <SmallLink href="/support">Help and feedback</SmallLink>
+          <SmallLink href="/privacy">Privacy</SmallLink>
+          <SmallLink href="/terms">Terms</SmallLink>
+        </nav>
+
+        <div className={name ? "mt-auto pt-6" : "pt-6"}>
+          {signedIn ? (
+            <Button.Root
+              type="button"
+              variant="neutral"
+              mode="stroke"
+              size="large"
+              block
+              disabled={pending}
+              onClick={() => start(() => signOutAction())}
+            >
+              {pending ? "Signing out…" : "Sign out"}
+            </Button.Root>
+          ) : (
+            <Button.Root asChild variant="neutral" mode="stroke" size="large" block>
+              <a href="/login?next=/home">Sign in</a>
+            </Button.Root>
+          )}
+        </div>
+      </Modal.Content>
+    </Modal.Root>
   );
 }
 
-function Item({ href, icon, children }: { href: string; icon: string; children: React.ReactNode }) {
+/** A big row: icon, title, arrow. 64px tall. */
+function Row({ href, icon, divider, children }: { href: string; icon: string; divider?: boolean; children: React.ReactNode }) {
   return (
-    <Dropdown.Item asChild>
-      <a href={href}>
-        <Dropdown.ItemIcon as="i" className={icon} aria-hidden="true" />
-        {children}
-      </a>
-    </Dropdown.Item>
+    <a
+      href={href}
+      className={`flex min-h-16 items-center gap-3.5 px-4 text-text-strong-950 no-underline hover:bg-bg-soft-200 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus-ring ${divider ? "border-t border-stroke-soft-200" : ""}`}
+    >
+      <i className={`${icon} db-icon`} aria-hidden="true" />
+      <span className="flex-1 font-display text-title-h5">{children}</span>
+      <i className="ri-arrow-right-line db-icon text-text-soft-400" aria-hidden="true" />
+    </a>
+  );
+}
+
+function SmallLink({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <a href={href} className="flex min-h-11 items-center text-label-sm text-text-sub-600 no-underline hover:text-text-strong-950">
+      {children}
+    </a>
   );
 }
