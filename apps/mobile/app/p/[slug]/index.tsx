@@ -26,7 +26,7 @@ import { useSession } from "@/lib/session";
 import { useColour, useShadow } from "@/lib/theme";
 import { cn } from "@/utils/cn";
 import { countdown, whenLong, whenParts } from "@/lib/dates";
-import { addPlanToCalendar } from "@/lib/calendar";
+import { CalendarSheet } from "@/components/dibby/calendar-sheet";
 import { usePlan } from "@/lib/use-plan";
 import { AppBar } from "@/components/dibby/app-bar";
 import { ReportPlan } from "@/components/dibby/report-plan";
@@ -71,6 +71,7 @@ export default function PlanScreen() {
 
 function Plan({ slug, detail, apply, refresh }: { slug: string; detail: PlanDetail; apply: (d: PlanDetail) => void; refresh: () => void }) {
   const { plan, me, going, chat } = detail;
+  const [calendarOpen, setCalendarOpen] = useState(false);
   const off = plan.status === "cancelled";
   const locked = plan.status === "locked";
   // Voting and locked in share the web's one-page layout; wrapped and called off keep the card.
@@ -92,9 +93,10 @@ function Plan({ slug, detail, apply, refresh }: { slug: string; detail: PlanDeta
     !off && me ? (
       <View className={onePage ? "flex-row flex-wrap gap-4" : "flex-row flex-wrap gap-2"} accessibilityRole="toolbar" accessibilityLabel="Plan actions">
         {locked ? <CircleAction dibs={me.host} icon="whatsapp-line" label="Share" onPress={share} /> : null}
-        {detail.calendar ? <CircleAction icon="calendar-line" label="Calendar" onPress={() => addPlanToCalendar(slug, detail)} /> : null}
+        {detail.calendar ? <CircleAction icon="calendar-line" label="Calendar" onPress={() => setCalendarOpen(true)} /> : null}
         {detail.directions ? <CircleAction icon="direction-line" label="Directions" onPress={() => Linking.openURL(detail.directions!)} /> : null}
         {chat ? <CircleAction icon="chat-3-line" label="Chat" badge={detail.unread || undefined} onPress={() => router.push(`/p/${slug}/chat`)} /> : null}
+        {detail.calendar ? <CalendarSheet slug={slug} detail={detail} open={calendarOpen} onOpenChange={setCalendarOpen} /> : null}
       </View>
     ) : null;
 

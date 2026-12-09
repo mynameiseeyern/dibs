@@ -12,7 +12,7 @@ import { apiGuest, apiOrganiser } from "./api-auth";
 import { asViewer } from "./api-viewer";
 import { store } from "./store";
 import { REACTIONS } from "./store/types";
-import { canAddToCalendar } from "./calendar";
+import { canAddToCalendar, googleCalendarLink, outlookCalendarLink } from "./calendar";
 import { mapsLink } from "./places";
 import { siteUrl } from "./site";
 import { formatDay, formatShort, formatWhen, isoToLocal, localToIso } from "./time";
@@ -80,6 +80,15 @@ export async function planDetail(slug: string): Promise<PlanDetail | null> {
     address: me && plan.venue_name && !plan.venue_place_id ? (plan.venue_address ?? null) : null,
     // The web's Add to calendar: people in the plan, once it's locked in with a time.
     calendar: me && plan.status === "locked" && canAddToCalendar(plan) ? `${siteUrl()}/p/${plan.slug}/calendar` : null,
+    // The same choices as the web's Add to calendar sheet.
+    calendar_links:
+      me && plan.status === "locked" && canAddToCalendar(plan)
+        ? {
+            google: googleCalendarLink(plan, `${siteUrl()}/p/${plan.slug}`),
+            outlook: outlookCalendarLink(plan, `${siteUrl()}/p/${plan.slug}`),
+            office: outlookCalendarLink(plan, `${siteUrl()}/p/${plan.slug}`, true),
+          }
+        : null,
     // New chat messages since they last opened it, for the Chat button's badge.
     unread: inChat && extraOn(plan, "chat") ? unreadCount(me!.dibby_muted ? messages.filter((m) => !m.auto) : messages, me!) : 0,
     me:

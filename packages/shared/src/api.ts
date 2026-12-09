@@ -182,6 +182,8 @@ export interface PlanDetail {
   address?: string | null;
   /** An .ics for the plan (people in the plan, locked in with a time): opening it adds it to the calendar. */
   calendar?: string | null;
+  /** With `calendar`: the plan on Google's and Outlook's own add-event pages, for people who don't use the phone's calendar. */
+  calendar_links?: { google: string; outlook: string; office: string } | null;
   /** New chat messages since this person last opened the chat. */
   unread?: number;
   /** Null: not in the plan yet (show join). */
