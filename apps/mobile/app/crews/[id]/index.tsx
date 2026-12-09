@@ -14,6 +14,7 @@ import { Choice } from "@/components/dibby/flow";
 import { TopBar } from "@/components/dibby/top-bar";
 import { NeedsAccount } from "@/components/dibby/crews-strip";
 import { CrewPlans } from "@/components/dibby/crew-plans";
+import { CrewStats } from "@/components/dibby/crew-stats";
 import { decideRequest, getCrew, inviteLasts, inviteMessage, newInvite, removeMember, revokeInvite, setMemberRole } from "@/lib/crews";
 import { useSession } from "@/lib/session";
 
@@ -133,6 +134,8 @@ export default function Crew() {
             ))}
           </Section>
         ) : null}
+
+        <CrewStats crewId={crew.id} />
 
         {load.detail.plans ? <CrewPlans plans={load.detail.plans} /> : null}
 
