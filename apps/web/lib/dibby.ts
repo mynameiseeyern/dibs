@@ -6,7 +6,8 @@ import { resolveStart, sydneyDate } from "@dibs/shared/when";
 import { qualifyArea, type WhereAsk } from "./area";
 
 // Dibby: Claude Haiku with tools. Reads only messages that tag @dibby (plus recent context),
-// keeps no memory between plans, never talks about money owed or anything personal.
+// keeps no memory between plans (crew plans get the crew's memory, ARV-100, which members can
+// see and edit), never talks about money owed or anything personal.
 
 const MODEL = process.env.DIBBY_MODEL ?? "claude-haiku-5-5";
 const TIMEOUT_MS = 15_000;
@@ -146,6 +147,8 @@ export interface DraftPicks {
   /** 1 cheap, 2 mid, 3 fancy */
   spend?: 1 | 2 | 3 | null;
   near?: { lat: number; lng: number } | null;
+  /** Crew plans: what Dibby knows about the crew (ARV-100). Context, not facts like the above. */
+  memory?: string | null;
 }
 
 const SPEND_WORDS = { 1: "cheap", 2: "mid-range", 3: "fancy" } as const;
@@ -158,7 +161,8 @@ export async function draftPlan(prompt: string, vibe: Vibe, picks: DraftPicks = 
     picks.near && "Where: the app has the organiser's location and searches around it. Leave area null unless they named a place.",
   ].filter(Boolean);
   const content = `${prompt.slice(0, 500) || "Set up a plan."}${fixed.length ? `\n\nThe organiser also tapped:\n${fixed.join("\n")}` : ""}`;
-  const system = `${RULES}\nVoice: ${VOICE[vibe]}\n${calendar()}`;
+  const memory = picks.memory ? `\n\n${picks.memory}${picks.near ? "\nThey tapped near me, so search around them, not the usual area." : ""}` : "";
+  const system = `${RULES}\nVoice: ${VOICE[vibe]}\n${calendar()}${memory}`;
   const res = await claude(system, [{ role: "user", content }], [DRAFT_TOOL], { type: "tool", name: "draft_plan" });
   const call = res.content.find((b): b is Extract<Block, { type: "tool_use" }> => b.type === "tool_use");
   if (!call) throw new Error("Dibby didn't draft a plan");
@@ -246,6 +250,8 @@ export interface ThreadContext {
   nameOf: (memberId: string | null) => string;
   /** The asker's rounded location, if their browser shared it. Only used to bias Places. */
   near: { lat: number; lng: number } | null;
+  /** Crew plans: what Dibby knows about the crew (ARV-100, lib/crew-memory.ts). */
+  memory?: string | null;
 }
 
 export interface ThreadResult {
@@ -303,7 +309,12 @@ export async function replyInThread(ctx: ThreadContext, ask: string): Promise<Th
   const near = ctx.near;
   const lookingIn = qualifyArea(memo?.area ?? (near ? null : plan.area ?? null));
   const whereDefault =
-    lookingIn ?? (near ? "near the asker (the app has their location)" : "nowhere yet: nobody has said where, so if they don't name a place, ask where (one short line) instead of guessing");
+    lookingIn ??
+    (ctx.memory && /Usual areas:/.test(ctx.memory)
+      ? "the crew's usual area from crew memory (pass it as the area, and say so), unless the asker says near them"
+      : near
+        ? "near the asker (the app has their location)"
+        : "nowhere yet: nobody has said where, so if they don't name a place, ask where (one short line) instead of guessing");
   const context = [
     `Plan: ${plan.title}. Status: ${plan.status}. Area: ${plan.area ?? "not set"}. When: ${plan.starts_at ?? "not set"}.`,
     `Venue: ${plan.venue_name ?? "not decided"}. Vote options: ${options.map((o) => `${o.label}${o.note ? `, ${o.note}` : ""} (${o.votes} votes)`).join("; ") || "none yet"}.`,
@@ -311,6 +322,7 @@ export async function replyInThread(ctx: ThreadContext, ask: string): Promise<Th
     memo ? `Last search: ${memo.query} ${memo.area ? `in ${memo.area}` : "near the asker"}. A follow-up like "how about korean?" means the same place.` : "",
     "When you searched, start your reply with where you looked, e.g. 'Korean in Hong Kong:' or 'Korean near you:', so the crew can see what you did.",
     `Going: ${going.join(", ") || "nobody yet"}. Haven't replied: ${quiet.join(", ") || "nobody"}.`,
+    ctx.memory ?? "",
     `Recent messages:\n${ctx.recent.map((m) => `${ctx.nameOf(m.member_id)}: ${m.body}`).join("\n")}`,
   ]
     .filter(Boolean)
