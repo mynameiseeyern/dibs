@@ -418,7 +418,7 @@ function FeedbackArt() {
         className="self-start rounded-[20px] rounded-bl-md bg-bg-white-0 px-4 py-2.5"
         style={{ maxWidth: 230 }}
       >
-        <Text className="text-label-xs text-text-sub-600">Ee</Text>
+        <Text className="text-label-xs text-text-sub-600">Dibby</Text>
         <Text className="text-paragraph-md text-text-strong-950">
           Sorted in the latest update. Thanks!
         </Text>

@@ -6,6 +6,7 @@ import { KIND_LABEL, isDone } from "@dibs/shared/inbox";
 import { Wordmark } from "@/components/Logo";
 import { currentOrganiser } from "@/lib/auth";
 import { InboxError, loadThread, TEAM_NAME } from "@/lib/inbox-ops";
+import { DibbyMark } from "@/components/Logo";
 import { SignedOut } from "../SignedOut";
 import { Composer } from "../Composer";
 import { StatusChip, clock, dayStamp } from "../bits";
@@ -70,7 +71,8 @@ export default async function Thread({
                   >
                     <div className="db-msg__bubble">
                       {m.from === "team" && (
-                        <span className="db-msg__name">
+                        <span className="db-msg__name inline-flex items-center gap-1">
+                          <DibbyMark size={16} />
                           {m.author ?? TEAM_NAME}
                         </span>
                       )}

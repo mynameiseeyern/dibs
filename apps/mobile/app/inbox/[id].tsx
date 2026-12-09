@@ -2,7 +2,7 @@
 // Opening it marks Ee's replies read. Replying to something Fixed or Closed reopens it.
 
 import { useCallback, useRef, useState, type ComponentRef } from "react";
-import { Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Image, Pressable, ScrollView, Text, TextInput, View } from "react-native";
 import { useFocusEffect, useLocalSearchParams } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
@@ -15,6 +15,8 @@ import { TopBar } from "@/components/dibby/top-bar";
 import { getThread, pickShots, sendMessage, uploadShot, type Picked } from "@/lib/inbox";
 import { useColour } from "@/lib/theme";
 import { cn } from "@/utils/cn";
+
+const DIBBY_FACE = require("@dibs/ui/assets/logos/export/dibby-ai-member-256.png");
 
 const clock = (iso: string) => new Intl.DateTimeFormat("en-AU", { timeZone: "Australia/Sydney", hour: "numeric", minute: "2-digit" }).format(new Date(iso)).replace(/\s/g, "").toLowerCase();
 
@@ -148,7 +150,12 @@ function Message({ m, prev }: { m: InboxMessage; prev?: InboxMessage }) {
     <>
       {day}
       <View className={cn("max-w-[85%] gap-1", mine ? "self-end items-end" : "self-start items-start")}>
-        {!mine ? <Text className="px-1 text-label-xs text-text-sub-600">{m.author}</Text> : null}
+        {!mine ? (
+          <View className="flex-row items-center gap-1.5 px-1">
+            <Image source={DIBBY_FACE} accessibilityIgnoresInvertColors style={{ width: 18, height: 18, borderRadius: 9 }} />
+            <Text className="text-label-xs text-text-sub-600">{m.author}</Text>
+          </View>
+        ) : null}
         <View className={cn("rounded-2xl px-4 py-2.5", mine ? "rounded-br-md bg-primary-base" : "rounded-bl-md bg-bg-weak-50")}>
           <Text className={cn("text-paragraph-md", mine ? "text-static-white" : "text-text-strong-950")}>{m.body}</Text>
         </View>
