@@ -38,6 +38,8 @@ export interface BillsDetail {
   } | null;
   /** People who came, for adding a bill. */
   came: BillPerson[];
+  /** A new bill can be a wheel spin. False on hosted plans (ARV-45). Missing (older servers): true. */
+  spin?: boolean;
   /** "4 of 6 settled": counts only. */
   settled: { done: number; of: number };
   /** Everyone's square: the moment, with Dibby's line. */

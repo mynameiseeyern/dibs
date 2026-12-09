@@ -6,6 +6,8 @@ import { randomBytes } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { BillError, formatAud, netDebts, rouletteAllowed, spinRoulette, splitBill } from "@dibs/shared/bills";
+import { spinAllowed } from "@dibs/shared/plan-types";
+import { planType } from "@/lib/plan-types";
 import { store } from "@/lib/store";
 import { loadPlan } from "@/lib/viewer";
 import { theRecapNoun } from "@dibs/shared/daypart";
@@ -94,6 +96,7 @@ export async function addBill(slug: string, _prev: FormState, form: FormData): P
 
   if (mode === "roulette") {
     if (!rouletteAllowed(total)) return { error: "Too big for the wheel. Split it instead." };
+    if (!spinAllowed(await planType(view.plan.id))) return { error: "No wheel spins on a hosted plan. Split it instead." };
     // Shares are made after the spin; until then everyone opts in or out.
     await store.createBill({ ...base, split_mode: "roulette" }, []);
   } else {

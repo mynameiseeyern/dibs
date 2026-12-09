@@ -1,6 +1,8 @@
 import "server-only";
 import type { BillsDetail, PayTo } from "@dibs/shared/bills-api";
 import { formatAud, netDebts, rouletteTally } from "@dibs/shared/bills";
+import { spinAllowed } from "@dibs/shared/plan-types";
+import { planType } from "./plan-types";
 import { extraOn, withPlusOne, wrapState } from "@dibs/shared/plans";
 import type { Bill } from "@dibs/shared/types";
 import { allSquare, oweReminder, owedToYou, tellPayer, youOwe } from "./copy";
@@ -178,6 +180,7 @@ export async function billsDetail(slug: string): Promise<BillsDetail | null> {
   return {
     ...base,
     came: members.filter((m) => m.attended).map((m) => person(m.id)),
+    spin: spinAllowed(await planType(plan.id)),
     settled: { done: settled, of: owedShares.length },
     all_square: owedShares.length > 0 && settled === owedShares.length ? allSquare(plan.vibe) : null,
     payer_note: stillOwedToMe.length ? tellPayer(plan.vibe, [...new Set(stillOwedToMe)]) : null,

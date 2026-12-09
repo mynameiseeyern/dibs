@@ -33,6 +33,8 @@ import * as Badge from "@/components/ui/badge";
 import * as Hint from "@/components/ui/hint";
 import * as ProgressBar from "@/components/ui/progress-bar";
 import { planPreview } from "@/lib/plan-preview";
+import { spinAllowed } from "@dibs/shared/plan-types";
+import { planType } from "@/lib/plan-types";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   return planPreview((await params).slug, { label: "Square up", path: "/bills", blurb: "See your share and square up. Balances stay private." });
@@ -172,7 +174,7 @@ export default async function Bills({ params, searchParams }: Props) {
             Got the receipt? Split it by item
           </a>
         </Button.Root>
-        <AddBill action={addBill.bind(null, slug)} people={attendees.map((m) => ({ id: m.id, name: m.display_name }))} needsPayid={!profile?.payid} />
+        <AddBill action={addBill.bind(null, slug)} people={attendees.map((m) => ({ id: m.id, name: m.display_name }))} needsPayid={!profile?.payid} spin={spinAllowed(await planType(plan.id))} />
       </main>
     );
   }

@@ -18,6 +18,7 @@ import { toast } from "@/components/ui/toast";
 import { Choice } from "@/components/dibby/flow";
 import { DayStrip } from "@/components/dibby/day-strip";
 import { PlacePicker } from "@/components/dibby/place";
+import { TypeRow } from "@/components/dibby/type-row";
 import { RepeatRow } from "@/components/dibby/repeat-row";
 import { TopBar } from "@/components/dibby/top-bar";
 import { editPlan, getPlanEdit } from "@/lib/api";
@@ -122,6 +123,8 @@ export default function EditPlan() {
                 <SwitchRow label="Up to three picks each" hint="Off: one pick each." on={state.multi_vote} disabled={busy} onChange={(on) => save({ field: "multi_vote", value: on })} />
               ) : null}
             </Group>
+
+            <TypeRow slug={slug} onChanged={() => getPlanEdit(slug).then(setState).catch(() => {})} />
 
             <Group label="Who's coming">
               <Row label="Spots" value={`${state.capacity === null ? "Open" : `${state.capacity} max`} · ${state.going} going`} onPress={() => setSheet("spots")} />
