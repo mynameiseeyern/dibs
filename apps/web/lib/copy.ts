@@ -33,6 +33,8 @@ export type Template =
   | { k: "wrap_up"; host: string; after?: { bills: boolean; recap: boolean } }
   | { k: "day_before"; when: string; where: string | null; coming: number }
   | { k: "maybe"; title: string; names: string[] }
+  /** "Which day works?" (ARV-129): going, but haven't said which days. `range`: a date range, not a few days. */
+  | { k: "days"; title: string; names: string[]; range?: boolean }
   | { k: "bail"; name: string }
   | { k: "roulette"; bill: string; name: string; payerSpun: boolean }
   | { k: "locked"; winner: string; tie: boolean; deadline: boolean };
@@ -102,6 +104,16 @@ export function renderTemplate(t: Template, vibe: Vibe): string {
         `${who}: you're marked as maybe for ${t.title}. Please confirm in or out.`
       );
     }
+    case "days": {
+      const who = listNames(t.names);
+      const ask = t.range ? "cross out any days you can't do" : "tick the days that work";
+      return v3(
+        vibe,
+        `${who}, when you get a sec, ${ask} for ${t.title}. Then we can lock a day in.`,
+        `${who} 👀 ${ask} for ${t.title} so we can lock a day in 🗓️`,
+        `${who}: please ${ask} for ${t.title}.`
+      );
+    }
     case "bail":
       return v3(vibe, `${t.name}'s had to pull out 😢 Still on, or push it to another day?`, `nooo ${t.name} has bailed 😭 still on, or should we push it?`, `${t.name} can't make it any more. The plan is still on unless the host changes it.`);
     case "roulette":
@@ -165,7 +177,7 @@ export function tellPayer(vibe: Vibe, names: string[]): string {
 export function asTemplate(raw: unknown): Template | null {
   if (!raw || typeof raw !== "object" || typeof (raw as { k?: unknown }).k !== "string") return null;
   const k = (raw as { k: string }).k;
-  return ["rsvp", "vote_closing", "wrap_up", "day_before", "maybe", "bail", "roulette", "locked"].includes(k) ? (raw as Template) : null;
+  return ["rsvp", "vote_closing", "wrap_up", "day_before", "maybe", "days", "bail", "roulette", "locked"].includes(k) ? (raw as Template) : null;
 }
 
 // ---------- Ask Dibby: the line that rewrites itself as you fill the form ----------

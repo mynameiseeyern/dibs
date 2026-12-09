@@ -2,6 +2,7 @@ import "server-only";
 import { extraOn } from "@dibs/shared/plans";
 import type { DibbyVolume, Plan, PlanMember, PlanOption, Vibe, Vote } from "@dibs/shared/types";
 import { store } from "./store";
+import { whenRanges } from "./when-range";
 import { TZ } from "./time";
 import { renderTemplate, type Template } from "./copy";
 
@@ -27,13 +28,13 @@ const RECAP_FROM_MS = 30 * HOUR;
 const MAYBE_FROM_MS = 48 * HOUR;
 const TOO_LATE_MS = 2 * HOUR;
 
-export type NudgeKind = "vote_closing" | "wrap_up" | "day_before" | "maybe" | "rsvp" | "bail";
+export type NudgeKind = "vote_closing" | "wrap_up" | "day_before" | "maybe" | "rsvp" | "bail" | "days";
 
 /** How chatty Dibby is, set by the organiser. Quiet keeps only the useful reminders. */
 const VOLUME: Record<DibbyVolume, { cap: number; kinds: NudgeKind[] }> = {
   quiet: { cap: 1, kinds: ["vote_closing", "wrap_up", "day_before"] },
-  normal: { cap: 3, kinds: ["vote_closing", "wrap_up", "day_before", "maybe", "rsvp", "bail"] },
-  loud: { cap: 5, kinds: ["vote_closing", "wrap_up", "day_before", "maybe", "rsvp", "bail"] },
+  normal: { cap: 3, kinds: ["vote_closing", "wrap_up", "day_before", "maybe", "rsvp", "bail", "days"] },
+  loud: { cap: 5, kinds: ["vote_closing", "wrap_up", "day_before", "maybe", "rsvp", "bail", "days"] },
 };
 
 const sydneyHour = (d: Date) => Number(new Intl.DateTimeFormat("en-AU", { timeZone: TZ, hour: "numeric", hourCycle: "h23" }).format(d));
@@ -80,7 +81,8 @@ export async function nudgeIfDue(plan: Plan, members: PlanMember[], options: Pla
       const r = await post(plan, due, now);
       if (r !== "already-sent") return r === "posted";
     }
-    return false;
+    const days = await dueDays(plan, members, now);
+    return days ? (await post(plan, days, now)) === "posted" : false;
   } catch (e) {
     console.error("[nudge]", plan.id, e);
     return false;
@@ -154,6 +156,37 @@ function* dueNudges(plan: Plan, members: PlanMember[], options: PlanOption[], vo
     const silent = members.filter((m) => m.role !== "organiser" && !m.rsvp && !m.waitlisted);
     if (silent.length > 0) yield { kind: "rsvp", key: sydneyDay(now), template: { k: "rsvp", title: plan.title, names: silent.map(firstName) } };
   }
+}
+
+/**
+ * "Which day works?" (ARV-129): people going who haven't answered the host's days (ticked one) or
+ * date range (crossed something out, or said any day works). Once a day while the question's up,
+ * after it's been up a few hours. Loads its own data, so it's checked last.
+ */
+async function dueDays(plan: Plan, members: PlanMember[], now: Date): Promise<Due | null> {
+  if (plan.status !== "voting" && plan.status !== "locked") return null;
+  if (!VOLUME[plan.dibby_volume ?? "normal"].kinds.includes("days") || quietHours(now)) return null;
+  if (plan.starts_at && Date.parse(plan.starts_at) <= now.getTime()) return null;
+  const going = members.filter((m) => m.rsvp === "in" && !m.waitlisted && m.role !== "organiser");
+  if (!going.length) return null;
+  const times = await store.listTimes(plan.id);
+  let answered: Set<string>;
+  let range = false;
+  let since: string;
+  if (times.length > 0) {
+    answered = new Set((await store.listTimeVotes(plan.id)).map((v) => v.member_id));
+    since = plan.created_at;
+  } else {
+    const r = await whenRanges.get(plan.id);
+    if (!r) return null;
+    answered = new Set((await whenRanges.answers(plan.id)).map((a) => a.member_id));
+    range = true;
+    since = (r as { created_at?: string }).created_at ?? plan.created_at;
+  }
+  if (now.getTime() - Date.parse(since) < RSVP_AFTER_MS) return null;
+  const quiet = going.filter((m) => !answered.has(m.id));
+  if (!quiet.length) return null;
+  return { kind: "days", key: sydneyDay(now), template: { k: "days", title: plan.title, names: quiet.map(firstName), range } };
 }
 
 // ---------- Event-based nudges ----------
