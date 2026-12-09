@@ -9,6 +9,7 @@
     "./bills-api": "./src/bills-api.ts",
     "./types": "./src/types.ts",
     "./plans": "./src/plans.ts",
+    "./repeats": "./src/repeats.ts",
     "./when": "./src/when.ts",
     "./when-range": "./src/when-range.ts",
     "./daypart": "./src/daypart.ts",

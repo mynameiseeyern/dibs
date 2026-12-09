@@ -18,6 +18,7 @@ import { toast } from "@/components/ui/toast";
 import { Choice } from "@/components/dibby/flow";
 import { DayStrip } from "@/components/dibby/day-strip";
 import { PlacePicker } from "@/components/dibby/place";
+import { RepeatRow } from "@/components/dibby/repeat-row";
 import { TopBar } from "@/components/dibby/top-bar";
 import { editPlan, getPlanEdit } from "@/lib/api";
 import { timeLabel } from "@/lib/when-words";
@@ -126,6 +127,8 @@ export default function EditPlan() {
               <Row label="Spots" value={`${state.capacity === null ? "Open" : `${state.capacity} max`} · ${state.going} going`} onPress={() => setSheet("spots")} />
               <SwitchRow label="Plus-ones" hint="People can bring someone." on={state.plus_ones} disabled={busy} onChange={(on) => save({ field: "plus_ones", value: on })} />
             </Group>
+
+            <RepeatRow slug={slug} />
 
             {extras}
 
