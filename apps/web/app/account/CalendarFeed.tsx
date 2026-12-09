@@ -27,7 +27,7 @@ export function CalendarFeed({ url, reset }: { url: string; reset: () => Promise
   return (
     <div className="db-stack">
       <p className="paragraph-sm muted">
-        Plans you&rsquo;re in show up in your calendar once they&rsquo;re locked in, and change when the plan does. Called off or can&rsquo;t go? It drops off.
+        Your plans land in your calendar once they&rsquo;re locked in, and update if anything changes. If a plan&rsquo;s called off or you can&rsquo;t go, it disappears.
       </p>
       <Button.Root asChild variant="primary" size="large" block>
         <a href={webcal}>
@@ -46,7 +46,7 @@ export function CalendarFeed({ url, reset }: { url: string; reset: () => Promise
         Copy link for another calendar
       </Button.Root>
       <p className="paragraph-xs muted">
-        Calendars check for changes about once an hour, Google less often. Want it quicker on an iPhone or Mac? Set your calendar to refresh every 15 minutes. Keep the link to yourself: anyone with it can see your plans.{" "}
+        Updates about every hour (Google takes longer). On an iPhone or Mac, set the calendar to refresh every 15 minutes if you want it quicker. Don&rsquo;t share this link, since anyone who has it can see your plans.{" "}
         <button type="button" className="underline" onClick={() => setConfirming(true)}>
           Reset link
         </button>

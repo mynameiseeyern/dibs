@@ -410,7 +410,7 @@ function Calendar({
           <Modal.Header
             icon="calendar-check-line"
             title="Plans in your calendar"
-            description="Plans show up once they're locked in, and change when the plan does. Called off or can't go? It drops off."
+            description="Your plans land in your calendar once they're locked in, and update if anything changes. If a plan's called off or you can't go, it disappears."
           />
           <Modal.Body className="gap-3">
             <Button.Root
@@ -442,8 +442,8 @@ function Calendar({
               Share link for another calendar
             </Button.Root>
             <Text className="text-paragraph-xs text-text-sub-600">
-              Calendars check about once an hour, Google less often. Keep the
-              link to yourself: anyone with it can see your plans.{" "}
+              Updates about every hour (Google takes longer). Don&rsquo;t share
+              this link, since anyone who has it can see your plans.{" "}
               <Text
                 accessibilityRole="button"
                 onPress={() => {
