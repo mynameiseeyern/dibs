@@ -36,6 +36,7 @@ import { planPreview } from "@/lib/plan-preview";
 import { spinAllowed } from "@dibs/shared/plan-types";
 import { planType } from "@/lib/plan-types";
 import { payTo } from "@/lib/pay";
+import { isCurrency, planCurrency, type Currency } from "@dibs/shared/currencies";
 import { requestRegion } from "@/lib/region";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
@@ -84,6 +85,8 @@ export default async function Bills({ params, searchParams }: Props) {
   }
 
   const [bills, shares, allReceipts] = await Promise.all([store.listBills(plan.id), store.listShares(plan.id), receiptStore.forPlan(plan.id).catch(() => [])]);
+  const currency = planCurrency(bills) ?? (allReceipts.find((r) => isCurrency(r.currency))?.currency as Currency | undefined) ?? null;
+  const money = (cents: number) => formatAud(cents, currency ?? "AUD");
   // Receipts (ARV-33): open ones are still being tapped; split ones are a bill now.
   const openReceipts = allReceipts.filter((r) => !r.bill_id);
   const receiptOfBill = new Map(allReceipts.filter((r) => r.bill_id && r.photo_path).map((r) => [r.bill_id!, `/p/${slug}/bills/receipt/${r.id}/photo`]));
@@ -147,7 +150,7 @@ export default async function Bills({ params, searchParams }: Props) {
   const ageOf = (bill: Bill) => now - Date.parse(bill.created_at);
   const reminderFor = (bill: Bill, share: BillShare) =>
     share.status === "owed" && ageOf(bill) >= OWE_REMIND_AFTER_MS
-      ? oweReminder(plan.vibe, formatAud(share.amount_cents), first(bill.payer_member_id), bill.title, ageOf(bill) >= OWE_REMIND_AGAIN_MS)
+      ? oweReminder(plan.vibe, money(share.amount_cents), first(bill.payer_member_id), bill.title, ageOf(bill) >= OWE_REMIND_AGAIN_MS)
       : null;
   const stillOwedToMe = iPaid
     .filter((b) => ageOf(b) >= TELL_PAYER_AFTER_MS)
@@ -160,7 +163,7 @@ export default async function Bills({ params, searchParams }: Props) {
       <main className="page">
         {back}
         <div className="section"><span className="subheading-sm eyebrow">{plan.title}</span><h1 className="title-h3">Scan a receipt</h1><p className="muted">Dibby reads the items, everyone taps what they had, and it&rsquo;s split by item.</p></div>
-        <ReceiptStart slug={slug} needsPayid={!profile?.payid} region={region} />
+        <ReceiptStart slug={slug} needsPayid={!profile?.payid} region={region} currency={currency} />
       </main>
     );
   }
@@ -177,7 +180,7 @@ export default async function Bills({ params, searchParams }: Props) {
             Got the receipt? Split it by item
           </a>
         </Button.Root>
-        <AddBill action={addBill.bind(null, slug)} people={attendees.map((m) => ({ id: m.id, name: m.display_name }))} needsPayid={!profile?.payid} spin={spinAllowed(await planType(plan.id))} region={region} />
+        <AddBill action={addBill.bind(null, slug)} people={attendees.map((m) => ({ id: m.id, name: m.display_name }))} needsPayid={!profile?.payid} spin={spinAllowed(await planType(plan.id))} region={region} currency={currency} />
       </main>
     );
   }
@@ -203,6 +206,7 @@ export default async function Bills({ params, searchParams }: Props) {
               isPayer={isPayer}
               photoUrl={r.photo_path ? `/p/${slug}/bills/receipt/${r.id}/photo` : null}
               totalCents={r.total_cents}
+              currency={r.currency}
               readOk={r.read_ok}
               rows={r.items.map((i) => {
                 const who = r.claims.filter((c) => c.item_id === i.id).map((c) => c.member_id);
@@ -241,7 +245,7 @@ export default async function Bills({ params, searchParams }: Props) {
             names={b.roulette_entrants.map(first)}
             loserIndex={b.roulette_entrants.indexOf(b.roulette_loser_id!)}
             loserName={first(b.roulette_loser_id)}
-            amount={formatAud(b.total_cents)}
+            amount={money(b.total_cents)}
             big={i === 0}
           />
         ))}
@@ -259,7 +263,7 @@ export default async function Bills({ params, searchParams }: Props) {
                       {first(r.memberId)}
                       {r.memberId === me.id ? " (you)" : ""}
                       <small>
-                        {r.lost === 0 ? `Dodged ${r.played} ${r.played === 1 ? "spin" : "spins"}` : `Lost ${r.lost} of ${r.played} · paid ${formatAud(r.paidCents)}`}
+                        {r.lost === 0 ? `Dodged ${r.played} ${r.played === 1 ? "spin" : "spins"}` : `Lost ${r.lost} of ${r.played} · paid ${money(r.paidCents)}`}
                       </small>
                     </span>
                     {r.lost > 0 && <Badge.Root color="warning">{r.lost === r.played && r.played >= 2 ? "Cursed" : "Unlucky"}</Badge.Root>}
@@ -310,14 +314,14 @@ export default async function Bills({ params, searchParams }: Props) {
           <section key={id} className="db-card section" aria-label={`Settling up with ${first(id)}`}>
             <span className="db-plan__eyebrow">You and {first(id)} · netted</span>
             <h2 className="title-h4">
-              {net > 0 ? <>Pay {first(id)} <span className="money">{formatAud(net)}</span></> : net < 0 ? <>{first(id)} pays you <span className="money">{formatAud(-net)}</span></> : <>You and {first(id)} are square</>}
+              {net > 0 ? <>Pay {first(id)} <span className="money">{money(net)}</span></> : net < 0 ? <>{first(id)} pays you <span className="money">{money(-net)}</span></> : <>You and {first(id)} are square</>}
             </h2>
             <ul className="netting">
               {mine.map((x) => (
-                <li key={x.bill_id}><span>You owe {first(id)} for {billTitle(x.bill_id)}</span><span className="money">{formatAud(x.amount_cents)}</span></li>
+                <li key={x.bill_id}><span>You owe {first(id)} for {billTitle(x.bill_id)}</span><span className="money">{money(x.amount_cents)}</span></li>
               ))}
               {theirs.map((x) => (
-                <li key={x.bill_id}><span>{first(id)} owes you for {billTitle(x.bill_id)}</span><span className="money">−{formatAud(x.amount_cents)}</span></li>
+                <li key={x.bill_id}><span>{first(id)} owes you for {billTitle(x.bill_id)}</span><span className="money">−{money(x.amount_cents)}</span></li>
               ))}
             </ul>
             {net > 0 && pay ? (
@@ -329,7 +333,7 @@ export default async function Bills({ params, searchParams }: Props) {
                   <div className="payid__row"><div><span>Reference</span><strong className="payid__name">{ref}</strong></div><CopyButton value={ref} label="reference" /></div>
                 </div>
                 <p className="paragraph-sm muted">You each paid for something, so it&rsquo;s one payment instead of two. Dibby never touches the money.</p>
-                <ActionForm action={settleNet.bind(null, slug, id)} what="that payment" haptic={HAPTICS.paid} sound="paid" block icon="ri-check-line" label={<>I&rsquo;ve paid {first(id)} {formatAud(net)}</>} />
+                <ActionForm action={settleNet.bind(null, slug, id)} what="that payment" haptic={HAPTICS.paid} sound="paid" block icon="ri-check-line" label={<>I&rsquo;ve paid {first(id)} {money(net)}</>} />
               </>
             ) : net > 0 ? (
               <p className="paragraph-sm muted">{first(id)} hasn&rsquo;t said how to pay them yet.</p>
@@ -349,7 +353,7 @@ export default async function Bills({ params, searchParams }: Props) {
                 <i className="ri-receipt-line db-icon" aria-hidden="true" /> See the receipt
               </a>
             )}
-            <h2 className="title-h4">You owe {first(bill.payer_member_id)} <span className="money">{formatAud(share.amount_cents)}</span></h2>
+            <h2 className="title-h4">You owe {first(bill.payer_member_id)} <span className="money">{money(share.amount_cents)}</span></h2>
             {reminderFor(bill, share) && (
               <Alert.Root status="information" role="status">
                 <Alert.Icon as="i" className="ri-notification-3-line" aria-hidden="true" />
@@ -384,7 +388,7 @@ export default async function Bills({ params, searchParams }: Props) {
           return (
             <section key={b.id} className="db-card section" aria-label={`Spin the wheel for ${b.title}`}>
               <span className="db-plan__eyebrow">Spin the wheel · {b.title}</span>
-              <h2 className="title-h4">Loser pays the lot: <span className="money">{formatAud(b.total_cents)}</span></h2>
+              <h2 className="title-h4">Loser pays the lot: <span className="money">{money(b.total_cents)}</span></h2>
               <Wheel names={b.roulette_entrants.map(first)} loserIndex={null} mode="idle" />
               <p className="paragraph-sm muted center">
                 {b.roulette_entrants.length === 0 ? "Nobody's in yet." : `${b.roulette_entrants.length} in: ${b.roulette_entrants.map(first).join(", ")}`}
@@ -443,12 +447,13 @@ function PayerCard({
   offsetFor: (memberId: string, at: string | null) => number;
 }) {
   const square = shares.filter((s) => s.status === "confirmed").length;
+  const money = (cents: number) => formatAud(cents, bill.currency ?? "AUD");
   return (
     <section className="db-card db-split" aria-label={`Your bill: ${bill.title}`}>
       <div className="db-split__total">
         <div>
           <div className="db-plan__eyebrow">You paid · {bill.title}</div>
-          <div className="db-split__amount">{formatAud(bill.total_cents)}</div>
+          <div className="db-split__amount">{money(bill.total_cents)}</div>
         </div>
         <Badge.Root color="success"><Badge.Dot />{square} of {shares.length} square</Badge.Root>
       </div>
@@ -468,7 +473,7 @@ function PayerCard({
               <small>
                 {s.status === "says_paid"
                   ? offsetFor(s.member_id, s.says_paid_at) > 0
-                    ? `Says they've paid ${formatAud(s.amount_cents - offsetFor(s.member_id, s.says_paid_at))}, net of the ${formatAud(offsetFor(s.member_id, s.says_paid_at))} you owed them`
+                    ? `Says they've paid ${money(s.amount_cents - offsetFor(s.member_id, s.says_paid_at))}, net of the ${money(offsetFor(s.member_id, s.says_paid_at))} you owed them`
                     : "Says they've paid"
                   : s.status === "confirmed"
                     ? "Paid"
@@ -481,9 +486,9 @@ function PayerCard({
               <ActionForm action={confirmPaid.bind(null, slug, bill.id, s.member_id)} what="that" haptic={HAPTICS.paid} sound="paid" size="small" label="Confirm" ariaLabel={`Confirm ${m?.display_name.split(" ")[0] ?? "they"} paid`} />
             ) : m && !m.user_id && !m.guest_id ? (
               // Came last minute with no app: they can't tap "I've paid", so the payer marks it.
-              <ActionForm action={confirmPaid.bind(null, slug, bill.id, s.member_id)} what="that" haptic={HAPTICS.paid} sound="paid" size="small" label={`Got ${formatAud(s.amount_cents)}`} ariaLabel={`${m.display_name.split(" ")[0]} paid you ${formatAud(s.amount_cents)}`} />
+              <ActionForm action={confirmPaid.bind(null, slug, bill.id, s.member_id)} what="that" haptic={HAPTICS.paid} sound="paid" size="small" label={`Got ${money(s.amount_cents)}`} ariaLabel={`${m.display_name.split(" ")[0]} paid you ${money(s.amount_cents)}`} />
             ) : (
-              <span className="db-split__owe">{formatAud(s.amount_cents)}</span>
+              <span className="db-split__owe">{money(s.amount_cents)}</span>
             )}
           </div>
         );

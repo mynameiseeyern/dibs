@@ -1,6 +1,7 @@
 import { owedToYou, youOwe } from "@/lib/copy";
 import { redirect } from "next/navigation";
 import { formatAud } from "@dibs/shared/bills";
+import { planCurrency } from "@dibs/shared/currencies";
 import { countIn, wrapState } from "@dibs/shared/plans";
 import type { Plan, PlanMember } from "@dibs/shared/types";
 import { Wordmark } from "@/components/Logo";
@@ -28,6 +29,8 @@ type Row = {
   inCount: number;
   iOwe: number;
   owedToMe: number;
+  /** The plan's bill currency (AUD before any bill). */
+  currency: string;
 };
 
 const SIX_HOURS = 6 * 3600 * 1000;
@@ -56,6 +59,7 @@ export default async function Home() {
         inCount: countIn(members),
         iOwe: open.filter((s) => s.member_id === member.id).reduce((n, s) => n + s.amount_cents, 0),
         owedToMe: open.filter((s) => payerOf.get(s.bill_id) === member.id).reduce((n, s) => n + s.amount_cents, 0),
+        currency: planCurrency(bills) ?? "AUD",
       };
     })
   );
@@ -188,15 +192,15 @@ export default async function Home() {
 }
 
 function PlanRow({ row, quiet }: { row: Row; quiet?: boolean }) {
-  const { plan, me, going, inCount, iOwe, owedToMe } = row;
+  const { plan, me, going, inCount, iOwe, owedToMe, currency } = row;
   const s = planStatus(plan);
   const where = plan.venue_name ?? plan.area;
   // The one thing to do next on this plan, if there is one.
   const nudge =
     iOwe > 0
-      ? youOwe(plan.vibe, formatAud(iOwe))
+      ? youOwe(plan.vibe, formatAud(iOwe, currency))
       : owedToMe > 0
-        ? owedToYou(plan.vibe, formatAud(owedToMe))
+        ? owedToYou(plan.vibe, formatAud(owedToMe, currency))
         : (me.role === "organiser" || me.role === "cohost") && wrapState(plan) === "ready"
           ? "Wrap it up: who came?"
           : !me.rsvp && plan.status !== "cancelled" && plan.status !== "wrapped"

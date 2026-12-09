@@ -139,7 +139,7 @@ export default function Bills() {
         ) : null}
 
         {detail.receipts.map((r) => (
-          <ReceiptCard key={r.id} r={r} run={run} busy={busy} />
+          <ReceiptCard key={r.id} r={r} run={run} busy={busy} currency={detail.currency} />
         ))}
 
         {detail.spun.map((s, i) => (
@@ -256,6 +256,7 @@ export default function Bills() {
               title={p.title}
               payerName="You"
               totalCents={p.total_cents}
+              currency={detail.currency}
               rows={p.shares.map((s) => ({
                 id: s.id,
                 name: s.name,
@@ -382,7 +383,7 @@ function ReceiptThumb({ url }: { url: string }) {
  * tapped. You see how many tapped each item and your own share; only the payer sees who had what,
  * fixes items and the total, and splits it into a bill.
  */
-function ReceiptCard({ r, run, busy }: { r: Detail["receipts"][number]; run: Run; busy: string | null }) {
+function ReceiptCard({ r, run, busy, currency = "AUD" }: { r: Detail["receipts"][number]; run: Run; busy: string | null; currency?: string }) {
   const [editing, setEditing] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [price, setPrice] = useState("");
@@ -421,7 +422,7 @@ function ReceiptCard({ r, run, busy }: { r: Detail["receipts"][number]; run: Run
               <Pressable
                 accessibilityRole="checkbox"
                 accessibilityState={{ checked: i.mine }}
-                accessibilityLabel={`${i.name}, ${formatAud(i.cents)}${i.count ? `, ${i.count} had it` : ", nobody yet"}`}
+                accessibilityLabel={`${i.name}, ${formatAud(i.cents, currency)}${i.count ? `, ${i.count} had it` : ", nobody yet"}`}
                 disabled={busy !== null}
                 onPress={() => {
                   Haptics.selectionAsync();
@@ -443,7 +444,7 @@ function ReceiptCard({ r, run, busy }: { r: Detail["receipts"][number]; run: Run
                     ))}
                   </View>
                 ) : null}
-                <Text className="text-number-md text-text-strong-950">{formatAud(i.cents)}</Text>
+                <Text className="text-number-md text-text-strong-950">{formatAud(i.cents, currency)}</Text>
               </Pressable>
               {r.is_payer ? (
                 <Button.Root
@@ -509,8 +510,8 @@ function ReceiptCard({ r, run, busy }: { r: Detail["receipts"][number]; run: Run
       ) : null}
 
       <View className="gap-2 border-t border-stroke-soft-200 pt-3">
-        <Row label="Items" value={formatAud(subtotal)} />
-        {extra !== null && extra !== 0 ? <Row label={extra > 0 ? "Tax, surcharge and tip, shared by what you had" : "Discount, shared by what you had"} value={formatAud(Math.abs(extra))} /> : null}
+        <Row label="Items" value={formatAud(subtotal, currency)} />
+        {extra !== null && extra !== 0 ? <Row label={extra > 0 ? "Tax, surcharge and tip, shared by what you had" : "Discount, shared by what you had"} value={formatAud(Math.abs(extra), currency)} /> : null}
         {r.is_payer ? (
           <View className="flex-row items-center gap-2">
             <Text className="flex-1 text-paragraph-sm text-text-strong-950">Total on the receipt</Text>
@@ -526,13 +527,13 @@ function ReceiptCard({ r, run, busy }: { r: Detail["receipts"][number]; run: Run
             </Button.Root>
           </View>
         ) : (
-          <Row label="Total" value={r.total_cents ? formatAud(r.total_cents) : "–"} strong />
+          <Row label="Total" value={r.total_cents ? formatAud(r.total_cents, currency) : "–"} strong />
         )}
       </View>
 
       {mine > 0 ? (
         <View className="self-start rounded-full bg-primary-lighter px-3 py-1">
-          <Text className="text-label-sm text-primary-dark">You&rsquo;re at {formatAud(Math.round(scaled))} so far</Text>
+          <Text className="text-label-sm text-primary-dark">You&rsquo;re at {formatAud(Math.round(scaled), currency)} so far</Text>
         </View>
       ) : null}
 

@@ -37,6 +37,7 @@ export function ReceiptCard({
   photoUrl,
   rows,
   totalCents,
+  currency = "AUD",
   readOk,
   actions,
 }: {
@@ -47,6 +48,8 @@ export function ReceiptCard({
   photoUrl: string | null;
   rows: ReceiptRow[];
   totalCents: number | null;
+  /** The receipt's currency (the plan's). */
+  currency?: string;
   readOk: boolean;
   actions: {
     tap: (itemId: string) => Promise<Result>;
@@ -116,7 +119,7 @@ export function ReceiptCard({
                 type="button"
                 className="receipt__tap"
                 aria-pressed={r.mine}
-                aria-label={`${r.name}, ${formatAud(r.cents)}${r.mine ? ", you had this" : ""}${r.count ? `, ${r.count} had it` : ", nobody yet"}`}
+                aria-label={`${r.name}, ${formatAud(r.cents, currency)}${r.mine ? ", you had this" : ""}${r.count ? `, ${r.count} had it` : ", nobody yet"}`}
                 onClick={() =>
                   startTap(async () => {
                     toggle(r.id);
@@ -133,7 +136,7 @@ export function ReceiptCard({
                   </span>
                 </span>
                 {r.who && r.who.length > 0 && <MonogramStack people={r.who} max={3} />}
-                <span className="label-md money">{formatAud(r.cents)}</span>
+                <span className="label-md money">{formatAud(r.cents, currency)}</span>
               </button>
               {isPayer && actions.edit && (
                 <Button.Root type="button" variant="neutral" mode="ghost" size="small" iconOnly aria-label={`Change ${r.name}`} onClick={() => setEditing(editing === r.id ? null : r.id)}>
@@ -173,12 +176,12 @@ export function ReceiptCard({
       <div className="receipt__sums">
         <div className="receipt__sum">
           <span className="paragraph-sm muted">Items</span>
-          <span className="label-sm money">{formatAud(subtotal)}</span>
+          <span className="label-sm money">{formatAud(subtotal, currency)}</span>
         </div>
         {extra !== null && extra !== 0 && (
           <div className="receipt__sum">
             <span className="paragraph-sm muted">{extra > 0 ? "Tax, surcharge and tip, shared by what you had" : "Discount, shared by what you had"}</span>
-            <span className="label-sm money">{formatAud(Math.abs(extra))}</span>
+            <span className="label-sm money">{formatAud(Math.abs(extra), currency)}</span>
           </div>
         )}
         {isPayer && actions.total ? (
@@ -196,14 +199,14 @@ export function ReceiptCard({
         ) : (
           <div className="receipt__sum">
             <span className="paragraph-sm">Total</span>
-            <span className="label-md money">{totalCents ? formatAud(totalCents) : "–"}</span>
+            <span className="label-md money">{totalCents ? formatAud(totalCents, currency) : "–"}</span>
           </div>
         )}
       </div>
 
       {mineSoFar > 0 && (
         <Badge.Root color="primary" variant="lighter" className="self-start">
-          You&rsquo;re at {formatAud(Math.round(scaled))} so far
+          You&rsquo;re at {formatAud(Math.round(scaled), currency)} so far
         </Badge.Root>
       )}
 

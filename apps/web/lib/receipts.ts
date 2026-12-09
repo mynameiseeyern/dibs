@@ -19,6 +19,8 @@ export interface Receipt {
   total_cents: number | null;
   payid: string | null;
   payid_name: string | null;
+  /** What the plan's bills are in (migration 0042). Older rows: AUD. */
+  currency: string;
   seed: string;
   read_ok: boolean;
   bill_id: string | null;
@@ -30,7 +32,7 @@ export interface FullReceipt extends Receipt {
   claims: ReceiptClaim[];
 }
 
-type NewReceipt = Pick<Receipt, "plan_id" | "payer_member_id" | "title" | "payid" | "payid_name">;
+type NewReceipt = Pick<Receipt, "plan_id" | "payer_member_id" | "title" | "payid" | "payid_name"> & { currency?: string };
 type Patch = Partial<Pick<Receipt, "title" | "total_cents" | "read_ok" | "bill_id" | "photo_path">>;
 
 interface ReceiptStore {
@@ -67,7 +69,7 @@ function must<T>(res: { data: T | null; error: { message: string } | null }): T 
   if (res.error) throw new Error(res.error.message);
   return res.data as T;
 }
-const COLS = "id, plan_id, payer_member_id, title, photo_path, total_cents, payid, payid_name, seed, read_ok, bill_id, created_at";
+const COLS = "id, plan_id, payer_member_id, title, photo_path, total_cents, payid, payid_name, currency, seed, read_ok, bill_id, created_at";
 /** Items and taps don't carry plan_id: touching the receipt is what pings live pages. */
 const touch = async (receiptId: string) => must(await admin().from("receipts").update({ updated_at: now() }).eq("id", receiptId));
 
@@ -172,7 +174,7 @@ const memFill = (r: Receipt): FullReceipt => {
 
 const memoryReceipts: ReceiptStore = {
   async create(r) {
-    const row: Receipt = { ...r, id: crypto.randomUUID(), photo_path: null, total_cents: null, seed: crypto.randomUUID().slice(0, 16), read_ok: false, bill_id: null, created_at: now() };
+    const row: Receipt = { ...r, currency: r.currency ?? "AUD", id: crypto.randomUUID(), photo_path: null, total_cents: null, seed: crypto.randomUUID().slice(0, 16), read_ok: false, bill_id: null, created_at: now() };
     mem.receipts.set(row.id, row);
     return { ...row };
   },

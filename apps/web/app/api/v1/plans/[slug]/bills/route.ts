@@ -52,7 +52,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
       case "add": {
         const mode = str(body.mode, 10);
         const parts = (body.parts && typeof body.parts === "object" ? body.parts : {}) as Record<string, unknown>;
-        const fields: Record<string, string | string[]> = { title: str(body.title, 80), total: str(body.total, 20), mode, on: ids(body.on), payid: str(body.payid, 120), pay_method: str(body.pay_method, 20) };
+        const fields: Record<string, string | string[]> = { title: str(body.title, 80), total: str(body.total, 20), mode, on: ids(body.on), payid: str(body.payid, 120), pay_method: str(body.pay_method, 20), currency: str(body.currency, 3) };
         for (const [id, v] of Object.entries(parts)) fields[`${mode}:${id}`] = str(v, 20);
         error = (await quietly(() => addBill(slug, undefined, form(fields))))?.error;
         break;

@@ -7,6 +7,7 @@ import { screenFor } from "@/lib/moderation";
 import { store } from "@/lib/store";
 import { formatShort } from "@/lib/time";
 import { formatAud } from "@dibs/shared/bills";
+import { planCurrency } from "@dibs/shared/currencies";
 import { countIn, wrapState } from "@dibs/shared/plans";
 import { owedToYou, youOwe } from "@/lib/copy";
 import { planStatus } from "@/lib/status";
@@ -63,9 +64,9 @@ async function listed(rows: Awaited<ReturnType<typeof store.listPlansForUser>>, 
       const hosting = member.role === "organiser" || member.role === "cohost";
       const nudge =
         iOwe > 0
-          ? youOwe(plan.vibe, formatAud(iOwe))
+          ? youOwe(plan.vibe, formatAud(iOwe, planCurrency(bills) ?? "AUD"))
           : owedToMe > 0
-            ? owedToYou(plan.vibe, formatAud(owedToMe))
+            ? owedToYou(plan.vibe, formatAud(owedToMe, planCurrency(bills) ?? "AUD"))
             : hosting && wrapState(plan) === "ready"
               ? "Wrap it up: who came?"
               : !member.rsvp && plan.status !== "cancelled" && plan.status !== "wrapped"

@@ -45,6 +45,10 @@ export interface BillsDetail {
   } | null;
   /** People who came, for adding a bill. */
   came: BillPerson[];
+  /** The plan's currency: every bill on a plan is in one. Missing (older servers): AUD. */
+  currency?: string;
+  /** True once there's a bill or receipt, so the currency can't change. */
+  currency_locked?: boolean;
   /** A new bill can be a wheel spin. False on hosted plans (ARV-45). Missing (older servers): true. */
   spin?: boolean;
   /** "4 of 6 settled": counts only. */
@@ -139,6 +143,8 @@ export type BillsAction =
       payid?: string;
       /** How `payid` is paid (`@dibs/shared/pay-methods`). Missing: PayID. */
       pay_method?: string;
+      /** The plan's first bill picks the currency (`@dibs/shared/currencies`). Ignored after that. Missing: AUD. */
+      currency?: string;
     }
   | { action: "says_paid"; bill_id: string }
   | { action: "confirm"; bill_id: string; member_id: string }

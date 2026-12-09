@@ -6,6 +6,7 @@ import { BANNED_NOTE, isBanned } from "./moderation";
 import { readReceipt } from "./receipt-reader";
 import { missingPay, payFromForm } from "./pay";
 import { receipts } from "./receipts";
+import { DEFAULT_CURRENCY, isCurrency, planCurrency } from "@dibs/shared/currencies";
 import { report } from "./report";
 import { store } from "./store";
 import { loadPlan } from "./viewer";
@@ -45,7 +46,10 @@ export async function uploadReceipt(slug: string, form: FormData | null): Promis
   const aiOk = form?.get("ai_consent") === "1";
 
   try {
-    const r = await receipts.create({ plan_id: plan.id, payer_member_id: me.id, title, payid: profile?.payid ? null : payid, payid_name: profile?.payid ? null : me.display_name });
+    // One currency per plan: the bills' if there are any, else what they picked (ARV bills in other currencies).
+    const picked = form?.get("currency");
+    const currency = planCurrency(await store.listBills(plan.id)) ?? (isCurrency(picked) ? picked : DEFAULT_CURRENCY);
+    const r = await receipts.create({ plan_id: plan.id, payer_member_id: me.id, title, payid: profile?.payid ? null : payid, payid_name: profile?.payid ? null : me.display_name, ...(currency !== DEFAULT_CURRENCY ? { currency } : {}) });
     const path = await receipts.savePhoto(plan.id, r.id, bytes);
     const read = aiOk ? await readReceipt(bytes) : null;
     if (read) await receipts.setItems(r.id, read.items);
