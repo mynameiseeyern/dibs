@@ -41,7 +41,7 @@ export default async function Wrap({ params }: { params: Promise<{ slug: string 
           <h1 className="title-h3">Who actually came?</h1>
           <p className="muted">
             {billsOn
-              ? <>Only people you tick can be added to bills or see your PayID. Nobody paid for anything, or it&rsquo;s sorted? Pick Nothing to split.</>
+              ? <>Only people you tick can be added to bills or see how to pay you back. Nobody paid for anything, or it&rsquo;s sorted? Pick Nothing to split.</>
               : extraOn(plan, "recap")
                 ? "Tick who came. They're the ones who get the recap."
                 : "Tick who came, so the plan remembers who was there."}

@@ -46,7 +46,7 @@ export default function Support() {
 
       <h2>Money</h2>
       <p>
-        Dibby never holds or moves money. Bills are split for you, and people pay each other straight to their PayID. If something looks off with a
+        Dibby never holds or moves money. Bills are split for you, and people pay each other directly, by PayID or their local equivalent. If something looks off with a
         payment, sort it with the person you paid, or email us if you think someone&rsquo;s misusing the app.
       </p>
 

@@ -5,6 +5,7 @@
   "type": "module",
   "exports": {
     "./bills": "./src/bills/index.ts",
+    "./pay-methods": "./src/pay-methods.ts",
     "./receipts": "./src/receipts.ts",
     "./bills-api": "./src/bills-api.ts",
     "./types": "./src/types.ts",

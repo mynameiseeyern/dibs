@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, RefreshControl, ScrollView, Share, Text, View } from "react-native";
+import { ActivityIndicator, Linking, Pressable, RefreshControl, ScrollView, Share, Text, View } from "react-native";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { Image } from "expo-image";
 import * as Haptics from "expo-haptics";
@@ -177,7 +177,7 @@ export default function Bills() {
                 </Button.Root>
               </>
             ) : n.net_cents > 0 ? (
-              <Card.Text>{n.with} hasn&rsquo;t added a PayID yet.</Card.Text>
+              <Card.Text>{n.with} hasn&rsquo;t said how to pay them yet.</Card.Text>
             ) : n.net_cents === 0 ? (
               <Button.Root block disabled={busy !== null} onPress={() => run(`net:${n.with_id}`, { action: "settle_net", with: n.with_id }, "Square")}>
                 <Button.Icon name="check-double-line" />
@@ -217,7 +217,7 @@ export default function Bills() {
                 </Button.Root>
               </>
             ) : (
-              <Card.Text>{o.payer} hasn&rsquo;t added a PayID yet.</Card.Text>
+              <Card.Text>{o.payer} hasn&rsquo;t said how to pay them yet.</Card.Text>
             )}
           </Card.Root>
         ))}
@@ -328,31 +328,31 @@ export default function Bills() {
   );
 }
 
-/** Who to pay, the PayID, the amount and a reference. Tap one to copy or share it. */
+/** Who to pay, how (PayID, FPS, PayPal…), the amount and a reference. Tap one to copy or share it; a link opens. */
 function PayRows({ pay, cents, title }: { pay: PayTo; cents: number; title: string }) {
   const ref = `Dibby ${title}`.slice(0, 35);
-  const rows: [string, string][] = [
-    ["Pay to", pay.name],
-    ["PayID", pay.payid],
-    ["Amount", (cents / 100).toFixed(2)],
-    ["Reference", ref],
+  const rows: [string, string, string | null][] = [
+    ["Pay to", pay.name, null],
+    [pay.label ?? "PayID", pay.payid, pay.link ?? null],
+    ["Amount", (cents / 100).toFixed(2), null],
+    ["Reference", ref, null],
   ];
   return (
     <View className="overflow-hidden rounded-lg border border-stroke-soft-200">
-      {rows.map(([label, value], i) => (
+      {rows.map(([label, value, link], i) => (
         <Pressable
           key={label}
-          accessibilityRole="button"
-          accessibilityLabel={`${label}: ${value}. Tap to copy`}
+          accessibilityRole={link ? "link" : "button"}
+          accessibilityLabel={link ? `${label}: ${value}. Tap to open` : `${label}: ${value}. Tap to copy`}
           // The share sheet has Copy, and needs no new native module (that'd mean a new build).
-          onPress={() => Share.share({ message: value })}
+          onPress={() => (link ? Linking.openURL(link).catch(() => Share.share({ message: link })) : Share.share({ message: value }))}
           className={cn("min-h-12 flex-row items-center gap-3 px-3 py-2 active:bg-bg-weak-50", i > 0 && "border-t border-stroke-soft-200")}
         >
           <View className="flex-1">
             <Text className="text-paragraph-xs text-text-sub-600">{label}</Text>
             <Text className={cn("text-label-md text-text-strong-950", label === "Amount" && "text-number-md")}>{value}</Text>
           </View>
-          <Icon name="file-copy-line" className="text-[18px] leading-[18px] text-text-soft-400" />
+          <Icon name={link ? "external-link-line" : "file-copy-line"} className="text-[18px] leading-[18px] text-text-soft-400" />
         </Pressable>
       ))}
     </View>

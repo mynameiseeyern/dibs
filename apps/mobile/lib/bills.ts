@@ -32,12 +32,13 @@ export async function takeReceipt(): Promise<{ uri: string } | "denied" | null> 
 }
 
 /** Scan a receipt (ARV-33): the photo, what it was for, and whether Dibby may read it. → its id. */
-export async function uploadReceipt(slug: string, photo: { uri: string }, opts: { title: string; payid?: string; ai: boolean }): Promise<{ id: string; read: boolean }> {
+export async function uploadReceipt(slug: string, photo: { uri: string }, opts: { title: string; payid?: string; payMethod?: string; ai: boolean }): Promise<{ id: string; read: boolean }> {
   const form = new FormData();
   // React Native's FormData takes a file as { uri, name, type }.
   form.append("photo", { uri: photo.uri, name: "receipt.jpg", type: "image/jpeg" } as unknown as Blob);
   form.append("title", opts.title);
   if (opts.payid) form.append("payid", opts.payid);
+  if (opts.payid && opts.payMethod) form.append("pay_method", opts.payMethod);
   if (opts.ai) form.append("ai_consent", "1");
   return call<{ id: string; read: boolean }>(`${path(slug)}/receipt`, { method: "POST", body: form });
 }

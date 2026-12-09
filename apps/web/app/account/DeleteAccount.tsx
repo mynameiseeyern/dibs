@@ -23,7 +23,7 @@ export function DeleteAccount({ action }: { action: () => Promise<{ error?: stri
             <div className="db-stack">
               <p>This can&rsquo;t be undone.</p>
               <ul className="paragraph-sm muted delete-list">
-                <li>Your sign-in, email, date of birth and PayID are deleted.</li>
+                <li>Your sign-in, email, date of birth and payment details are deleted.</li>
                 <li>On plans you were part of, you&rsquo;ll show as &ldquo;Former member&rdquo;, so everyone else&rsquo;s bills still add up.</li>
                 <li>Messages you sent stay in those plans&rsquo; chats, under that name.</li>
                 <li>Plans you organised stay up for the crew, without a host.</li>

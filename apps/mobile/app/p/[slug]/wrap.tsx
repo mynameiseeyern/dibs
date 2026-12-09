@@ -92,7 +92,7 @@ export default function Wrap() {
             </Text>
             <Text className="text-paragraph-md text-text-sub-600">
               {billsOn
-                ? "Only people you tick can be added to bills or see your PayID. Nobody paid for anything, or it's sorted? Pick Nothing to split."
+                ? "Only people you tick can be added to bills or see how to pay you back. Nobody paid for anything, or it's sorted? Pick Nothing to split."
                 : "Tick who came, so the plan remembers who was there."}
             </Text>
           </View>

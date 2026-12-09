@@ -5,7 +5,7 @@ export const metadata: Metadata = { title: "Terms", robots: { index: true, follo
 
 export default function Terms() {
   return (
-    <LegalPage title="Terms" updated="9 November 2026">
+    <LegalPage title="Terms" updated="9 December 2026">
       <p>The short version: Dibby is a free beta for planning things with your mates. Be decent, and know what it does and doesn&rsquo;t do.</p>
 
       <h2>Who can use it</h2>
@@ -26,7 +26,7 @@ export default function Terms() {
 
       <h2>Money</h2>
       <p>
-        Dibby never holds, moves or guarantees money. It works out who owes what and shows PayID details so you can pay each other from your own
+        Dibby never holds, moves or guarantees money. It works out who owes what and shows payment details (like a PayID) so you can pay each other from your own
         bank. Whether and how people pay is between you and them. Spinning the wheel is a bit of fun between friends; nobody has to opt in.
       </p>
 

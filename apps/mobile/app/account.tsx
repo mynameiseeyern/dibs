@@ -567,7 +567,7 @@ function DeleteAccount({ onDeleted }: { onDeleted: () => Promise<void> }) {
         <Modal.Content>
           <Modal.Header
             title="Delete your account?"
-            description="Your name, PayID and sign-in are gone for good. On plans you were in, you'll show as a former member so shared bills still add up."
+            description="Your name, payment details and sign-in are gone for good. On plans you were in, you'll show as a former member so shared bills still add up."
           />
           <Modal.Footer>
             <Button.Root

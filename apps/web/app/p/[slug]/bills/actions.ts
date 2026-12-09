@@ -8,6 +8,7 @@ import { redirect } from "next/navigation";
 import { BillError, formatAud, netDebts, rouletteAllowed, spinRoulette, splitBill } from "@dibs/shared/bills";
 import { spinAllowed } from "@dibs/shared/plan-types";
 import { planType } from "@/lib/plan-types";
+import { payFromForm, missingPay } from "@/lib/pay";
 import { store } from "@/lib/store";
 import { loadPlan } from "@/lib/viewer";
 import { theRecapNoun } from "@dibs/shared/daypart";
@@ -80,8 +81,8 @@ export async function addBill(slug: string, _prev: FormState, form: FormData): P
 
   // Payers without a PayID on their profile (guests) add it on the bill.
   const profile = view.me.user_id ? await store.getProfile(view.me.user_id) : null;
-  const payid = clean(form.get("payid"), 100) || null;
-  if (!profile?.payid && !payid) return { error: "Add your PayID so people can pay you back." };
+  const payid = payFromForm(form.get("pay_method"), form.get("payid"));
+  if (!profile?.payid && !payid) return { error: missingPay(form.get("pay_method"), form.get("payid")) };
 
   const base = {
     plan_id: view.plan.id,

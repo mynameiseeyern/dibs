@@ -66,7 +66,7 @@ export function Organiser({ who, errorFor = () => undefined }: { who: Organising
             <i className="ri-price-tag-3-line db-icon" aria-hidden="true" /> Your own categories, saved
           </li>
           <li className="flex items-center gap-2">
-            <i className="ri-exchange-dollar-line db-icon" aria-hidden="true" /> Your PayID on bills, so people can pay you back
+            <i className="ri-exchange-dollar-line db-icon" aria-hidden="true" /> How to pay you on bills, so people can pay you back
           </li>
         </ul>
         <p className="paragraph-xs muted">We&rsquo;ll send one sign-in link. No password, no spam.</p>

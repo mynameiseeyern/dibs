@@ -8,10 +8,11 @@ import type { BillsDetail } from "@dibs/shared/bills-api";
 import { formatAud, ROULETTE_CAP_CENTS, rouletteAllowed } from "@dibs/shared/bills";
 import { AI_CONSENT_PLAN, hasAiConsent } from "@/components/dibby/ai-consent";
 import { Monogram } from "@/components/dibby/monogram";
+import { emptyPay, PayField, type PayValue } from "@/components/dibby/pay-field";
+import { METHOD } from "@dibs/shared/pay-methods";
 import { TopBar } from "@/components/dibby/top-bar";
 import * as Button from "@/components/ui/button";
 import * as Checkbox from "@/components/ui/checkbox";
-import { Icon } from "@/components/ui/icon";
 import * as Input from "@/components/ui/input";
 import * as Label from "@/components/ui/label";
 import * as SegmentedControl from "@/components/ui/segmented-control";
@@ -93,7 +94,7 @@ function BillForm({ slug, detail }: { slug: string; detail: BillsDetail }) {
   const [mode, setMode] = useState<Mode>("even");
   const [on, setOn] = useState<Set<string>>(new Set(people.map((p) => p.id)));
   const [parts, setParts] = useState<Record<string, string>>({});
-  const [payid, setPayid] = useState("");
+  const [pay, setPay] = useState<PayValue>(emptyPay);
   const [busy, setBusy] = useState(false);
   const cents = toCents(total);
   const custom = mode === "amount" || mode === "percent";
@@ -108,7 +109,7 @@ function BillForm({ slug, detail }: { slug: string; detail: BillsDetail }) {
 
   async function save() {
     if (!cents) return toast.error("Pop in the total, like 186.00.");
-    if (detail.me?.needs_payid && !payid.trim()) return toast.error("Add your PayID so people can pay you back.");
+    if (detail.me?.needs_payid && !pay.value.trim()) return toast.error(`Add your ${METHOD[pay.method].label} so people can pay you back.`);
     setBusy(true);
     try {
       await billsAction(slug, {
@@ -118,7 +119,8 @@ function BillForm({ slug, detail }: { slug: string; detail: BillsDetail }) {
         mode,
         on: [...on],
         parts: custom ? parts : undefined,
-        payid: payid.trim() || undefined,
+        payid: pay.value.trim() || undefined,
+        pay_method: pay.value.trim() ? pay.method : undefined,
       });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       toast.success(mode === "roulette" ? "Added. Everyone opts in, then you spin." : "Added. Everyone can see what they owe.");
@@ -214,7 +216,7 @@ function BillForm({ slug, detail }: { slug: string; detail: BillsDetail }) {
           </View>
         ) : null}
 
-        {detail.me?.needs_payid ? <PayIdField payid={payid} setPayid={setPayid} /> : null}
+        {detail.me?.needs_payid ? <PayField pay={pay} setPay={setPay} /> : null}
       </ScrollView>
       <View className="border-t border-stroke-soft-200 bg-bg-white-0 p-4">
         <Button.Root size="large" block disabled={busy || !cents} onPress={save}>
@@ -229,7 +231,7 @@ function BillForm({ slug, detail }: { slug: string; detail: BillsDetail }) {
 function ReceiptForm({ slug, needsPayid }: { slug: string; needsPayid: boolean }) {
   const [photo, setPhoto] = useState<{ uri: string } | null>(null);
   const [title, setTitle] = useState("");
-  const [payid, setPayid] = useState("");
+  const [pay, setPay] = useState<PayValue>(emptyPay);
   const [ai, setAi] = useState(false);
   const [busy, setBusy] = useState(false);
   // Ticked only if they've already said OK to Dibby's AI on this phone.
@@ -245,10 +247,10 @@ function ReceiptForm({ slug, needsPayid }: { slug: string; needsPayid: boolean }
 
   async function send() {
     if (!photo) return toast.error("Take a photo of the receipt first.");
-    if (needsPayid && !payid.trim()) return toast.error("Add your PayID so people can pay you back.");
+    if (needsPayid && !pay.value.trim()) return toast.error(`Add your ${METHOD[pay.method].label} so people can pay you back.`);
     setBusy(true);
     try {
-      const res = await uploadReceipt(slug, photo, { title: title.trim(), payid: payid.trim() || undefined, ai });
+      const res = await uploadReceipt(slug, photo, { title: title.trim(), payid: pay.value.trim() || undefined, payMethod: pay.method, ai });
       if (ai && !res.read) toast.info("Dibby couldn't read that one", { description: "Type the items in. It only takes a sec." });
       else if (res.read) toast.success("Read it", { description: "Check the items, then everyone taps what they had." });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
@@ -302,7 +304,7 @@ function ReceiptForm({ slug, needsPayid }: { slug: string; needsPayid: boolean }
           )}
           <Text className="text-paragraph-sm text-text-sub-600">Flat, in good light, the whole thing in frame. Only people on the bill can see it.</Text>
         </Field>
-        {needsPayid ? <PayIdField payid={payid} setPayid={setPayid} /> : null}
+        {needsPayid ? <PayField pay={pay} setPay={setPay} /> : null}
         <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: ai }} onPress={() => setAi(!ai)} className="flex-row items-start gap-3">
           <Checkbox.Root checked={ai} onCheckedChange={() => setAi(!ai)} accessibilityLabel="Let Dibby read the items" />
           <View className="flex-1 gap-1">
@@ -319,22 +321,6 @@ function ReceiptForm({ slug, needsPayid }: { slug: string; needsPayid: boolean }
         </Button.Root>
       </View>
     </>
-  );
-}
-
-function PayIdField({ payid, setPayid }: { payid: string; setPayid: (s: string) => void }) {
-  return (
-    <Field label="Your PayID">
-      <Input.Root size="large">
-        <Input.Wrapper>
-          <Input.Input value={payid} onChangeText={setPayid} placeholder="Phone or email" maxLength={100} autoCapitalize="none" />
-        </Input.Wrapper>
-      </Input.Root>
-      <View className="flex-row items-center gap-1.5">
-        <Icon name="eye-off-line" className="text-[14px] leading-[14px] text-text-soft-400" />
-        <Text className="text-paragraph-xs text-text-sub-600">So people can pay you back. Only people on the bill see it.</Text>
-      </View>
-    </Field>
   );
 }
 
