@@ -86,7 +86,8 @@ export default function NewPlan() {
 
 function PlanFlow() {
   // From a crew's page: the plan is the crew's, crew only to start with (ARV-93).
-  const { crew: crewId } = useLocalSearchParams<{ crew?: string }>();
+  // From Places we've been (ARV-102): the place is picked already, ready to change.
+  const { crew: crewId, place_id: givenPlaceId, place_name: givenPlaceName } = useLocalSearchParams<{ crew?: string; place_id?: string; place_name?: string }>();
   const insets = useSafeAreaInsets();
   const pace = usePace();
   const caret = useColour("primary-base");
@@ -105,7 +106,7 @@ function PlanFlow() {
   const [date, setDate] = useState<string | null>(null);
   const [time, setTime] = useState<string | null>(null);
   const [exact, setExact] = useState(false);
-  const [where, setWhere] = useState<Where | null>(null);
+  const [where, setWhere] = useState<Where | null>(givenPlaceName ? "place" : null);
   /** Dibby was picked on the first question ("Not sure? Let Dibby plan it"), not on "where". */
   const [viaDibby, setViaDibby] = useState(false);
   // Apple 5.1.2(i): say who gets it and ask before anything goes to the AI provider. Once per phone.
@@ -116,10 +117,10 @@ function PlanFlow() {
   }, []);
   /** Runs `then` straight away if they've said OK to Dibby's AI, otherwise once they do. */
   const withAiOk = (then: () => void) => (aiOk ? then() : setAskingAi(() => then));
-  const [placeName, setPlaceName] = useState("");
+  const [placeName, setPlaceName] = useState(givenPlaceName ?? "");
   const [placeAddress, setPlaceAddress] = useState("");
   /** Set when the spot was picked from the map: the server checks it with Google and uses Google's name. */
-  const [placeId, setPlaceId] = useState<string | null>(null);
+  const [placeId, setPlaceId] = useState<string | null>(givenPlaceId || null);
   const [picking, setPicking] = useState(false);
   const [area, setArea] = useState("");
   // Deciding where: ask where they are first (the system prompt shows once), so the place search
