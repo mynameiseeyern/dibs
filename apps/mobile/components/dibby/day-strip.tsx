@@ -58,7 +58,7 @@ export function DayStrip({ value, onChange, label = "Day" }: { value: string | n
               accessibilityRole="button"
               accessibilityLabel="More dates"
               onPress={open}
-              className="h-14 w-14 items-center justify-center gap-0.5 rounded-lg border border-stroke-soft-200 active:bg-bg-weak-50"
+              className="h-14 w-14 items-center justify-center gap-0.5 rounded-[12px] border border-stroke-soft-200 active:bg-bg-weak-50"
             >
               <Icon name="calendar-line" className="text-[20px] leading-[20px] text-text-sub-600" />
               <Text className="text-paragraph-xs text-text-sub-600">More</Text>
@@ -79,7 +79,7 @@ function Tile({ ymd, on, top, onPress }: { ymd: string; on: boolean; top: string
       accessibilityState={{ selected: on }}
       onPress={onPress}
       style={{ width: TILE }}
-      className={cn("h-14 items-center justify-center gap-0.5 rounded-lg", on ? "bg-primary-base" : "active:bg-bg-weak-50")}
+      className={cn("h-14 items-center justify-center gap-0.5 rounded-[12px]", on ? "bg-primary-base" : "active:bg-bg-weak-50")}
     >
       <Text className={cn("text-paragraph-xs", on ? "text-static-white" : "text-text-sub-600")}>{top}</Text>
       <Text className={cn("text-label-md", on ? "text-static-white" : "text-text-strong-950")}>{Number(ymd.slice(8))}</Text>
