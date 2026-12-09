@@ -9,10 +9,10 @@ import { toast } from "@/components/ui/toast";
 import { getRepeat, setRepeat } from "@/lib/repeats";
 
 /**
- * Edit plan → "Repeat" (ARV-99): crew plans only. The organiser picks just this once, the same
+ * Edit plan → "Repeat", and under the plan when you've just made it (ARV-99): crew plans only. The organiser picks just this once, the same
  * spot again, or a fresh vote, and how often. Hidden for plans that aren't in a crew.
  */
-export function RepeatRow({ slug }: { slug: string }) {
+export function RepeatRow({ slug, onlyIfCan = false }: { slug: string; /** Making a plan: show it only when the organiser can turn it on. */ onlyIfCan?: boolean }) {
   const [state, setState] = useState<RepeatState | null>(null);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -29,7 +29,7 @@ export function RepeatRow({ slug }: { slug: string }) {
     }, [slug]),
   );
 
-  if (!state?.crew) return null;
+  if (!state?.crew || (onlyIfCan && !state.can)) return null;
 
   const save = async (mode: RepeatMode | null, every: RepeatEvery) => {
     setBusy(true);

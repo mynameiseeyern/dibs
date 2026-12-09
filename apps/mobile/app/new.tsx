@@ -16,6 +16,7 @@ import { DayStrip } from "@/components/dibby/day-strip";
 import * as Datepicker from "@/components/ui/datepicker";
 import { PushAsk } from "@/components/dibby/push-ask";
 import { DibbyHero, HERO_SIZE, StepBar } from "@/components/dibby/hero";
+import { RepeatRow } from "@/components/dibby/repeat-row";
 import { KeyboardRoot, KeyboardSpacer } from "@/components/dibby/keyboard-spacer";
 import { AgreeLine } from "@/components/dibby/agree-line";
 import { AiConsent, hasAiConsent } from "@/components/dibby/ai-consent";
@@ -573,6 +574,7 @@ function Done({ slug, plan, title }: { slug: string; plan: PlanSummary | null; t
               Add details
             </LinkButton.Root>
           )}
+          <RepeatRow slug={slug} onlyIfCan />
         </Animated.View>
 
         <PushAsk delay={pace.reduce ? 0 : 1100} />
