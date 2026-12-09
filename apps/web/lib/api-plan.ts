@@ -3,6 +3,7 @@ import { toPlanSummary, type PlanDetail } from "@dibs/shared/api";
 import type { Message } from "@dibs/shared/types";
 import { canDeletePlan, countIn, extraOn, planAccess, READ_ONLY_NOTE, unreadCount } from "@dibs/shared/plans";
 import { picksAllowed } from "@dibs/shared/votes";
+import { MAX_TIMES, isWholeDay, rankTimes } from "@dibs/shared/when";
 import { personKey } from "@dibs/shared/moderation";
 import { apiGuest, apiOrganiser } from "./api-auth";
 import { asViewer } from "./api-viewer";
@@ -11,13 +12,14 @@ import { REACTIONS } from "./store/types";
 import { canAddToCalendar } from "./calendar";
 import { mapsLink } from "./places";
 import { siteUrl } from "./site";
-import { formatShort, formatWhen } from "./time";
+import { formatDay, formatShort, formatWhen, isoToLocal, localToIso } from "./time";
 import { loadPlan } from "./viewer";
 import { crewGate, crewSuggestionFor } from "./crew-plans";
 import { screenFor } from "./moderation";
 import { byOf, canUndo, pendingFacts, pendingOf, undoneOf } from "./dibby-card";
 import { placesOf } from "./place-ids";
 import { splitPlanLink } from "./thread-links";
+import type { PlanView } from "./viewer";
 
 /** Runs `fn` as the app's person (sign-in, guest pass, or nobody yet), so plan actions see them. */
 export async function forApp<T>(req: Request, fn: () => Promise<T>): Promise<T> {
@@ -110,6 +112,7 @@ export async function planDetail(slug: string): Promise<PlanDetail | null> {
             closes: plan.status === "voting" ? formatShort(plan.vote_deadline) : null,
           }
         : null,
+    when: await whenFor(view),
     chat:
       inChat && extraOn(plan, "chat")
         ? {
@@ -136,6 +139,56 @@ export async function planDetail(slug: string): Promise<PlanDetail | null> {
             react: canReact ? [...REACTIONS] : [],
           }
         : null,
+  };
+}
+
+const SLOT_MS = 2 * 60 * 60 * 1000;
+const nextDay = (ymd: string) => new Date(Date.parse(`${ymd}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+
+/**
+ * "Which day works?" for the app: the web plan page's whenRows (app/p/[slug]/page.tsx), plus each
+ * day's bounds and the plan's time on it so the phone can check its own calendar. Shown while the
+ * plan's voting or locked and hasn't started, when there are days up, or to a host with no time yet.
+ */
+async function whenFor(view: PlanView): Promise<PlanDetail["when"]> {
+  const { plan, members, me } = view;
+  const started = plan.starts_at ? Date.parse(plan.starts_at) < Date.now() : false;
+  if (!me || started || (plan.status !== "voting" && plan.status !== "locked")) return null;
+  const [times, votes] = await Promise.all([store.listTimes(plan.id), store.listTimeVotes(plan.id)]);
+  if (!times.length && !(view.isHost && !plan.starts_at)) return null;
+  // Only people who can take part count towards the best day.
+  const counted = new Set(members.filter((m) => planAccess(m).level === "full").map((m) => m.id));
+  const ranked = rankTimes(times, votes, counted);
+  const byId = new Map(members.map((m) => [m.id, m]));
+  const planTime = plan.starts_at ? isoToLocal(plan.starts_at).slice(11, 16) : null;
+  return {
+    days: ranked.rows.map((r) => {
+      const local = isoToLocal(r.time.starts_at);
+      const ymd = local.slice(0, 10);
+      const whole = isWholeDay(local);
+      // A whole day is checked at the plan's time if it has one; an older poll's day keeps its own time.
+      const slotLocal = whole ? (planTime ? `${ymd}T${planTime}` : null) : local;
+      const slotStart = slotLocal ? localToIso(slotLocal) : null;
+      return {
+        id: r.time.id,
+        label: (whole ? formatDay(r.time.starts_at) : formatWhen(r.time.starts_at)) ?? "",
+        short: (whole ? formatDay(r.time.starts_at) : formatShort(r.time.starts_at)) ?? "",
+        day_start: localToIso(`${ymd}T00:00`)!,
+        day_end: localToIso(`${nextDay(ymd)}T00:00`)!,
+        slot_start: slotStart,
+        slot_end: slotStart ? new Date(Date.parse(slotStart) + SLOT_MS).toISOString() : null,
+        whole_day: whole,
+        free: r.free.flatMap((id) => {
+          const m = byId.get(id);
+          return m ? [{ id: m.id, name: m.display_name, colour: m.colour }] : [];
+        }),
+        mine: r.free.includes(me.id),
+      };
+    }),
+    best_id: ranked.bestId,
+    out_of: counted.size,
+    max: MAX_TIMES,
+    plan_time: planTime,
   };
 }
 
