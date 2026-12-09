@@ -1,0 +1,22 @@
+/* The public changelog (app/changelog/page.tsx). Scoped under .changelog. */
+
+.changelog__list { display: flex; flex-direction: column; gap: var(--space-8); }
+.changelog__entry { display: flex; flex-direction: column; gap: var(--space-3); scroll-margin-top: var(--space-8); }
+.changelog__entry + .changelog__entry { padding-top: var(--space-8); border-top: 1px solid var(--stroke-soft-200); }
+.changelog__date { color: var(--text-sub-600); font-variant-numeric: tabular-nums; }
+
+.changelog__body { color: var(--text-strong-950); font-size: 16px; line-height: 24px; }
+.changelog__body > * + * { margin-top: var(--space-3); }
+.changelog__body h2 { font: 700 20px/26px var(--font-display); margin-top: var(--space-6); }
+.changelog__body h3 { font: 700 16px/22px var(--font-sans); margin-top: var(--space-5); }
+.changelog__body ul,
+.changelog__body ol { padding-left: 22px; }
+.changelog__body ul { list-style: disc; }
+.changelog__body ol { list-style: decimal; }
+.changelog__body li + li { margin-top: var(--space-1); }
+.changelog__body strong { font-weight: 700; }
+.changelog__body a { color: var(--primary-base); text-decoration: underline; text-underline-offset: 2px; }
+.changelog__body code { font-family: var(--font-mono); font-size: 0.9em; background: var(--bg-weak-50); border-radius: var(--radius-xs); padding: 1px 4px; }
+.changelog__body img { max-width: 100%; border-radius: var(--radius-lg); }
+.changelog__body blockquote { border-left: 3px solid var(--primary-base); padding-left: var(--space-3); color: var(--text-sub-600); }
+.changelog__body hr { border: 0; border-top: 1px solid var(--stroke-soft-200); }

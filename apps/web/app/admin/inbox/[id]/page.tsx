@@ -9,6 +9,7 @@ import { TEAM_NAME } from "@/lib/inbox-ops";
 import { store } from "@/lib/store";
 import { formatStamp } from "@/lib/time";
 import { flag, move, reply } from "../actions";
+import { RequestPicker } from "../../requests/RequestPicker";
 import { ReplyForm } from "./ReplyForm";
 
 export const metadata = { title: "Inbox thread" };
@@ -107,6 +108,8 @@ export default async function Thread({ params }: { params: Promise<{ id: string 
         )}
         <p className="paragraph-xs muted">Each change adds a line in their thread and sends a push.</p>
       </section>
+
+      <RequestPicker threadId={t.id} />
 
       <section className="db-card section">
         <h2 className="label-lg">Just for you</h2>
