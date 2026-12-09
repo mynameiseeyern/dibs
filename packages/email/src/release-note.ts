@@ -8,6 +8,10 @@ export interface ReleaseNote {
   preheader: string;
   date: string;
   markdown: string;
+  /** Header `email: false`: in the app's Updates only, never emailed (small fixes, the welcome). */
+  email: boolean;
+  /** Header `thread: false`: emailed to the beta list only, never posted in the app (beta-only news). */
+  thread: boolean;
 }
 
 /**
@@ -18,6 +22,8 @@ export interface ReleaseNote {
  *   preheader: Roulette plays live for the whole crew, plus calendar invites.
  *   date: 2026-10-23
  *   ---
+ *
+ * Optional: `email: false` (only in the app's Updates) or `thread: false` (only emailed).
  */
 export function parseReleaseNote(id: string, source: string): ReleaseNote {
   const m = source.match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/);
@@ -33,7 +39,10 @@ export function parseReleaseNote(id: string, source: string): ReleaseNote {
     if (!meta[key]) throw new Error(`${id}: the header needs a ${key}.`);
   }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(meta.date!)) throw new Error(`${id}: date should look like 2026-10-23.`);
-  return { id, subject: meta.subject!, preheader: meta.preheader!, date: meta.date!, markdown: m[2]!.trim() };
+  const email = meta.email !== "false";
+  const thread = meta.thread !== "false";
+  if (!email && !thread) throw new Error(`${id}: email and thread can't both be false, or it goes nowhere.`);
+  return { id, subject: meta.subject!, preheader: meta.preheader!, date: meta.date!, markdown: m[2]!.trim(), email, thread };
 }
 
 const eyebrowDate = (iso: string) =>

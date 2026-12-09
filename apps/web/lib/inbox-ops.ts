@@ -13,6 +13,7 @@ import {
   titleFrom,
   updatesUnread,
   visibleUpdates,
+  STATUS_LABEL,
   type FeedbackStatus,
   type FeedbackThread,
   type FeedbackThreadSummary,
@@ -20,6 +21,8 @@ import {
   type InboxResponse,
 } from "@dibs/shared/inbox";
 import { inbox, type MessageRow, type ThreadRow } from "./inbox";
+import { pushToUsers } from "./push";
+import { store } from "./store";
 
 /**
  * What the inbox routes (and later the web's server actions and /admin) do, with the rules from
@@ -27,8 +30,16 @@ import { inbox, type MessageRow, type ThreadRow } from "./inbox";
  * thread is theirs: the store uses the service key, so this is the gate.
  */
 
-/** The name on team replies and status lines, until the thread's naming is settled (ARV-124). */
+/** The name on team replies and status lines. */
 export const TEAM_NAME = process.env.INBOX_TEAM_NAME?.trim() || "Ee";
+
+/** What the inbox is called (ARV-124): push titles, the pinned row, the screen. */
+export const INBOX_NAME = "Updates and feedback";
+
+/** A reply or a status change pushes to the person's phones (ARV-121). Updates never push. */
+function pushTo(t: ThreadRow, body: string) {
+  pushToUsers(store, [t.user_id], { title: INBOX_NAME, body, url: `/inbox/${t.id}` });
+}
 
 export class InboxError extends Error {
   constructor(
@@ -162,7 +173,9 @@ export async function teamReply(threadId: string, raw: unknown): Promise<Message
   const body = cleanBody(raw);
   if (!body) throw new InboxError("Write something first.", 400);
   const at = new Date().toISOString();
-  return inbox.addMessage(t.id, { from: "team", user_id: null, body, context: {}, reply_to_update: null }, { needs_reply: false, last_team_at: at });
+  const message = await inbox.addMessage(t.id, { from: "team", user_id: null, body, context: {}, reply_to_update: null }, { needs_reply: false, last_team_at: at });
+  pushTo(t, `${TEAM_NAME}: ${body}`);
+  return message;
 }
 
 /** Moves a thread's status, with a line in the thread the person sees. `fixedIn` is an update's note id. */
@@ -173,9 +186,24 @@ export async function setStatus(threadId: string, to: unknown, fixedIn?: string 
   if (t.status === to) return;
   const update = to === "fixed" && fixedIn ? await inbox.getUpdate(fixedIn) : null;
   const at = new Date().toISOString();
+  const line = statusLine(to as FeedbackStatus, TEAM_NAME, update?.title);
   await inbox.addMessage(
     t.id,
-    { from: "system", user_id: null, body: statusLine(to as FeedbackStatus, TEAM_NAME, update?.title), context: {}, reply_to_update: null },
+    { from: "system", user_id: null, body: line, context: {}, reply_to_update: null },
     { status: to, last_team_at: at, ...(to === "fixed" ? { fixed_in: update?.note_id ?? null } : {}) },
   );
+  pushTo(t, `${t.title}: ${STATUS_LABEL[to as FeedbackStatus]}`);
+}
+
+/** Ee's own flags in /admin/inbox: needs reply, a tag, a better title. Nothing the person sees changes but the title. */
+export async function updateThreadAdmin(threadId: string, patch: { needs_reply?: boolean; tag?: string | null; title?: string }): Promise<void> {
+  const t = await inbox.getThread(threadId);
+  if (!t) throw new InboxError("Couldn't find that thread.", 404);
+  const title = patch.title === undefined ? undefined : titleFrom(cleanBody(patch.title));
+  if (title === "") throw new InboxError("Give it a title.", 400);
+  await inbox.updateThread(t.id, {
+    ...(patch.needs_reply === undefined ? {} : { needs_reply: patch.needs_reply }),
+    ...(patch.tag === undefined ? {} : { tag: patch.tag?.trim().slice(0, 30) || null }),
+    ...(title === undefined ? {} : { title }),
+  });
 }
