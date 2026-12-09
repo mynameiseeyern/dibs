@@ -50,3 +50,6 @@ export function inviteLasts(invite: Pick<CrewInviteLink, "expires_at">, now = Da
 
 /** The message that goes with the link in the share sheet. */
 export const inviteMessage = (crew: { name: string; emoji: string }, url: string) => `Come join ${crew.emoji} ${crew.name} so we stop making the same group chat. ${url}`;
+
+/** A new private calendar link for this crew; the old one stops working (ARV-101). */
+export const resetCrewCalendar = (id: string) => call<CrewDetail>(`/api/v1/crews/${encodeURIComponent(id)}/calendar`, { method: "POST" });

@@ -1,4 +1,5 @@
 import "server-only";
+import { crewCalendarLink } from "./crew-calendar";
 import {
   canAskToJoin,
   canRemoveFromCrew,
@@ -187,6 +188,7 @@ export async function crewDetail(crewId: string, userId: string): Promise<CrewDe
     can,
     plans: await crewPlans(crewId, userId),
     muted: members.find((m) => m.user_id === userId)?.muted ?? false,
+    calendar_url: (await crewCalendarLink(crewId, userId).catch(() => null)) ?? undefined,
   };
 }
 
