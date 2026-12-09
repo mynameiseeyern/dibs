@@ -16,6 +16,10 @@ export interface UpdateRow {
   title: string;
   markdown: string;
   posted_at: string;
+  /** What's new cards (0036). Missing before that migration, or on updates posted from /admin. */
+  features?: unknown;
+  /** The App Store version the features need (0036). */
+  min_app_version?: string | null;
 }
 export interface PersonRow {
   user_id: string;
