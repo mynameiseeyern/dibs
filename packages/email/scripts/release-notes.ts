@@ -9,6 +9,8 @@
  * test     sends one copy to the address you give, subject starting "[Test]".
  * send     sends to everyone subscribed to beta updates who hasn't had this note yet.
  *          Asks before sending. Safe to run again: people who already got it are skipped.
+ * post     posts it to Updates in the app (everyone with an account sees it; no push, just
+ *          the unread dot). Asks first. Safe to run again: a note is only ever posted once.
  *
  * Reads apps/web/.env.local for SITE_URL, Supabase, RESEND_API_KEY and EMAIL_FROM.
  */
@@ -34,11 +36,12 @@ function usage(): never {
   console.log(`Usage:
   pnpm release-notes preview <file.md>
   pnpm release-notes test <file.md> --to you@example.com
-  pnpm release-notes send <file.md> [--yes]`);
+  pnpm release-notes send <file.md> [--yes]
+  pnpm release-notes post <file.md> [--yes]`);
   process.exit(1);
 }
 
-if (!command || !file || !["preview", "test", "send"].includes(command)) usage();
+if (!command || !file || !["preview", "test", "send", "post"].includes(command)) usage();
 
 const path = resolve(process.env.INIT_CWD ?? process.cwd(), file);
 if (!existsSync(path)) {
@@ -105,6 +108,10 @@ async function test() {
 }
 
 async function send() {
+  if (!note.email) {
+    console.log(`"${note.subject}" says email: false, so it's only for the app's Updates. Use post.`);
+    return;
+  }
   needSending();
   const db = admin();
   const { data: subs, error } = await db
@@ -157,5 +164,34 @@ async function send() {
   console.log(`Done: ${ok} sent${failed ? `, ${failed} failed (run send again to retry them)` : ""}.`);
 }
 
-const commands = { preview, test, send };
+async function post() {
+  if (!note.thread) {
+    console.log(`"${note.subject}" says thread: false, so it's only emailed. Use send.`);
+    return;
+  }
+  const db = admin();
+  const { data: already, error } = await db.from("inbox_updates").select("posted_at").eq("note_id", note.id).maybeSingle();
+  if (error) throw error;
+  if (already) {
+    console.log(`"${note.subject}" was already posted on ${already.posted_at}. Nothing to do.`);
+    return;
+  }
+  console.log(`"${note.subject}"\nEveryone with an account will see it in Updates and feedback (no push).`);
+  if (flag("yes") === undefined) {
+    const rl = createInterface({ input: process.stdin, output: process.stdout });
+    const answer = await rl.question(`Type "post" to post it: `);
+    rl.close();
+    if (answer.trim().toLowerCase() !== "post") {
+      console.log("Not posted.");
+      return;
+    }
+  }
+  const { error: postErr } = await db
+    .from("inbox_updates")
+    .upsert({ note_id: note.id, title: note.subject, markdown: note.markdown }, { onConflict: "note_id", ignoreDuplicates: true });
+  if (postErr) throw postErr;
+  console.log("Posted.");
+}
+
+const commands = { preview, test, send, post };
 await commands[command as keyof typeof commands]();

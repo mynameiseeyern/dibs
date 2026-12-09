@@ -72,6 +72,18 @@ export interface InboxStore {
   updateThread(id: string, patch: ThreadPatch): Promise<void>;
   /** Messages this person has sent since a time, across every thread: the hourly limit. */
   sentSince(userId: string, since: string): Promise<number>;
+
+  /** Every thread, newest activity first, for /admin/inbox. */
+  listAllThreads(f: ThreadFilter): Promise<ThreadRow[]>;
+  /** An account's email and when it was made, for /admin/inbox. Nulls in local demo mode. */
+  account(userId: string): Promise<{ email: string | null; created_at: string | null }>;
+}
+
+export interface ThreadFilter {
+  needsReply?: boolean;
+  kind?: FeedbackKind;
+  status?: FeedbackStatus;
+  limit?: number;
 }
 
 const isUuid = (s: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
@@ -157,6 +169,17 @@ const supabaseInbox: InboxStore = {
     if (error) throw new Error(error.message);
     return count ?? 0;
   },
+  async listAllThreads(f) {
+    let q = admin().from("feedback_threads").select("*").order("last_message_at", { ascending: false }).limit(f.limit ?? 100);
+    if (f.needsReply) q = q.eq("needs_reply", true);
+    if (f.kind) q = q.eq("kind", f.kind);
+    if (f.status) q = q.eq("status", f.status);
+    return must(await q) as ThreadRow[];
+  },
+  async account(userId) {
+    const { data } = await admin().auth.admin.getUserById(userId);
+    return { email: data.user?.email ?? null, created_at: data.user?.created_at ?? null };
+  },
 };
 
 // ---------- In memory (local demo mode) ----------
@@ -241,6 +264,15 @@ const memoryInbox: InboxStore = {
   },
   async sentSince(userId, since) {
     return mem.messages.filter((m) => m.user_id === userId && m.from === "person" && m.created_at >= since).length;
+  },
+  async listAllThreads(f) {
+    return [...mem.threads.values()]
+      .filter((t) => (!f.needsReply || t.needs_reply) && (!f.kind || t.kind === f.kind) && (!f.status || t.status === f.status))
+      .sort((a, b) => b.last_message_at.localeCompare(a.last_message_at))
+      .slice(0, f.limit ?? 100);
+  },
+  async account() {
+    return { email: null, created_at: null };
   },
 };
 
