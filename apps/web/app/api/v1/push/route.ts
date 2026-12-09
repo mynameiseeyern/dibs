@@ -14,10 +14,19 @@ export async function POST(req: Request) {
   const body = await readBody(req);
   const token = text(body.token, 200);
   const platform = body.platform === "android" ? "android" : body.platform === "ios" ? "ios" : null;
-  if (!TOKEN.test(token) || !platform) return apiError("That doesn't look like a push token.", 400);
+  if (!TOKEN.test(token) || !platform) {
+    console.warn("[push] register: bad token or platform", { platform: body.platform, looksLike: token.slice(0, 18) });
+    return apiError("That doesn't look like a push token.", 400);
+  }
   const [organiser, guest] = await Promise.all([apiOrganiser(req), apiGuest(req)]);
   if (!organiser && !guest) return apiError("Make or join a plan first.", 401);
-  await store.savePushToken({ token, userId: organiser?.id ?? null, guestId: guest?.id ?? null, platform });
+  try {
+    await store.savePushToken({ token, userId: organiser?.id ?? null, guestId: guest?.id ?? null, platform });
+  } catch (e) {
+    console.error("[push] register: couldn't save", platform, e);
+    return apiError("Couldn't turn notifications on. Try again in a sec.", 500);
+  }
+  console.info("[push] registered", platform, organiser ? "account" : "guest");
   return apiJson({ saved: true });
 }
 

@@ -5,7 +5,7 @@ import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
 import * as SecureStore from "expo-secure-store";
 import { router } from "expo-router";
-import { call } from "./api";
+import { ApiError, call } from "./api";
 
 /**
  * Push notifications: a ping when the crew replies, someone joins your plan, or the plan
@@ -58,13 +58,20 @@ export async function turnOnPush(): Promise<boolean> {
 /** Already allowed: tell the server this phone's token, for whoever's here now. */
 export async function registerPush(): Promise<void> {
   if (!supported || (await pushStatus()) !== "granted") return;
+  let stage: "token" | "save" = "token";
   try {
     await channel();
     const { data: token } = await Notifications.getExpoPushTokenAsync({ projectId });
+    stage = "save";
     await call("/api/v1/push", { method: "POST", body: { token, platform: Platform.OS } });
     await SecureStore.setItemAsync(TOKEN_KEY, token);
-  } catch {
-    // Offline, or nobody to register for yet (a 401 before the first plan): next time.
+  } catch (e) {
+    // Offline, or nobody to register for yet (a 401 before the first plan): next time, quietly.
+    // Anything else goes to the server's log, so a broken registration shows up in Vercel.
+    const status = e instanceof ApiError ? e.status : undefined;
+    if (status === 0 || status === 401) return;
+    const message = e instanceof Error ? e.message : String(e);
+    call("/api/v1/push/failed", { method: "POST", body: { stage, message, status, platform: Platform.OS, version: Constants.expoConfig?.version } }).catch(() => {});
   }
 }
 
