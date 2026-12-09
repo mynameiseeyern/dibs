@@ -25,6 +25,8 @@ import { track } from "@/lib/events";
 import { report } from "@/lib/report";
 import { FILTERED_NOTE, isFiltered, personKey } from "@dibs/shared/moderation";
 import { BANNED_NOTE, isBanned } from "@/lib/moderation";
+import { crewBrief } from "@/lib/crew-memory";
+import { crews } from "@/lib/crews";
 
 export type FormState = { error?: string } | undefined;
 
@@ -242,6 +244,7 @@ async function runDibby(planId: string, slug: string, ask: string, asker: PlanMe
         recent,
         nameOf: (id) => (id ? names.get(id) ?? "Someone" : "Dibby"),
         near,
+        memory: await crewBrief((await crews.planCrew(view.plan)).crewId),
       },
       ask
     );

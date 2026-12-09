@@ -5,7 +5,7 @@ export const metadata: Metadata = { title: "Privacy", robots: { index: true, fol
 
 export default function Privacy() {
   return (
-    <LegalPage title="Privacy" updated="9 November 2026">
+    <LegalPage title="Privacy" updated="9 December 2026">
       <p>
         Dibby helps a group make a plan, decide where to go and square up after. This is what we keep, why, and how to get rid of it. If
         anything here is unclear, email <a href="mailto:hello@dibby.social">hello@dibby.social</a>.
@@ -68,7 +68,14 @@ export default function Privacy() {
         Dibby has an AI member in every plan&rsquo;s chat. It only works when someone tags @dibby or types in &ldquo;Ask Dibby&rdquo;. Then what they typed, the plan&rsquo;s
         details, the names of the people on it and the last 20 messages in that plan&rsquo;s chat go to our AI provider, Anthropic, so it can reply. Your email and PayID never do. Anthropic
         handles this on our behalf and doesn&rsquo;t train its models on it. The app asks for your OK the first time. It doesn&rsquo;t remember anything between plans and never mentions money or anything
-        personal.
+        personal. The one exception is crews, below.
+      </p>
+      <p>
+        <strong>Crews.</strong> On a crew&rsquo;s plans, Dibby also knows a little about the crew, so its ideas fit: the areas you usually go to, places you&rsquo;ve been and the days
+        and times that tend to work, all worked out from the crew&rsquo;s own plans, plus any food likes and dislikes members choose to add from a set list. There&rsquo;s no
+        place for allergies or anything health-related. Dibby gets the food as counts (&ldquo;spicy: 3&rdquo;), never who picked what. Everyone in the crew can see all of
+        this in the app under Crew settings, What Dibby knows, and remove anything it&rsquo;s picked up. Only you can change your own food picks, and they&rsquo;re deleted when you
+        leave the crew.
       </p>
       <p>
         Scanning a receipt works the same way. If whoever paid says OK, the photo of the receipt goes to Anthropic so the items can be read off it, and nothing else about the plan does.

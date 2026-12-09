@@ -1,9 +1,10 @@
 import { useCallback, useState } from "react";
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, Text, View } from "react-native";
+import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, View } from "react-native";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { cleanCrew, type CrewDetail } from "@dibs/shared/crews";
 import * as Button from "@/components/ui/button";
+import { Icon } from "@/components/ui/icon";
 import * as Input from "@/components/ui/input";
 import * as Label from "@/components/ui/label";
 import * as LinkButton from "@/components/ui/link-button";
@@ -151,6 +152,14 @@ function Settings({ detail, onChange }: { detail: CrewDetail; onChange: (d: Crew
             </View>
             <Switch.Root checked={!detail.muted} onCheckedChange={mute} accessibilityLabel="Crew notifications" />
           </View>
+
+          <Pressable accessibilityRole="button" onPress={() => router.push(`/crews/${crew.id}/memory`)} className="min-h-11 flex-row items-center gap-3">
+            <View className="flex-1 gap-0.5">
+              <Text className="text-label-md text-text-strong-950">What Dibby knows</Text>
+              <Text className="text-paragraph-sm text-text-sub-600">Your usual spots, and your own food likes</Text>
+            </View>
+            <Icon name="arrow-right-s-line" className="text-[20px] text-text-soft-400" />
+          </Pressable>
 
           <CrewCalendar detail={detail} onChange={onChange} />
 

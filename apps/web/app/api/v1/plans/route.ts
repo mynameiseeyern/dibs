@@ -4,6 +4,7 @@ import { FILTERED_NOTE, isFiltered } from "@dibs/shared/moderation";
 import { BANNED_NOTE, isBanned } from "@/lib/moderation";
 import { crewPermissions } from "@dibs/shared/crews";
 import { crews } from "@/lib/crews";
+import { crewBrief } from "@/lib/crew-memory";
 import { pushToUsers } from "@/lib/push";
 import { store } from "@/lib/store";
 
@@ -52,6 +53,7 @@ export async function POST(req: Request) {
   }
 
   try {
+    if (crewRow && input.where === "dibby") input.memory = await crewBrief(crewRow.id);
     const made = await makePlan(input, host);
     if ("error" in made) return apiJson(made, 502);
     if (crewRow && me) {

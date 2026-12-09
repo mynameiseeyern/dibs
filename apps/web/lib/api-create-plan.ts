@@ -37,6 +37,8 @@ export interface NewPlanInput {
   near: { lat: number; lng: number } | null;
   /** "Roughly where?" for a vote, like the web form's area field. */
   area: string | null;
+  /** Crew plans: what Dibby knows about the crew (ARV-100). Set by the route, not the app. */
+  memory?: string | null;
 }
 
 export type Host = { organiserName: string; organiserUserId: string | null; organiserGuestId: string | null };
@@ -90,7 +92,7 @@ export function checkNewPlan(p: NewPlanInput): { error: string; field: string } 
 /** Makes the plan. Returns its slug, or an error that's fine to show. */
 export async function makePlan(p: NewPlanInput, host: Host): Promise<{ slug: string } | { error: string; field?: string }> {
   const vibe: Vibe = "chill";
-  const picks: DraftPicks = { date: p.date, time: p.time, spend: p.spend, near: p.near };
+  const picks: DraftPicks = { date: p.date, time: p.time, spend: p.spend, near: p.near, memory: p.memory };
   const startLocal = resolveStart(null, picks);
   const startsAt = startLocal ? localToIso(startLocal) : null;
   const base = { ...host, category: p.category, description: null, extrasOff: [], vibe, plusOnes: true };
