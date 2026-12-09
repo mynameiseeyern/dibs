@@ -70,6 +70,10 @@ export default function Privacy() {
         handles this on our behalf and doesn&rsquo;t train its models on it. The app asks for your OK the first time. It doesn&rsquo;t remember anything between plans and never mentions money or anything
         personal.
       </p>
+      <p>
+        Scanning a receipt works the same way. If whoever paid says OK, the photo of the receipt goes to Anthropic so the items can be read off it, and nothing else about the plan does.
+        The photo stays with the bill: while people are tapping what they had, everyone who came can see it, and once it&rsquo;s split, only the people on that bill can. It&rsquo;s deleted with the plan.
+      </p>
 
       <h2>The app and the browser</h2>
       <p>
@@ -88,7 +92,7 @@ export default function Privacy() {
       <ul>
         <li>Supabase: our database and sign-in.</li>
         <li>Vercel: hosts the app.</li>
-        <li>Anthropic: the AI&rsquo;s replies, for messages that tag @dibby.</li>
+        <li>Anthropic: the AI&rsquo;s replies, for messages that tag @dibby, and reading receipts when whoever paid says OK.</li>
         <li>Google Maps Platform: place search, place details and weather.</li>
         <li>Resend: sends sign-in links and, if you opt in, beta updates.</li>
         <li>Sentry: crash reports, so we can fix what breaks. We don&rsquo;t send it names, messages or amounts.</li>

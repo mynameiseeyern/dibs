@@ -11,6 +11,10 @@ import { store } from "@/lib/store";
 import { loadPlan } from "@/lib/viewer";
 import { addBill, confirmPaid, saysPaid, settleNet, spin, toggleSpin } from "./actions";
 import { AddBill } from "./AddBill";
+import { ReceiptCard } from "./ReceiptCard";
+import { ReceiptStart } from "./ReceiptStart";
+import { addItem, discardReceipt, editItem, removeItem, setTotal, splitReceipt, tapItem } from "./receipt-actions";
+import { receipts as receiptStore } from "@/lib/receipts";
 import { Wheel } from "./Wheel";
 import { RouletteResult } from "./RouletteResult";
 import { OptIn } from "./OptIn";
@@ -35,11 +39,11 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
 }
 export const dynamic = "force-dynamic";
 
-type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ add?: string }> };
+type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ add?: string; receipt?: string }> };
 
 export default async function Bills({ params, searchParams }: Props) {
   const { slug } = await params;
-  const { add } = await searchParams;
+  const { add, receipt } = await searchParams;
   const view = await loadPlan(slug);
   if (!view) notFound();
   const { plan, members, me } = view;
@@ -74,7 +78,10 @@ export default async function Bills({ params, searchParams }: Props) {
     );
   }
 
-  const [bills, shares] = await Promise.all([store.listBills(plan.id), store.listShares(plan.id)]);
+  const [bills, shares, allReceipts] = await Promise.all([store.listBills(plan.id), store.listShares(plan.id), receiptStore.forPlan(plan.id).catch(() => [])]);
+  // Receipts (ARV-33): open ones are still being tapped; split ones are a bill now.
+  const openReceipts = allReceipts.filter((r) => !r.bill_id);
+  const receiptOfBill = new Map(allReceipts.filter((r) => r.bill_id && r.photo_path).map((r) => [r.bill_id!, `/p/${slug}/bills/receipt/${r.id}/photo`]));
   const byId = new Map(members.map((m) => [m.id, m]));
   const first = (id: string | null) => (id ? byId.get(id)?.display_name.split(" ")[0] ?? "Someone" : "Someone");
   const attendees = members.filter((m) => m.attended);
@@ -142,12 +149,29 @@ export default async function Bills({ params, searchParams }: Props) {
     .flatMap((b) => owedShares.filter((x) => x.bill_id === b.id && x.status === "owed").map((x) => first(x.member_id)));
   const payerNote = stillOwedToMe.length > 0 ? tellPayer(plan.vibe, [...new Set(stillOwedToMe)]) : null;
 
+  if (receipt === "new") {
+    const profile = me.user_id ? await store.getProfile(me.user_id) : null;
+    return (
+      <main className="page">
+        {back}
+        <div className="section"><span className="subheading-sm eyebrow">{plan.title}</span><h1 className="title-h3">Scan a receipt</h1><p className="muted">Dibby reads the items, everyone taps what they had, and it&rsquo;s split by item.</p></div>
+        <ReceiptStart slug={slug} needsPayid={!profile?.payid} />
+      </main>
+    );
+  }
+
   if (add) {
     const profile = me.user_id ? await store.getProfile(me.user_id) : null;
     return (
       <main className="page">
         {back}
         <div className="section"><span className="subheading-sm eyebrow">{plan.title}</span><h1 className="title-h3">Add a bill</h1></div>
+        <Button.Root asChild variant="neutral" mode="lighter" block>
+          <a href={`/p/${slug}/bills?receipt=new`}>
+            <i className="ri-receipt-line db-icon" aria-hidden="true" />
+            Got the receipt? Split it by item
+          </a>
+        </Button.Root>
         <AddBill action={addBill.bind(null, slug)} people={attendees.map((m) => ({ id: m.id, name: m.display_name }))} needsPayid={!profile?.payid} />
       </main>
     );
@@ -155,13 +179,54 @@ export default async function Bills({ params, searchParams }: Props) {
 
   return (
     <>
-      <LiveRefresh planId={plan.id} version={liveVersion(plan, members.map(({ chat_seen_at, ...m }) => m), bills, shares)} />
+      <LiveRefresh planId={plan.id} version={liveVersion(plan, members.map(({ chat_seen_at, ...m }) => m), bills, shares, openReceipts)} />
       <main className="page">
         {back}
         <div className="section">
           <span className="subheading-sm eyebrow">{plan.title} · square up</span>
           <h1 className="title-h3">{owedShares.length > 0 && settled === owedShares.length ? "Money square." : "Bills"}</h1>
         </div>
+
+        {openReceipts.map((r) => {
+          const isPayer = r.payer_member_id === me.id;
+          return (
+            <ReceiptCard
+              key={r.id}
+              id={r.id}
+              title={r.title}
+              payerName={first(r.payer_member_id)}
+              isPayer={isPayer}
+              photoUrl={r.photo_path ? `/p/${slug}/bills/receipt/${r.id}/photo` : null}
+              totalCents={r.total_cents}
+              readOk={r.read_ok}
+              rows={r.items.map((i) => {
+                const who = r.claims.filter((c) => c.item_id === i.id).map((c) => c.member_id);
+                return {
+                  id: i.id,
+                  name: i.name,
+                  cents: i.cents,
+                  count: who.length,
+                  mine: who.includes(me.id),
+                  // Balances are private: only the payer sees who had what.
+                  ...(isPayer ? { who: who.flatMap((id) => (byId.get(id) ? [{ id, display_name: byId.get(id)!.display_name, colour: byId.get(id)!.colour }] : [])) } : {}),
+                };
+              })}
+              actions={{
+                tap: tapItem.bind(null, slug, r.id),
+                ...(isPayer
+                  ? {
+                      add: addItem.bind(null, slug, r.id),
+                      edit: editItem.bind(null, slug, r.id),
+                      remove: removeItem.bind(null, slug, r.id),
+                      total: setTotal.bind(null, slug, r.id),
+                      split: splitReceipt.bind(null, slug, r.id),
+                      discard: discardReceipt.bind(null, slug, r.id),
+                    }
+                  : {}),
+              }}
+            />
+          );
+        })}
 
         {spunBills.map((b, i) => (
           <RouletteResult
@@ -274,6 +339,11 @@ export default async function Bills({ params, searchParams }: Props) {
         {myPayids.map(({ share, bill, pay }) => (
           <section key={bill.id} className="db-card section" aria-label={`You owe ${first(bill.payer_member_id)}`}>
             <span className="db-plan__eyebrow">{bill.title}</span>
+            {receiptOfBill.has(bill.id) && (
+              <a href={receiptOfBill.get(bill.id)} target="_blank" rel="noreferrer" className="paragraph-sm">
+                <i className="ri-receipt-line db-icon" aria-hidden="true" /> See the receipt
+              </a>
+            )}
             <h2 className="title-h4">You owe {first(bill.payer_member_id)} <span className="money">{formatAud(share.amount_cents)}</span></h2>
             {reminderFor(bill, share) && (
               <Alert.Root status="information" role="status">
@@ -328,10 +398,10 @@ export default async function Bills({ params, searchParams }: Props) {
         })}
 
         {iPaid.filter((b) => !(b.split_mode === "roulette" && !b.roulette_loser_id)).map((b) => (
-          <PayerCard key={b.id} slug={slug} bill={b} shares={shares.filter((s) => s.bill_id === b.id && s.member_id !== me.id)} byId={byId} offsetFor={offsetFor} />
+          <PayerCard key={b.id} slug={slug} bill={b} receiptUrl={receiptOfBill.get(b.id) ?? null} shares={shares.filter((s) => s.bill_id === b.id && s.member_id !== me.id)} byId={byId} offsetFor={offsetFor} />
         ))}
 
-        {bills.length === 0 && (
+        {bills.length === 0 && openReceipts.length === 0 && (
           <section className="empty">
             <Dibby mood="wait" size="sm" />
             <p className="muted">No bills yet. Whoever paid adds it, and everyone sees what they owe.</p>
@@ -354,12 +424,15 @@ export default async function Bills({ params, searchParams }: Props) {
 function PayerCard({
   slug,
   bill,
+  receiptUrl,
   shares,
   byId,
   offsetFor,
 }: {
   slug: string;
   bill: Bill;
+  /** The receipt it was split from (ARV-33), if any. */
+  receiptUrl: string | null;
   shares: BillShare[];
   byId: Map<string, PlanMember>;
   offsetFor: (memberId: string, at: string | null) => number;
@@ -374,6 +447,11 @@ function PayerCard({
         </div>
         <Badge.Root color="success"><Badge.Dot />{square} of {shares.length} square</Badge.Root>
       </div>
+      {receiptUrl && (
+        <a href={receiptUrl} target="_blank" rel="noreferrer" className="paragraph-sm">
+          <i className="ri-receipt-line db-icon" aria-hidden="true" /> See the receipt
+        </a>
+      )}
       {shares.length === 0 && <p className="paragraph-sm muted">Nobody owes you on this one.</p>}
       {shares.map((s) => {
         const m = byId.get(s.member_id);
