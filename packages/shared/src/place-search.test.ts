@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { boxAround, keepNear, kmApart, placeIntent } from "./place-search";
+import { boxAround, keepNear, kmApart, placeIntent, placeQuery } from "./place-search";
 
 const MELB = { lat: -37.814, lng: 144.963 };
 const HK = { lat: 22.302, lng: 114.177 };
@@ -18,9 +18,35 @@ describe("placeIntent", () => {
     expect(placeIntent("dumplings near Box Hill")).toBe("named");
     expect(placeIntent("Hong Kong street food in Melbourne")).toBe("named");
   });
-  it("leaves the rest to Google", () => {
+  it("knows how students search for a kind of thing", () => {
+    for (const q of [
+      "korean", "thai", "hk style cafe", "Hong Kong style milk tea", "kbbq", "malatang", "bottomless brunch", "late night eats",
+      "pub feed", "parma", "snack pack", "bingsu", "matcha", "rooftop bars", "beer garden", "karaoke", "pub trivia",
+      "escape rooms", "board game cafe", "bouldering", "mini golf", "go karts", "study spot", "Japanese food",
+    ]) expect(placeIntent(q), q).toBe("kind");
+  });
+  it("sees past the bits on the end", () => {
+    expect(placeIntent("dumplings open late")).toBe("kind");
+    expect(placeIntent("cheap eats for groups")).toBe("kind");
+    expect(placeIntent("korean bbq tonight")).toBe("kind");
+    expect(placeIntent("bars good for a date")).toBe("kind");
+    expect(placeIntent("Hong Kong street food open now")).toBe("kind");
+    expect(placeIntent("ramen in Tokyo open late")).toBe("named");
+  });
+  it("reads near me as here, not a place", () => {
+    expect(placeIntent("dumplings near me")).toBe("kind");
+    expect(placeIntent("bars nearby")).toBe("kind");
+    expect(placeQuery("dumplings near me")).toBe("dumplings");
+    expect(placeQuery("near me")).toBe("near me");
+  });
+  it("lets Google read names that end like a place", () => {
+    expect(placeIntent("Bondi Beach")).toBe("open");
+    expect(placeIntent("Albert Park")).toBe("open");
+    expect(placeIntent("Queen Vic Market")).toBe("open");
+  });
+  it("leaves the rest to Google (venue names, a dish then a city)", () => {
     expect(placeIntent("Dumplings Hong Kong")).toBe("open");
-    expect(placeIntent("thai")).toBe("open");
+    expect(placeIntent("Chin Chin")).toBe("open");
     expect(placeIntent("Bondi Icebergs")).toBe("open");
   });
 });

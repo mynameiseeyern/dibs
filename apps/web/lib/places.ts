@@ -1,5 +1,5 @@
 import "server-only";
-import { boxAround, keepNear, kmApart, placeIntent } from "@dibs/shared/place-search";
+import { boxAround, keepNear, kmApart, placeIntent, placeQuery } from "@dibs/shared/place-search";
 import { NEAR_KM } from "./area";
 
 export interface Venue {
@@ -128,7 +128,8 @@ const bias = (h: { lat: number; lng: number }, km: number) => ({
  *    most of Google's matches do ("dumplings Hong Kong").
  */
 export async function searchPlaces(query: string, near: { lat: number; lng: number } | null, area: string | null): Promise<Place[] | null> {
-  const q = query.trim().slice(0, 120);
+  const intent = placeIntent(query);
+  const q = placeQuery(query).slice(0, 120);
   if (!q) return [];
   if (demoMode()) {
     const words = q.toLowerCase().split(/\s+/);
@@ -138,7 +139,6 @@ export async function searchPlaces(query: string, near: { lat: number; lng: numb
   const key = process.env.GOOGLE_PLACES_API_KEY;
   if (!key) return null;
   try {
-    const intent = placeIntent(q);
     const ip = await fromConnection();
     const here: Here | null = near ? { ...near, km: NEAR_KM, country: ip?.country ?? null } : ip;
 
