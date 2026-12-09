@@ -48,7 +48,7 @@ export interface MessageRow {
   reply_to_update: string | null;
   created_at: string;
 }
-export type NewMessage = Pick<MessageRow, "from" | "user_id" | "body" | "context" | "reply_to_update">;
+export type NewMessage = Pick<MessageRow, "from" | "user_id" | "body" | "context" | "reply_to_update"> & { photo_paths?: string[] };
 export type ThreadPatch = Partial<Pick<ThreadRow, "title" | "status" | "needs_reply" | "fixed_in" | "tag" | "linear_url" | "last_message_at" | "last_team_at" | "last_read_at">>;
 
 export interface InboxStore {
@@ -77,7 +77,14 @@ export interface InboxStore {
   listAllThreads(f: ThreadFilter): Promise<ThreadRow[]>;
   /** An account's email and when it was made, for /admin/inbox. Nulls in local demo mode. */
   account(userId: string): Promise<{ email: string | null; created_at: string | null }>;
+
+  /** Saves a screenshot to their folder in private storage and hands back its path. */
+  saveShot(userId: string, bytes: Uint8Array, type: "image/jpeg" | "image/png"): Promise<string>;
+  /** A screenshot's bytes, for the routes that check who's asking first. */
+  shot(path: string): Promise<{ bytes: Uint8Array; type: string } | null>;
 }
+
+const SHOT_BUCKET = "feedback-shots";
 
 export interface ThreadFilter {
   needsReply?: boolean;
@@ -180,6 +187,17 @@ const supabaseInbox: InboxStore = {
     const { data } = await admin().auth.admin.getUserById(userId);
     return { email: data.user?.email ?? null, created_at: data.user?.created_at ?? null };
   },
+  async saveShot(userId, bytes, type) {
+    const path = `${userId}/${randomUUID()}.${type === "image/png" ? "png" : "jpg"}`;
+    const up = await admin().storage.from(SHOT_BUCKET).upload(path, bytes, { contentType: type, upsert: false });
+    if (up.error) throw new Error(up.error.message);
+    return path;
+  },
+  async shot(path) {
+    const { data, error } = await admin().storage.from(SHOT_BUCKET).download(path);
+    if (error || !data) return null;
+    return { bytes: new Uint8Array(await data.arrayBuffer()), type: path.endsWith(".png") ? "image/png" : "image/jpeg" };
+  },
 };
 
 // ---------- In memory (local demo mode) ----------
@@ -189,9 +207,11 @@ interface MemDb {
   people: Map<string, PersonRow>;
   threads: Map<string, ThreadRow>;
   messages: MessageRow[];
+  shots: Map<string, { bytes: Uint8Array; type: string }>;
 }
 const g = globalThis as unknown as { __dibsInbox?: MemDb };
-const mem: MemDb = (g.__dibsInbox ??= { updates: [], people: new Map(), threads: new Map(), messages: [] });
+const mem: MemDb = (g.__dibsInbox ??= { updates: [], people: new Map(), threads: new Map(), messages: [], shots: new Map() });
+mem.shots ??= new Map();
 
 const memoryInbox: InboxStore = {
   async person(userId) {
@@ -247,12 +267,12 @@ const memoryInbox: InboxStore = {
       created_at: at,
     };
     mem.threads.set(thread.id, thread);
-    const message: MessageRow = { ...first, id: randomUUID(), thread_id: thread.id, photo_paths: [], created_at: at };
+    const message: MessageRow = { ...first, id: randomUUID(), thread_id: thread.id, photo_paths: first.photo_paths ?? [], created_at: at };
     mem.messages.push(message);
     return { thread: { ...thread }, message };
   },
   async addMessage(threadId, m, patch) {
-    const message: MessageRow = { ...m, id: randomUUID(), thread_id: threadId, photo_paths: [], created_at: now() };
+    const message: MessageRow = { ...m, id: randomUUID(), thread_id: threadId, photo_paths: m.photo_paths ?? [], created_at: now() };
     mem.messages.push(message);
     const t = mem.threads.get(threadId);
     if (t) Object.assign(t, patch, { last_message_at: message.created_at });
@@ -273,6 +293,14 @@ const memoryInbox: InboxStore = {
   },
   async account() {
     return { email: null, created_at: null };
+  },
+  async saveShot(userId, bytes, type) {
+    const path = `${userId}/${randomUUID()}.${type === "image/png" ? "png" : "jpg"}`;
+    mem.shots.set(path, { bytes, type });
+    return path;
+  },
+  async shot(path) {
+    return mem.shots.get(path) ?? null;
   },
 };
 

@@ -58,6 +58,16 @@ export default async function Thread({ params }: { params: Promise<{ id: string 
             <p className="paragraph-md" style={{ whiteSpace: "pre-wrap" }}>
               {m.body}
             </p>
+            {m.photo_paths.length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {m.photo_paths.map((p) => (
+                  <a key={p} href={`/admin/inbox/shot?path=${encodeURIComponent(p)}`} target="_blank" rel="noreferrer">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- access-checked route; not for next/image */}
+                    <img src={`/admin/inbox/shot?path=${encodeURIComponent(p)}`} alt="Their screenshot" style={{ maxHeight: 240, borderRadius: "var(--radius-md)" }} />
+                  </a>
+                ))}
+              </div>
+            )}
             {m.from === "person" && Object.keys(m.context).length > 0 && (
               <p className="paragraph-xs muted">{[m.context.platform, m.context.app_version, m.context.os, m.context.device, m.context.screen].filter(Boolean).join(" · ")}</p>
             )}

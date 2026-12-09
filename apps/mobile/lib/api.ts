@@ -38,7 +38,9 @@ type Opts = { method?: "GET" | "POST" | "PUT" | "DELETE"; body?: unknown; auth?:
 
 export async function call<T>(path: string, { method = "GET", body, auth = true }: Opts = {}): Promise<T> {
   const headers: Record<string, string> = { Accept: "application/json" };
-  if (body !== undefined) headers["Content-Type"] = "application/json";
+  // FormData (an upload) sets its own multipart Content-Type.
+  const form = typeof FormData !== "undefined" && body instanceof FormData;
+  if (body !== undefined && !form) headers["Content-Type"] = "application/json";
   let sentToken = false;
   if (auth) {
     const token = await tokenSource();
@@ -49,7 +51,7 @@ export async function call<T>(path: string, { method = "GET", body, auth = true 
   }
   let res: Response;
   try {
-    res = await fetch(`${API_URL}${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+    res = await fetch(`${API_URL}${path}`, { method, headers, body: body === undefined ? undefined : form ? (body as FormData) : JSON.stringify(body) });
   } catch {
     throw new ApiError("Can't reach the internet. Check your connection and try again.", 0);
   }
@@ -60,6 +62,12 @@ export async function call<T>(path: string, { method = "GET", body, auth = true 
     throw new ApiError((data && typeof data.error === "string" && data.error) || `Something went wrong (${res.status}).`, res.status, field);
   }
   return data as T;
+}
+
+/** The sign-in header, for an image that has to load as you (feedback screenshots). */
+export async function authHeaders(): Promise<Record<string, string>> {
+  const token = await tokenSource();
+  return token ? { Authorization: `Bearer ${token}` } : {};
 }
 
 // Public

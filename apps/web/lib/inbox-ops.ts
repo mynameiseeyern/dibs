@@ -3,6 +3,8 @@ import { FILTERED_NOTE, isFiltered } from "@dibs/shared/moderation";
 import {
   cleanBody,
   cleanContext,
+  cleanPhotos,
+  MAX_SHOT_BYTES,
   HOURLY_LIMIT,
   isKind,
   isStatus,
@@ -76,6 +78,7 @@ const toMessage = (m: MessageRow): InboxMessage => ({
   body: m.body,
   created_at: m.created_at,
   reply_to_update: m.reply_to_update,
+  photos: m.photo_paths,
 });
 
 /** The whole inbox: updates they can see, and their threads with open ones first. */
@@ -140,7 +143,7 @@ export async function sendFeedback(userId: string, input: Record<string, unknown
   const title = update ? titleFrom(`Re: ${update.title}`) : titleFrom(body);
   const { thread } = await inbox.createThread(
     { userId, kind, title },
-    { from: "person", user_id: userId, body, context: cleanContext(input.context), reply_to_update: replyTo },
+    { from: "person", user_id: userId, body, context: cleanContext(input.context), reply_to_update: replyTo, photo_paths: cleanPhotos(input.photos, userId) },
   );
   return threadView(thread);
 }
@@ -152,10 +155,32 @@ export async function sendMessage(userId: string, threadId: string, input: Recor
   const status = statusAfterMessage(t.status, "person");
   await inbox.addMessage(
     t.id,
-    { from: "person", user_id: userId, body, context: cleanContext(input.context), reply_to_update: null },
+    { from: "person", user_id: userId, body, context: cleanContext(input.context), reply_to_update: null, photo_paths: cleanPhotos(input.photos, userId) },
     { needs_reply: true, ...(status !== t.status ? { status } : {}) },
   );
   return threadView((await inbox.getThread(t.id))!);
+}
+
+/**
+ * A screenshot, before the message that carries it: JPEG or PNG (checked by its first bytes, not
+ * what it says it is), at most MAX_SHOT_BYTES. Counts towards the hourly limit like a message would.
+ */
+export async function saveShot(userId: string, file: unknown): Promise<string> {
+  if (!(file instanceof Blob) || file.size === 0) throw new InboxError("No screenshot came through. Try again.", 400);
+  if (file.size > MAX_SHOT_BYTES) throw new InboxError("That screenshot's too big. Try a smaller one.", 413);
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  const jpeg = bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  const png = bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47;
+  if (!jpeg && !png) throw new InboxError("That doesn't look like a screenshot.", 415);
+  const hourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+  if ((await inbox.sentSince(userId, hourAgo)) >= HOURLY_LIMIT) throw new InboxError("That's a lot in an hour. Give it a bit and try again.", 429);
+  return inbox.saveShot(userId, bytes, png ? "image/png" : "image/jpeg");
+}
+
+/** A screenshot for the person who sent it. Anyone else gets the same as a missing one. */
+export async function ownShot(userId: string, path: string) {
+  if (!cleanPhotos([path], userId).length) return null;
+  return inbox.shot(path);
 }
 
 /** `{ updates: true }` marks Updates read. Threads are read by opening them. */

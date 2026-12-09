@@ -33,6 +33,15 @@ export const MAX_TITLE = 80;
 export const HOURLY_LIMIT = 20;
 /** Screenshots per message (ARV-123). */
 export const MAX_PHOTOS = 3;
+/** One screenshot's size limit: under Vercel's 4.5 MB request cap, and the bucket's. */
+export const MAX_SHOT_BYTES = 4 * 1024 * 1024;
+
+/** The screenshots a person attached: their own uploads only, at most MAX_PHOTOS, no repeats. */
+export function cleanPhotos(v: unknown, userId: string): string[] {
+  if (!Array.isArray(v)) return [];
+  const mine = new RegExp(`^${userId}/[0-9a-f-]{36}\\.(jpg|png)$`);
+  return [...new Set(v.filter((x): x is string => typeof x === "string" && mine.test(x)))].slice(0, MAX_PHOTOS);
+}
 
 export const isKind = (v: unknown): v is FeedbackKind => typeof v === "string" && (FEEDBACK_KINDS as readonly string[]).includes(v);
 export const isStatus = (v: unknown): v is FeedbackStatus => typeof v === "string" && (FEEDBACK_STATUSES as readonly string[]).includes(v);
@@ -162,6 +171,8 @@ export interface InboxMessage {
   created_at: string;
   /** The update this message replies to, if any. */
   reply_to_update: string | null;
+  /** Screenshots, as paths for `GET /api/v1/inbox/shots?path=…` (only the sender can load them). */
+  photos?: string[];
 }
 
 /** `GET /api/v1/inbox` */

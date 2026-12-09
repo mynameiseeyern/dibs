@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   cleanBody,
+  cleanPhotos,
   cleanContext,
   isDone,
   MAX_BODY,
@@ -102,5 +103,17 @@ describe("sortThreads", () => {
     const t = (id: string, status: "received" | "fixed", last_message_at: string) => ({ id, status, last_message_at });
     const sorted = sortThreads([t("old", "received", "2026-12-01"), t("done", "fixed", "2026-12-09"), t("new", "received", "2026-12-05")]);
     expect(sorted.map((x) => x.id)).toEqual(["new", "old", "done"]);
+  });
+});
+
+describe("cleanPhotos", () => {
+  const me = "11111111-1111-4111-8111-111111111111";
+  const shot = (n: number, ext = "png") => `${me}/0000000${n}-0000-4000-8000-000000000000.${ext}`;
+  it("keeps only their own uploads, up to three, no repeats", () => {
+    const other = "22222222-2222-4222-8222-222222222222/00000001-0000-4000-8000-000000000000.png";
+    expect(cleanPhotos([shot(1), shot(1), other, "../etc/passwd", 5, shot(2, "jpg"), shot(3), shot(4)], me)).toEqual([shot(1), shot(2, "jpg"), shot(3)]);
+  });
+  it("is empty for anything else", () => {
+    expect(cleanPhotos("nope", me)).toEqual([]);
   });
 });
