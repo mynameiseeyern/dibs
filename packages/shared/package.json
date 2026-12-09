@@ -29,7 +29,8 @@
     "./crew-history": "./src/crew-history.ts",
     "./crew-memory": "./src/crew-memory.ts",
     "./inbox": "./src/inbox.ts",
-    "./freebusy": "./src/freebusy.ts"
+    "./freebusy": "./src/freebusy.ts",
+    "./place-search": "./src/place-search.ts"
   },
   "scripts": {
     "test": "vitest run",

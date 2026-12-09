@@ -81,7 +81,7 @@ export function PlacePicker({
   const spinner = useColour("primary-base");
   const search = useRef<ComponentRef<typeof TextInput>>(null);
   // Where you are, asked for when the sheet opens (the first time, iOS shows its prompt). The
-  // plan's area wins when it has one. Without either, the server leans towards Sydney.
+  // plan's area wins when it has one. Without either, the server uses the city the request comes from.
   const [coords, setCoords] = useState<Coords | null>(null);
   const [blocked, setBlocked] = useState(false);
   useEffect(() => {
@@ -149,7 +149,7 @@ export function PlacePicker({
                 ? `Searching around ${area}.`
                 : coords
                   ? "Real places near you, open now."
-                  : "Real places around Sydney, open now."
+                  : "Real places nearby, open now."
           } />
         <Modal.Body>
           {typing ? (
@@ -188,7 +188,7 @@ export function PlacePicker({
                 <Pressable accessibilityRole="button" onPress={() => Linking.openSettings()} className="min-h-11 flex-row items-center gap-2 active:opacity-70">
                   <Icon name="map-pin-line" className="text-[16px] leading-[18px] text-text-sub-600" />
                   <Text className="flex-1 text-paragraph-xs text-text-sub-600">
-                    Location&apos;s off, so this searches around Sydney. <Text className="text-label-xs text-primary-base">Turn it on</Text>
+                    Location&apos;s off, so this searches roughly where you are. <Text className="text-label-xs text-primary-base">Turn it on</Text>
                   </Text>
                 </Pressable>
               ) : null}
