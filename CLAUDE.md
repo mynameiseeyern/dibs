@@ -48,6 +48,7 @@ Open `packages/ui/design-system/index.html` in a browser to see every component 
 ## Rules that must not break
 
 - Dibby never holds or moves money. Settle-up is PayID details only.
+- Bills are on the web (`app/p/[slug]/bills`, `wrap`) and in the app (`apps/mobile/app/p/[slug]/bills.tsx`, `wrap.tsx`, `add-bill.tsx`). The app reads `GET /api/v1/plans/:slug/bills` (`BillsDetail`, worked out in `apps/web/lib/bills-view.ts` with the web page's rules) and posts actions that run the web's own server actions. Change a money rule in the action, not the screen, and keep `bills-view.ts` in step with the web page.
 - PayID is shown only to people with a share on that bill who were confirmed at wrap-up (`get_payid`).
 - Balances are private: you see your own share; the payer sees their bill; everyone else sees "4 of 6 settled".
 - Dibby reads only messages it's tagged in, keeps no memory between plans, and never mentions money owed or anything personal.

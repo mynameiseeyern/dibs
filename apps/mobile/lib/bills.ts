@@ -1,0 +1,35 @@
+import * as ImagePicker from "expo-image-picker";
+import type { BillsAction, BillsDetail } from "@dibs/shared/bills-api";
+import { API_URL, authHeaders, call } from "./api";
+
+// Bills in the app: wrap-up, bills, settling up and receipts, through the web's own rules
+// (`/api/v1/plans/:slug/bills`). Kept out of lib/api.ts so bills work doesn't clash with it.
+
+const path = (slug: string) => `/api/v1/plans/${encodeURIComponent(slug)}/bills`;
+export const getBills = (slug: string) => call<BillsDetail>(path(slug));
+export const billsAction = (slug: string, body: BillsAction) => call<BillsDetail>(path(slug), { method: "POST", body });
+
+/** A receipt photo loads as you (people on that bill only): its URL and the sign-in header. */
+export async function receiptImage(url: string): Promise<{ uri: string; headers: Record<string, string> }> {
+  return { uri: `${API_URL}${url}`, headers: await authHeaders() };
+}
+
+/**
+ * Picks a photo of a receipt from the library. The system picker needs no permission prompt;
+ * the camera needs one this build doesn't have. Re-encoded as a JPEG, which drops the GPS.
+ */
+export async function pickReceipt(): Promise<{ uri: string } | null> {
+  const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: "images", allowsMultipleSelection: false, quality: 0.6, exif: false });
+  return res.canceled || !res.assets[0] ? null : { uri: res.assets[0].uri };
+}
+
+/** Scan a receipt (ARV-33): the photo, what it was for, and whether Dibby may read it. → its id. */
+export async function uploadReceipt(slug: string, photo: { uri: string }, opts: { title: string; payid?: string; ai: boolean }): Promise<{ id: string; read: boolean }> {
+  const form = new FormData();
+  // React Native's FormData takes a file as { uri, name, type }.
+  form.append("photo", { uri: photo.uri, name: "receipt.jpg", type: "image/jpeg" } as unknown as Blob);
+  form.append("title", opts.title);
+  if (opts.payid) form.append("payid", opts.payid);
+  if (opts.ai) form.append("ai_consent", "1");
+  return call<{ id: string; read: boolean }>(`${path(slug)}/receipt`, { method: "POST", body: form });
+}
