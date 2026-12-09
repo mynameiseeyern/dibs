@@ -223,6 +223,37 @@ export interface PlanDetail {
     /** "Thu 7pm", when the vote closes on its own; null when there's no deadline. */
     closes?: string | null;
   } | null;
+  /**
+   * "Which day works?" (ARV-21), while it's open: days the host put up, who's free on each.
+   * Missing or null: no poll (and older servers). Same rules as the web's WhenWorks.
+   */
+  when?: {
+    days: {
+      id: string;
+      /** "Sat 13 Dec", or "Sat 13 Dec · 7:00 pm" for an older poll's day and time. */
+      label: string;
+      /** "Sat 13 Dec" or "Sat 7pm", for "Set Sat 13 Dec, 7pm". */
+      short: string;
+      /** The whole day, Sydney midnight to midnight, as ISO instants: for the phone's free/busy. */
+      day_start: string;
+      day_end: string;
+      /** The plan's time on that day (two hours, like the invite), when it has one. */
+      slot_start: string | null;
+      slot_end: string | null;
+      /** A whole day: going with it needs a time unless the plan has one. */
+      whole_day: boolean;
+      free: { id: string; name: string; colour: MonogramColour }[];
+      mine: boolean;
+    }[];
+    /** The day most people can do, if anyone's ticked. */
+    best_id: string | null;
+    /** How many can tick (going, and hosts). */
+    out_of: number;
+    /** Up to this many days. */
+    max: number;
+    /** The plan's time of day ("19:00"), if it has one: going with a day keeps it. */
+    plan_time: string | null;
+  } | null;
   chat: {
     messages: {
       id: string;
