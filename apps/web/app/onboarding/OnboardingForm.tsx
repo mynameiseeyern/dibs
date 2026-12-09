@@ -7,8 +7,9 @@ import * as Button from "@/components/ui/button";
 import * as Hint from "@/components/ui/hint";
 import * as Checkbox from "@/components/ui/checkbox";
 import { AgreeLine } from "@/components/AgreeLine";
+import { PayField } from "@/components/PayField";
 
-export function OnboardingForm({ next }: { next: string }) {
+export function OnboardingForm({ next, region = null }: { next: string; region?: string | null }) {
   const [state, action, pending] = useActionState(saveProfile, undefined);
   return (
     <form action={action} className="form">
@@ -17,13 +18,7 @@ export function OnboardingForm({ next }: { next: string }) {
         <Field label="First name" name="first_name" autoComplete="given-name" required maxLength={40} />
         <Field label="Last name" name="last_name" autoComplete="family-name" required maxLength={40} />
       </div>
-      <Field
-        label="PayID (optional)"
-        name="payid"
-        icon="ri-bank-line"
-        placeholder="Phone, email or ABN"
-        hint="Only shown to people who owe you, after they've come along. You can add it later."
-      />
+      <PayField region={region} optional hint="Only shown to people who owe you, after they've come along. You can add it later." />
       <div className="flex flex-col gap-2">
         <label className="flex min-h-11 cursor-pointer items-center gap-3">
           <Checkbox.Root name="beta_updates" aria-describedby="beta_updates-hint" />

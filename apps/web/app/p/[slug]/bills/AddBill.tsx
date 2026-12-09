@@ -1,12 +1,13 @@
 "use client";
 
+import { PayField } from "@/components/PayField";
+
 import { useActionState, useState } from "react";
 import { FormError } from "@/components/Field";
 import type { FormState } from "./actions";
 import { ROULETTE_CAP_CENTS, rouletteAllowed } from "@dibs/shared/bills";
 import * as Button from "@/components/ui/button";
 import * as Label from "@/components/ui/label";
-import * as Hint from "@/components/ui/hint";
 import * as Input from "@/components/ui/input";
 import * as Checkbox from "@/components/ui/checkbox";
 import * as SegmentedControl from "@/components/ui/segmented-control";
@@ -26,7 +27,7 @@ const cents = (raw: string) => {
 };
 const aud = (c: number) => new Intl.NumberFormat("en-AU", { style: "currency", currency: "AUD" }).format(c / 100);
 
-export function AddBill({ action, people, needsPayid, spin = true }: { action: (s: FormState, f: FormData) => Promise<FormState>; people: Person[]; needsPayid: boolean; /** Hosted plans don't spin (ARV-45). */ spin?: boolean }) {
+export function AddBill({ action, people, needsPayid, spin = true, region = null }: { action: (s: FormState, f: FormData) => Promise<FormState>; people: Person[]; needsPayid: boolean; /** Hosted plans don't spin (ARV-45). */ spin?: boolean; /** For how you get paid back. */ region?: string | null }) {
   const [state, formAction, pending] = useActionState(action, undefined);
   const [mode, setMode] = useState<(typeof MODES)[number]["id"]>("even");
   const [total, setTotal] = useState("");
@@ -152,18 +153,7 @@ export function AddBill({ action, people, needsPayid, spin = true }: { action: (
         <p className="paragraph-sm muted">Doesn't split evenly, so one person picks up the extra cent or two.</p>
       )}
 
-      {needsPayid && (
-        <div className="flex flex-col gap-2">
-          <Label.Root htmlFor="payid">Your PayID</Label.Root>
-          <Input.Root>
-            <Input.Wrapper>
-              <Input.Icon as="i" className="ri-bank-line" aria-hidden="true" />
-              <Input.Input id="payid" name="payid" placeholder="Phone, email or ABN" required />
-            </Input.Wrapper>
-          </Input.Root>
-          <Hint.Root>Only the people on this bill see it.</Hint.Root>
-        </div>
-      )}
+      {needsPayid && <PayField region={region} hint="Only the people on this bill see it." required />}
       <FormError error={state?.error} />
       <Button.Root size="large" block disabled={pending}>{pending ? "Saving…" : "Save bill"}</Button.Root>
     </form>

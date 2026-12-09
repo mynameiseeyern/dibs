@@ -25,7 +25,7 @@ export default function Privacy() {
           anyone.
         </li>
         <li>
-          <strong>Your PayID and the name on it,</strong> if you add them, so people who owe you can pay you. Only people with a share on a bill you
+          <strong>How people pay you back and the name on it</strong> (a PayID, or your local equivalent like an FPS ID, PayNow or a PayPal.Me name), if you add it, so people who owe you can pay you. Only people with a share on a bill you
           paid, who were confirmed as there on the day, can see it.
         </li>
         <li>
@@ -59,14 +59,14 @@ export default function Privacy() {
 
       <h2>Money</h2>
       <p>
-        Dibby never holds or moves money. Settling up happens in your own banking app with the PayID details. Balances are private: you see your
+        Dibby never holds or moves money. Settling up happens in your own banking or payment app, with the details the person added. Balances are private: you see your
         own share, the person who paid sees their bill, and everyone else sees how many have settled.
       </p>
 
       <h2>The AI in your chat</h2>
       <p>
         Dibby has an AI member in every plan&rsquo;s chat. It only works when someone tags @dibby or types in &ldquo;Ask Dibby&rdquo;. Then what they typed, the plan&rsquo;s
-        details, the names of the people on it and the last 20 messages in that plan&rsquo;s chat go to our AI provider, Anthropic, so it can reply. Your email and PayID never do. Anthropic
+        details, the names of the people on it and the last 20 messages in that plan&rsquo;s chat go to our AI provider, Anthropic, so it can reply. Your email and payment details never do. Anthropic
         handles this on our behalf and doesn&rsquo;t train its models on it. The app asks for your OK the first time. It doesn&rsquo;t remember anything between plans and never mentions money or anything
         personal. The one exception is crews, below.
       </p>
@@ -126,7 +126,7 @@ export default function Privacy() {
           <strong>Guests:</strong> tap &ldquo;Remove me from this plan&rdquo; on a plan to delete your name and data from it.
         </li>
         <li>
-          <strong>Accounts:</strong> go to <a href="/account">You</a> and tap &ldquo;Delete my account&rdquo;. Your sign-in, email, PayID, calendar link and any date of
+          <strong>Accounts:</strong> go to <a href="/account">You</a> and tap &ldquo;Delete my account&rdquo;. Your sign-in, email, payment details, calendar link and any date of
           birth you gave in the early beta are deleted. On plans you were part of, you show as &ldquo;Former member&rdquo;, so everyone else&rsquo;s bills still add up.
           Messages you sent in a plan&rsquo;s chat stay there for the group, under that name.
         </li>

@@ -1,6 +1,7 @@
 "use server";
 
 import { track } from "@/lib/events";
+import { missingPay, payFromForm } from "@/lib/pay";
 import { readNear } from "@/lib/near";
 import { redirect } from "next/navigation";
 import { createClient } from "@supabase/supabase-js";
@@ -133,8 +134,9 @@ export async function saveProfile(_prev: FormState, form: FormData): Promise<For
   if (!me) redirect("/login");
   const first = clean(form.get("first_name"), 40);
   const last = clean(form.get("last_name"), 40);
-  const payid = clean(form.get("payid"), 100) || null;
+  const payid = payFromForm(form.get("pay_method"), form.get("payid"));
   if (!first || !last) return { error: "We need your first and last name." };
+  if (!payid && clean(form.get("payid"), 120)) return { error: missingPay(form.get("pay_method"), form.get("payid")) };
   if (isFiltered(first, last)) return { error: FILTERED_NOTE };
   const isNew = !(await store.getProfile(me.id).catch(() => null));
   try {

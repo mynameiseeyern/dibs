@@ -3,6 +3,7 @@ import { Wordmark } from "@/components/Logo";
 import { currentOrganiser } from "@/lib/auth";
 import { store } from "@/lib/store";
 import { OnboardingForm } from "./OnboardingForm";
+import { requestRegion } from "@/lib/region";
 
 export const metadata = { title: "About you" };
 
@@ -18,7 +19,7 @@ export default async function Onboarding({ searchParams }: { searchParams: Promi
       </header>
       <h1 className="title-h3">Quick one first</h1>
       <p className="muted">So your crew knows who's organising, and so they can pay you back.</p>
-      <OnboardingForm next={next} />
+      <OnboardingForm next={next} region={await requestRegion()} />
     </main>
   );
 }

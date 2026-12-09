@@ -13,7 +13,14 @@ export interface BillPerson {
 
 export interface PayTo {
   name: string;
+  /** The value to copy: a PayID, an FPS ID, "paypal.me/ee"… (The field's name is from when it was PayID only.) */
   payid: string;
+  /** How (`@dibs/shared/pay-methods`). Missing from older servers: PayID. */
+  method?: string;
+  /** "PayID", "FPS", "PayPal"… */
+  label?: string;
+  /** An https link that opens the payment app, for link methods. */
+  link?: string | null;
 }
 
 export interface BillsDetail {
@@ -130,6 +137,8 @@ export type BillsAction =
       /** mode "amount": dollars per member id. mode "percent": percent per member id. */
       parts?: Record<string, string>;
       payid?: string;
+      /** How `payid` is paid (`@dibs/shared/pay-methods`). Missing: PayID. */
+      pay_method?: string;
     }
   | { action: "says_paid"; bill_id: string }
   | { action: "confirm"; bill_id: string; member_id: string }

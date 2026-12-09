@@ -4,6 +4,7 @@ import { extraOn } from "@dibs/shared/plans";
 import { personKey } from "@dibs/shared/moderation";
 import { BANNED_NOTE, isBanned } from "./moderation";
 import { readReceipt } from "./receipt-reader";
+import { missingPay, payFromForm } from "./pay";
 import { receipts } from "./receipts";
 import { report } from "./report";
 import { store } from "./store";
@@ -33,8 +34,8 @@ export async function uploadReceipt(slug: string, form: FormData | null): Promis
 
   const title = clean(form?.get("title"), 80) || "Receipt";
   const profile = me.user_id ? await store.getProfile(me.user_id) : null;
-  const payid = clean(form?.get("payid"), 100) || null;
-  if (!profile?.payid && !payid) return err(400, "Add your PayID so people can pay you back.");
+  const payid = payFromForm(form?.get("pay_method"), form?.get("payid"));
+  if (!profile?.payid && !payid) return err(400, missingPay(form?.get("pay_method"), form?.get("payid")));
   const file = form?.get("photo");
   if (!(file instanceof Blob) || file.size === 0) return err(400, "No photo came through. Try again.");
   if (file.size > MAX_BYTES) return err(413, "That photo's too big. Try again.");

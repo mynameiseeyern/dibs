@@ -35,6 +35,8 @@ import * as ProgressBar from "@/components/ui/progress-bar";
 import { planPreview } from "@/lib/plan-preview";
 import { spinAllowed } from "@dibs/shared/plan-types";
 import { planType } from "@/lib/plan-types";
+import { payTo } from "@/lib/pay";
+import { requestRegion } from "@/lib/region";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   return planPreview((await params).slug, { label: "Square up", path: "/bills", blurb: "See your share and square up. Balances stay private." });
@@ -49,6 +51,7 @@ export default async function Bills({ params, searchParams }: Props) {
   const view = await loadPlan(slug);
   if (!view) notFound();
   const { plan, members, me } = view;
+  const region = await requestRegion();
   if (plan.status !== "wrapped" || !extraOn(plan, "bills")) redirect(`/p/${slug}`);
 
   const back = (
@@ -102,10 +105,10 @@ export default async function Bills({ params, searchParams }: Props) {
   const meAdultOnFile = Boolean(meProfile?.dob);
 
   const payidFor = async (bill: Bill) => {
-    if (bill.payid) return { name: bill.payid_name ?? first(bill.payer_member_id), payid: bill.payid };
+    if (bill.payid) return payTo(bill.payid_name ?? first(bill.payer_member_id), bill.payid);
     const payer = byId.get(bill.payer_member_id);
     const profile = payer?.user_id ? await store.getProfile(payer.user_id) : null;
-    return profile?.payid ? { name: `${profile.first_name} ${profile.last_name}`, payid: profile.payid } : null;
+    return profile?.payid ? payTo(`${profile.first_name} ${profile.last_name}`, profile.payid) : null;
   };
   // Netting (ARV-25): when I owe someone and they owe me on different bills, it's one payment.
   const payerOfBill = new Map(bills.map((b) => [b.id, b.payer_member_id]));
@@ -157,7 +160,7 @@ export default async function Bills({ params, searchParams }: Props) {
       <main className="page">
         {back}
         <div className="section"><span className="subheading-sm eyebrow">{plan.title}</span><h1 className="title-h3">Scan a receipt</h1><p className="muted">Dibby reads the items, everyone taps what they had, and it&rsquo;s split by item.</p></div>
-        <ReceiptStart slug={slug} needsPayid={!profile?.payid} />
+        <ReceiptStart slug={slug} needsPayid={!profile?.payid} region={region} />
       </main>
     );
   }
@@ -174,7 +177,7 @@ export default async function Bills({ params, searchParams }: Props) {
             Got the receipt? Split it by item
           </a>
         </Button.Root>
-        <AddBill action={addBill.bind(null, slug)} people={attendees.map((m) => ({ id: m.id, name: m.display_name }))} needsPayid={!profile?.payid} spin={spinAllowed(await planType(plan.id))} />
+        <AddBill action={addBill.bind(null, slug)} people={attendees.map((m) => ({ id: m.id, name: m.display_name }))} needsPayid={!profile?.payid} spin={spinAllowed(await planType(plan.id))} region={region} />
       </main>
     );
   }
@@ -292,7 +295,7 @@ export default async function Bills({ params, searchParams }: Props) {
             onShare={trackShare.bind(null, slug, "bills")}
             title={plan.title}
             url={`${siteUrl()}/p/${slug}/bills`}
-            text={`${plan.title}: ${settled} of ${owedShares.length} settled. If you still owe, your amount and the PayID are here 👉 ${siteUrl()}/p/${slug}/bills`}
+            text={`${plan.title}: ${settled} of ${owedShares.length} settled. If you still owe, your amount and how to pay are here 👉 ${siteUrl()}/p/${slug}/bills`}
           />
         )}
 
@@ -321,7 +324,7 @@ export default async function Bills({ params, searchParams }: Props) {
               <>
                 <div className="payid">
                   <div className="payid__row"><div><span>Pay to</span><strong className="payid__name">{pay.name}</strong></div><CopyButton value={pay.name} label="name" /></div>
-                  <div className="payid__row"><div><span>PayID</span><strong>{pay.payid}</strong></div><CopyButton value={pay.payid} label="PayID" /></div>
+                  <div className="payid__row"><div><span>{pay.label ?? "PayID"}</span><strong>{pay.link ? <a href={pay.link} target="_blank" rel="noopener noreferrer">{pay.payid}</a> : pay.payid}</strong></div><CopyButton value={pay.payid} label={pay.label ?? "PayID"} /></div>
                   <div className="payid__row"><div><span>Amount</span><strong>{(net / 100).toFixed(2)}</strong></div><CopyButton value={(net / 100).toFixed(2)} label="amount" /></div>
                   <div className="payid__row"><div><span>Reference</span><strong className="payid__name">{ref}</strong></div><CopyButton value={ref} label="reference" /></div>
                 </div>
@@ -329,7 +332,7 @@ export default async function Bills({ params, searchParams }: Props) {
                 <ActionForm action={settleNet.bind(null, slug, id)} what="that payment" haptic={HAPTICS.paid} sound="paid" block icon="ri-check-line" label={<>I&rsquo;ve paid {first(id)} {formatAud(net)}</>} />
               </>
             ) : net > 0 ? (
-              <p className="paragraph-sm muted">{first(id)} hasn&rsquo;t added a PayID yet.</p>
+              <p className="paragraph-sm muted">{first(id)} hasn&rsquo;t said how to pay them yet.</p>
             ) : net === 0 ? (
               <ActionForm action={settleNet.bind(null, slug, id)} what="that" haptic={HAPTICS.paid} sound="paid" block icon="ri-check-double-line" label="It cancels out. Call it square" />
             ) : (
@@ -362,7 +365,7 @@ export default async function Bills({ params, searchParams }: Props) {
               <>
                 <div className="payid">
                   <div className="payid__row"><div><span>Pay to</span><strong className="payid__name">{pay.name}</strong></div><CopyButton value={pay.name} label="name" /></div>
-                  <div className="payid__row"><div><span>PayID</span><strong>{pay.payid}</strong></div><CopyButton value={pay.payid} label="PayID" /></div>
+                  <div className="payid__row"><div><span>{pay.label ?? "PayID"}</span><strong>{pay.link ? <a href={pay.link} target="_blank" rel="noopener noreferrer">{pay.payid}</a> : pay.payid}</strong></div><CopyButton value={pay.payid} label={pay.label ?? "PayID"} /></div>
                   <div className="payid__row"><div><span>Amount</span><strong>{(share.amount_cents / 100).toFixed(2)}</strong></div><CopyButton value={(share.amount_cents / 100).toFixed(2)} label="amount" /></div>
                   <div className="payid__row"><div><span>Reference</span><strong className="payid__name">{ref}</strong></div><CopyButton value={ref} label="reference" /></div>
                 </div>
@@ -370,7 +373,7 @@ export default async function Bills({ params, searchParams }: Props) {
                 <ActionForm action={saysPaid.bind(null, slug, bill.id)} what="that payment" haptic={HAPTICS.paid} sound="paid" block icon="ri-check-line" label={<>I&rsquo;ve paid {first(bill.payer_member_id)}</>} />
               </>
             ) : (
-              <p className="paragraph-sm muted">{first(bill.payer_member_id)} hasn&rsquo;t added a PayID yet.</p>
+              <p className="paragraph-sm muted">{first(bill.payer_member_id)} hasn&rsquo;t said how to pay them yet.</p>
             )}
           </section>
         ))}

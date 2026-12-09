@@ -7,6 +7,7 @@ import { extraOn, withPlusOne, wrapState } from "@dibs/shared/plans";
 import type { Bill } from "@dibs/shared/types";
 import { allSquare, oweReminder, owedToYou, tellPayer, youOwe } from "./copy";
 import { OWE_REMIND_AFTER_MS, OWE_REMIND_AGAIN_MS, TELL_PAYER_AFTER_MS } from "./nudges";
+import { payTo } from "./pay";
 import { receipts as receiptStore } from "./receipts";
 import { store } from "./store";
 import { formatWhen } from "./time";
@@ -79,10 +80,10 @@ export async function billsDetail(slug: string): Promise<BillsDetail | null> {
   const settled = owedShares.filter((s) => s.status === "confirmed").length;
 
   const payidFor = async (bill: Bill): Promise<PayTo | null> => {
-    if (bill.payid) return { name: bill.payid_name ?? first(bill.payer_member_id), payid: bill.payid };
+    if (bill.payid) return payTo(bill.payid_name ?? first(bill.payer_member_id), bill.payid);
     const payer = byId.get(bill.payer_member_id);
     const p = payer?.user_id ? await store.getProfile(payer.user_id) : null;
-    return p?.payid ? { name: `${p.first_name} ${p.last_name}`, payid: p.payid } : null;
+    return p?.payid ? payTo(`${p.first_name} ${p.last_name}`, p.payid) : null;
   };
   const billOf = (id: string) => bills.find((b) => b.id === id)!;
 

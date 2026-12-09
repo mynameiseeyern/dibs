@@ -9,6 +9,8 @@ import * as Input from "@/components/ui/input";
 import * as Label from "@/components/ui/label";
 import { toast } from "@/components/ui/toast";
 import { compressPhoto } from "@/lib/compress-photo";
+import { PayField } from "@/components/PayField";
+import { defaultMethod, METHOD, type PayMethod } from "@dibs/shared/pay-methods";
 
 const CONSENT_KEY = "dibs:ai-consent";
 
@@ -16,12 +18,12 @@ const CONSENT_KEY = "dibs:ai-consent";
  * Scan a receipt (ARV-33): what it was for, a photo of the receipt, and the payer's OK for Dibby's
  * AI to read it. Without the OK it still works: they type the items in.
  */
-export function ReceiptStart({ slug, needsPayid }: { slug: string; needsPayid: boolean }) {
+export function ReceiptStart({ slug, needsPayid, region = null }: { slug: string; needsPayid: boolean; region?: string | null }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [title, setTitle] = useState("");
-  const [payid, setPayid] = useState("");
+  const [pay, setPay] = useState<{ method: PayMethod; value: string }>({ method: defaultMethod(region), value: "" });
   // Ticked only if they've already said OK to Dibby's AI on this browser (components/AiConsent.tsx).
   const [ai, setAi] = useState(false);
   useEffect(() => {
@@ -33,7 +35,7 @@ export function ReceiptStart({ slug, needsPayid }: { slug: string; needsPayid: b
 
   async function send() {
     if (!file) return void toast.error("Take a photo of the receipt first.");
-    if (needsPayid && !payid.trim()) return void toast.error("Add your PayID so people can pay you back.");
+    if (needsPayid && !pay.value.trim()) return void toast.error(`Add your ${METHOD[pay.method].label} so people can pay you back.`);
     setBusy(true);
     try {
       let photo;
@@ -45,7 +47,10 @@ export function ReceiptStart({ slug, needsPayid }: { slug: string; needsPayid: b
       const form = new FormData();
       form.set("photo", photo.blob, "receipt.jpg");
       form.set("title", title);
-      if (needsPayid) form.set("payid", payid);
+      if (needsPayid) {
+        form.set("payid", pay.value);
+        form.set("pay_method", pay.method);
+      }
       if (ai) {
         form.set("ai_consent", "1");
         try {
@@ -87,17 +92,7 @@ export function ReceiptStart({ slug, needsPayid }: { slug: string; needsPayid: b
         <Hint.Root>Flat, in good light, the whole thing in frame. Only people on the bill can see it.</Hint.Root>
       </div>
 
-      {needsPayid && (
-        <div className="flex flex-col gap-2">
-          <Label.Root htmlFor="r-payid">Your PayID</Label.Root>
-          <Input.Root>
-            <Input.Wrapper>
-              <Input.Input id="r-payid" placeholder="Phone or email" maxLength={100} value={payid} onChange={(e) => setPayid(e.target.value)} />
-            </Input.Wrapper>
-          </Input.Root>
-          <Hint.Root>So people can pay you back. Only people on the bill see it.</Hint.Root>
-        </div>
-      )}
+      {needsPayid && <PayField id="r-payid" region={region} hint="Only people on the bill see it." value={pay} onChange={setPay} />}
 
       <label className="flex items-start gap-3">
         <Checkbox.Root checked={ai} onCheckedChange={(v) => setAi(v === true)} className="mt-0.5" />
