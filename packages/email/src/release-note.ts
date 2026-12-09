@@ -12,6 +12,46 @@ export interface ReleaseNote {
   email: boolean;
   /** Header `thread: false`: emailed to the beta list only, never posted in the app (beta-only news). */
   thread: boolean;
+  /** Header `min_app_version: 1.1.0`: the App Store version the features need. The app's What's new says to update. */
+  minAppVersion?: string;
+  /** Header `features:` list: the app's What's new cards. Without it the app makes them from the ## sections. */
+  features?: Feature[];
+}
+
+/** One What's new card, as written in the header. Checked again by `cleanFeatures` on the way out. */
+export interface Feature {
+  title: string;
+  body: string;
+  link?: string;
+  art?: string;
+  icon?: string;
+}
+
+/**
+ * The `features:` list from a header, a small YAML subset:
+ *
+ *   features:
+ *     - title: Which day works?
+ *       body: Everyone ticks the days they're free.
+ *       art: days
+ */
+function parseFeatures(id: string, header: string): Feature[] | undefined {
+  const lines = header.split("\n");
+  const start = lines.findIndex((l) => /^features:\s*$/.test(l));
+  if (start < 0) return undefined;
+  const out: Record<string, string>[] = [];
+  for (const line of lines.slice(start + 1)) {
+    if (/^\S/.test(line)) break; // the next top-level key
+    const item = line.match(/^\s+-\s+(\w+):\s*(.*)$/);
+    const field = line.match(/^\s+(\w+):\s*(.*)$/);
+    const value = (v: string) => v.trim().replace(/^["']|["']$/g, "");
+    if (item) out.push({ [item[1]!]: value(item[2]!) });
+    else if (field && out.length) out[out.length - 1]![field[1]!] = value(field[2]!);
+  }
+  return out.map((f, i) => {
+    if (!f.title || !f.body) throw new Error(`${id}: feature ${i + 1} needs a title and a body.`);
+    return { title: f.title, body: f.body, ...(f.link ? { link: f.link } : {}), ...(f.art ? { art: f.art } : {}), ...(f.icon ? { icon: f.icon } : {}) };
+  });
 }
 
 /**
@@ -23,7 +63,8 @@ export interface ReleaseNote {
  *   date: 2026-10-23
  *   ---
  *
- * Optional: `email: false` (only in the app's Updates) or `thread: false` (only emailed).
+ * Optional: `email: false` (only in the app's Updates) or `thread: false` (only emailed),
+ * `min_app_version: 1.1.0` and a `features:` list for the app's What's new (see parseFeatures).
  */
 export function parseReleaseNote(id: string, source: string): ReleaseNote {
   const m = source.match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/);
@@ -42,7 +83,20 @@ export function parseReleaseNote(id: string, source: string): ReleaseNote {
   const email = meta.email !== "false";
   const thread = meta.thread !== "false";
   if (!email && !thread) throw new Error(`${id}: email and thread can't both be false, or it goes nowhere.`);
-  return { id, subject: meta.subject!, preheader: meta.preheader!, date: meta.date!, markdown: m[2]!.trim(), email, thread };
+  const minAppVersion = meta.min_app_version || undefined;
+  if (minAppVersion && !/^\d+(\.\d+){0,3}$/.test(minAppVersion)) throw new Error(`${id}: min_app_version should look like 1.1.0.`);
+  const features = parseFeatures(id, m[1]!);
+  return {
+    id,
+    subject: meta.subject!,
+    preheader: meta.preheader!,
+    date: meta.date!,
+    markdown: m[2]!.trim(),
+    email,
+    thread,
+    ...(minAppVersion ? { minAppVersion } : {}),
+    ...(features ? { features } : {}),
+  };
 }
 
 const eyebrowDate = (iso: string) =>

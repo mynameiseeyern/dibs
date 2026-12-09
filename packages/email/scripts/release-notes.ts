@@ -173,7 +173,13 @@ async function post() {
   const { data: already, error } = await db.from("inbox_updates").select("posted_at").eq("note_id", note.id).maybeSingle();
   if (error) throw error;
   if (already) {
-    console.log(`"${note.subject}" was already posted on ${already.posted_at}. Nothing to do.`);
+    // Posting again only refreshes the What's new cards (say the header changed after posting).
+    const { error: refreshErr } = await db
+      .from("inbox_updates")
+      .update({ features: note.features ?? [], min_app_version: note.minAppVersion ?? null })
+      .eq("note_id", note.id);
+    if (refreshErr) throw refreshErr;
+    console.log(`"${note.subject}" was already posted on ${already.posted_at}. Refreshed its What's new cards, nothing else.`);
     return;
   }
   console.log(`"${note.subject}"\nEveryone with an account will see it in Updates and feedback (no push).`);
@@ -188,7 +194,10 @@ async function post() {
   }
   const { error: postErr } = await db
     .from("inbox_updates")
-    .upsert({ note_id: note.id, title: note.subject, markdown: note.markdown }, { onConflict: "note_id", ignoreDuplicates: true });
+    .upsert(
+      { note_id: note.id, title: note.subject, markdown: note.markdown, features: note.features ?? [], min_app_version: note.minAppVersion ?? null },
+      { onConflict: "note_id", ignoreDuplicates: true },
+    );
   if (postErr) throw postErr;
   console.log("Posted.");
 }

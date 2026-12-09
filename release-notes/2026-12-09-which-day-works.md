@@ -6,13 +6,14 @@ min_app_version: 1.1.0
 features:
   - title: Which day works?
     body: The host puts up a few days, everyone ticks the ones they're free, and the best day rises to the top.
-    link: /
+    art: days
   - title: Check your calendar
     body: See if you're free or busy under each day. Your calendar never leaves your phone.
-    link: /
+    art: calendar
   - title: Updates and feedback
     body: Found a bug or got an idea? Send it with screenshots and watch it go from Received to Fixed.
     link: /inbox/new
+    art: feedback
 ---
 
 # New this update

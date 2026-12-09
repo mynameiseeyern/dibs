@@ -149,6 +149,10 @@ export interface InboxUpdate {
   markdown: string;
   posted_at: string;
   unread: boolean;
+  /** The What's new cards for this update. Older servers leave it out; derive with `whatsNewCards`. */
+  features?: WhatsNewFeature[];
+  /** The App Store version these features need, e.g. "1.1.0". Null when it all arrives over the air. */
+  min_app_version?: string | null;
 }
 
 export interface FeedbackThreadSummary {
@@ -187,4 +191,95 @@ export interface InboxResponse {
 export interface FeedbackThread {
   thread: FeedbackThreadSummary;
   messages: InboxMessage[];
+}
+
+// ---------- What's new (P-ARV-4): the cards the app shows once, when an update is posted ----------
+
+/** Built-in pictures for a What's new card: a UI piece drawn by the app, zoomed in. */
+export const WHATS_NEW_ART = ["days", "calendar", "feedback"] as const;
+export type WhatsNewArt = (typeof WHATS_NEW_ART)[number];
+
+export interface WhatsNewFeature {
+  title: string;
+  body: string;
+  /** Where "Try it" goes: a path in the app ("/inbox/new") or an https link. "/" or none means just close. */
+  link?: string;
+  /** A built-in picture. Without one the card shows `icon` large. */
+  art?: WhatsNewArt;
+  /** A Remix Icon name without the "ri-" ("calendar-check-line"). */
+  icon?: string;
+}
+
+const MAX_FEATURES = 5;
+
+/** Keeps the cards that make sense: a title and a body, short enough for a card, at most five. */
+export function cleanFeatures(v: unknown): WhatsNewFeature[] {
+  if (!Array.isArray(v)) return [];
+  const out: WhatsNewFeature[] = [];
+  for (const raw of v) {
+    if (!raw || typeof raw !== "object") continue;
+    const o = raw as Record<string, unknown>;
+    const title = typeof o.title === "string" ? o.title.trim().slice(0, 60) : "";
+    const body = typeof o.body === "string" ? o.body.trim().slice(0, 240) : "";
+    if (!title || !body) continue;
+    const f: WhatsNewFeature = { title, body };
+    if (typeof o.link === "string" && (/^\/[\w\-/?=&%.]*$/.test(o.link) || /^https:\/\/\S+$/.test(o.link))) f.link = o.link;
+    if (typeof o.art === "string" && (WHATS_NEW_ART as readonly string[]).includes(o.art)) f.art = o.art as WhatsNewArt;
+    if (typeof o.icon === "string" && /^[a-z0-9-]{2,40}$/.test(o.icon)) f.icon = o.icon;
+    out.push(f);
+    if (out.length === MAX_FEATURES) break;
+  }
+  return out;
+}
+
+/** Plain text from a line of markdown: no bold, links keep their words. */
+const plain = (s: string) => s.replace(/\*\*(.+?)\*\*/g, "$1").replace(/\[([^\]]+)\]\([^)]*\)/g, "$1").replace(/^\s*([-*]|\d+\.)\s+/, "").trim();
+
+/**
+ * The cards for an update: its own `features` when it has them, otherwise one per `##` section
+ * (the heading, and the first paragraph under it), or the whole note as one card.
+ */
+export function whatsNewCards(u: Pick<InboxUpdate, "title" | "markdown" | "features">): WhatsNewFeature[] {
+  const own = cleanFeatures(u.features);
+  if (own.length) return own;
+  const cards: WhatsNewFeature[] = [];
+  const sections = u.markdown.replace(/\r\n?/g, "\n").split(/^##\s+/m).slice(1);
+  for (const sec of sections) {
+    const [head = "", ...rest] = sec.split("\n");
+    const para = rest.join("\n").split(/\n{2,}/).map((b) => b.split("\n").filter((l) => l.trim() && !/^!\[/.test(l.trim())).map(plain).join(" ")).find(Boolean);
+    if (head.trim() && para) cards.push({ title: plain(head).slice(0, 60), body: para.slice(0, 240) });
+    if (cards.length === MAX_FEATURES) break;
+  }
+  if (cards.length) return cards;
+  const first = u.markdown.split(/\n{2,}/).map((b) => plain(b.replace(/^#+\s+.*$/m, "").replace(/\n/g, " "))).find(Boolean);
+  return [{ title: u.title.slice(0, 60), body: (first ?? "").slice(0, 240) || "Have a look in Updates and feedback." }];
+}
+
+/** Compares "1.10.0" and "1.9.2" by number. Missing parts count as 0; anything odd compares equal. */
+export function compareVersions(a: string, b: string): number {
+  const parts = (v: string) => (/^\d+(\.\d+){0,3}$/.test(v.trim()) ? v.trim().split(".").map(Number) : null);
+  const x = parts(a);
+  const y = parts(b);
+  if (!x || !y) return 0;
+  for (let i = 0; i < Math.max(x.length, y.length); i++) {
+    const d = (x[i] ?? 0) - (y[i] ?? 0);
+    if (d) return d < 0 ? -1 : 1;
+  }
+  return 0;
+}
+
+/** True when the installed app is older than what an update's features need (so: update from the store). */
+export function needsStoreUpdate(installed: string | null | undefined, min: string | null | undefined): boolean {
+  if (!installed || !min) return false;
+  return compareVersions(installed, min) < 0;
+}
+
+/**
+ * Which update gets the What's new sheet: the newest unread one posted in the last 30 days that
+ * this phone hasn't shown yet. One at a time, never a backlog.
+ */
+export function whatsNewToShow<T extends Pick<InboxUpdate, "id" | "posted_at" | "unread">>(updates: T[], seen: string[], now = Date.now()): T | null {
+  const fresh = (u: T) => now - Date.parse(u.posted_at) < 30 * 86_400_000;
+  const newest = [...updates].sort((a, b) => b.posted_at.localeCompare(a.posted_at))[0];
+  return newest && newest.unread && fresh(newest) && !seen.includes(newest.id) ? newest : null;
 }

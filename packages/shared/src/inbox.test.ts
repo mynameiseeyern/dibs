@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
+  cleanFeatures,
+  compareVersions,
+  needsStoreUpdate,
+  whatsNewCards,
+  whatsNewToShow,
   cleanBody,
   cleanPhotos,
   cleanContext,
@@ -115,5 +120,48 @@ describe("cleanPhotos", () => {
   });
   it("is empty for anything else", () => {
     expect(cleanPhotos("nope", me)).toEqual([]);
+  });
+});
+
+describe("what's new", () => {
+  it("keeps sensible cards only", () => {
+    const got = cleanFeatures([
+      { title: "Which day works?", body: "Tick the days.", link: "/inbox/new", art: "days", icon: "calendar-line" },
+      { title: "", body: "no title" },
+      { title: "Bad link", body: "x", link: "javascript:alert(1)", art: "nope" },
+      "junk",
+    ]);
+    expect(got).toEqual([
+      { title: "Which day works?", body: "Tick the days.", link: "/inbox/new", art: "days", icon: "calendar-line" },
+      { title: "Bad link", body: "x" },
+    ]);
+  });
+
+  it("derives cards from ## sections when an update has none", () => {
+    const md = "# New\n\nIntro.\n\n## Which day works?\n\nCan't agree on a **day**?\n\n- a\n\n## Your calendar\n\n![pic](x.png)\nSee if you're [free](https://x.y).";
+    expect(whatsNewCards({ title: "T", markdown: md })).toEqual([
+      { title: "Which day works?", body: "Can't agree on a day?" },
+      { title: "Your calendar", body: "See if you're free." },
+    ]);
+    expect(whatsNewCards({ title: "Hey", markdown: "# Hey\n\nJust saying hi." })).toEqual([{ title: "Hey", body: "Just saying hi." }]);
+  });
+
+  it("compares versions by number", () => {
+    expect(compareVersions("1.10.0", "1.9.2")).toBe(1);
+    expect(compareVersions("1.1", "1.1.0")).toBe(0);
+    expect(compareVersions("1.0.9", "1.1.0")).toBe(-1);
+    expect(needsStoreUpdate("1.0.0", "1.1.0")).toBe(true);
+    expect(needsStoreUpdate("1.1.0", "1.1.0")).toBe(false);
+    expect(needsStoreUpdate("1.0.0", null)).toBe(false);
+  });
+
+  it("shows only the newest unread, fresh, unseen update", () => {
+    const now = Date.parse("2026-12-10T00:00:00Z");
+    const a = { id: "a", posted_at: "2026-12-09T00:00:00Z", unread: true };
+    const b = { id: "b", posted_at: "2026-12-01T00:00:00Z", unread: true };
+    expect(whatsNewToShow([b, a], [], now)?.id).toBe("a");
+    expect(whatsNewToShow([b, a], ["a"], now)).toBeNull();
+    expect(whatsNewToShow([{ ...a, unread: false }, b], [], now)).toBeNull();
+    expect(whatsNewToShow([{ ...a, posted_at: "2026-10-01T00:00:00Z" }], [], now)).toBeNull();
   });
 });

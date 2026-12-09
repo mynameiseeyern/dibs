@@ -15,12 +15,14 @@ import {
   titleFrom,
   updatesUnread,
   visibleUpdates,
+  whatsNewCards,
   STATUS_LABEL,
   type FeedbackStatus,
   type FeedbackThread,
   type FeedbackThreadSummary,
   type InboxMessage,
   type InboxResponse,
+  type InboxUpdate,
 } from "@dibs/shared/inbox";
 import { inbox, type MessageRow, type ThreadRow } from "./inbox";
 import { pushToUsers } from "./push";
@@ -94,6 +96,8 @@ export async function loadInbox(userId: string): Promise<InboxResponse> {
       markdown: u.markdown,
       posted_at: u.posted_at,
       unread: !person.updates_read_at || u.posted_at > person.updates_read_at,
+      features: whatsNewCards({ title: u.title, markdown: u.markdown, features: u.features as InboxUpdate["features"] }),
+      min_app_version: u.min_app_version ?? null,
     })),
     threads: list,
     unread: updatesUnread(visible, person.updates_read_at) + list.filter((t) => t.unread).length,
