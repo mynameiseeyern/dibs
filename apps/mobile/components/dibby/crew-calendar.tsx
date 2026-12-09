@@ -36,7 +36,7 @@ export function CrewCalendar({ detail, onChange }: { detail: CrewDetail; onChang
           <Modal.Header
             icon="calendar-check-line"
             title={`${name} in your calendar`}
-            description="Every crew plan shows up once it's locked in with a time, even ones you're not on. Called off? It drops off."
+            description="Your crew's plans land in your calendar once they've got a time, even ones you're not going to. If one's called off, it disappears."
           />
           <Modal.Body className="gap-3">
             <Button.Root size="large" block onPress={() => Linking.openURL(webcal)}>
@@ -52,8 +52,8 @@ export function CrewCalendar({ detail, onChange }: { detail: CrewDetail; onChang
               Share link for another calendar
             </Button.Root>
             <Text className="text-paragraph-xs text-text-sub-600">
-              Calendars check about once an hour, Google less often. It stops working if you leave the crew. Keep the link to yourself: anyone with it can see the
-              crew&rsquo;s plans.{" "}
+              Updates about every hour (Google takes longer). Only works while you&rsquo;re in the crew. Don&rsquo;t share this link, since anyone who has it can
+              see the crew&rsquo;s plans.{" "}
               <Text
                 accessibilityRole="button"
                 onPress={() => {
