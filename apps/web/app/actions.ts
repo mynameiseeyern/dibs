@@ -144,7 +144,7 @@ export async function saveProfile(_prev: FormState, form: FormData): Promise<For
   } catch (e) {
     // Shows in Vercel's logs with the database's reason.
     console.error("[onboarding] save profile failed", me.id, e);
-    return { error: "Couldn't save that. Try again in a sec, and if it keeps happening, tell Ee." };
+    return { error: "Couldn't save that. Try again in a sec, and if it keeps happening, let us know in Updates and feedback." };
   }
   if (isNew) await track({ name: "account_created", userId: me.id, props: { via: "sign_up" } });
   // The sign-up box is their answer to beta updates either way, so the home card never asks.
