@@ -3,6 +3,7 @@
 import { useOptimistic, useState, useTransition } from "react";
 import * as Badge from "@/components/ui/badge";
 import * as Button from "@/components/ui/button";
+import * as SegmentedControl from "@/components/ui/segmented-control";
 import { DayStrip, TimeSelect, dateLabel, timeLabel } from "@/components/DateTime";
 import { MonogramStack } from "@/components/Monogram";
 import type { MonogramColour } from "@dibs/shared/types";
@@ -28,6 +29,7 @@ export function WhenWorks({
   max,
   planTime,
   startOpen,
+  rangeSetup,
   actions,
 }: {
   rows: WhenRow[];
@@ -42,6 +44,8 @@ export function WhenWorks({
   planTime?: string | null;
   /** The host came from "Ask the crew" in Edit: open the add form. */
   startOpen?: boolean;
+  /** Before any days are up: the host can ask about a date range instead (WhenRange, ARV-87). */
+  rangeSetup?: React.ReactNode;
   actions: {
     markFree: (timeId: string) => Promise<Result>;
     add?: (local: string) => Promise<Result>;
@@ -61,6 +65,9 @@ export function WhenWorks({
   /** The day the host is going with, while they pick a time for it. */
   const [settingId, setSettingId] = useState<string | null>(null);
   const [time, setTime] = useState<string | null>(planTime ?? null);
+  /** Before any days are up, the host can ask about a date range instead (ARV-87). */
+  const [kind, setKind] = useState<"days" | "range">("days");
+  const asRange = Boolean(rangeSetup) && rows.length === 0 && kind === "range";
   const best = shown.find((r) => r.id === bestId);
 
   if (rows.length === 0 && !isHost) return null;
@@ -95,7 +102,9 @@ export function WhenWorks({
       <div>
         <h2 id="when-h" className="label-lg">Which day works?</h2>
         <p className="paragraph-sm muted">
-          {rows.length === 0
+          {asRange
+            ? "Put up a date range. The crew crosses out the days they can't make."
+            : rows.length === 0
             ? "Add a few days. The crew ticks the ones they're free."
             : best
               ? `${best.short} suits the most people so far: ${best.free.length} of ${outOf} going.`
@@ -197,7 +206,16 @@ export function WhenWorks({
         </ul>
       )}
 
-      {isHost && actions.add && rows.length < max && (
+      {rangeSetup && rows.length === 0 && (
+        <SegmentedControl.Root value={kind} onValueChange={(v) => setKind(v as "days" | "range")}>
+          <SegmentedControl.List>
+            <SegmentedControl.Trigger value="days">A few days</SegmentedControl.Trigger>
+            <SegmentedControl.Trigger value="range">A date range</SegmentedControl.Trigger>
+          </SegmentedControl.List>
+        </SegmentedControl.Root>
+      )}
+
+      {isHost && actions.add && rows.length < max && !asRange && (
         <div className="when__add">
           <DayStrip label={rows.length === 0 ? `Pick a day (up to ${max})` : "Another day"} value={day} onChange={setDay} />
           <Button.Root type="button" variant="neutral" mode="lighter" disabled={!day || busy} onClick={add}>
@@ -206,6 +224,7 @@ export function WhenWorks({
           </Button.Root>
         </div>
       )}
+      {asRange && rangeSetup}
     </section>
   );
 }

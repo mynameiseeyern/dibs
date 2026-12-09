@@ -254,6 +254,11 @@ export interface PlanDetail {
     /** The plan's time of day ("19:00"), if it has one: going with a day keeps it. */
     plan_time: string | null;
   } | null;
+  /**
+   * "Which day works?" over a date range (ARV-87): every day's fine until crossed out. When this
+   * is set, `when` has no days. Missing or null: no range (and older servers).
+   */
+  when_range?: WhenRangeDetail | null;
   chat: {
     messages: {
       id: string;
@@ -385,4 +390,41 @@ export type PlanEditRequest =
 export interface PlanEditResult {
   detail: PlanDetail;
   state: PlanEditState | null;
+}
+
+/** `PlanDetail.when_range`: a "Which day works?" range and who's crossed out what (ARV-87). */
+export interface WhenRangeDetail {
+  /** "YYYY-MM-DD", Sydney. */
+  first_day: string;
+  last_day: string;
+  /** Every day from today to the end of the range, in order. */
+  days: {
+    /** "YYYY-MM-DD". */
+    day: string;
+    /** "Sat 13 Dec". */
+    label: string;
+    /** "Sat", "13", "Dec": for a calendar grid. */
+    weekday: string;
+    date: string;
+    month: string;
+    /** The whole day, Sydney midnight to midnight, as ISO instants: for the phone's free/busy. */
+    day_start: string;
+    day_end: string;
+    /** The plan's time on that day (two hours, like the invite), when it has one. */
+    slot_start: string | null;
+    slot_end: string | null;
+    /** People (going, and hosts) who've crossed it out. */
+    out: { id: string; name: string; colour: MonogramColour }[];
+    /** You've crossed it out. */
+    mine: boolean;
+  }[];
+  /** Up to three days with the fewest out, best first. Empty until someone's answered. */
+  best: { day: string; label: string; note: string; out: number }[];
+  /** You've answered (crossed something out, or said any day works). */
+  answered: boolean;
+  /** How many can answer (going, and hosts), and how many have. */
+  out_of: number;
+  answered_count: number;
+  /** The plan's time of day ("19:00"), if it has one: going with a day keeps it. */
+  plan_time: string | null;
 }

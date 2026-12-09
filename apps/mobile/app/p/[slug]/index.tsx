@@ -35,6 +35,7 @@ import { CrewOnPlan } from "@/components/dibby/crew-on-plan";
 import { PlanMenu } from "@/components/dibby/plan-menu";
 import { CrewPrompt } from "@/components/dibby/crew-prompt";
 import { WhenWorks } from "@/components/dibby/when-works";
+import { WhenRange } from "@/components/dibby/when-range";
 
 /**
  * A plan, opened from its link (same path as the web, /p/:slug, so dibby.social links open here).
@@ -177,6 +178,7 @@ function Plan({ slug, detail, apply, refresh }: { slug: string; detail: PlanDeta
         {going && going.length ? <WhoRow slug={slug} going={going} me={me?.name ?? null} going_count={plan.going} capacity={plan.capacity} onBlocked={refresh} /> : null}
 
         <WhenWorks slug={slug} detail={detail} apply={apply} />
+        <WhenRange slug={slug} detail={detail} apply={apply} />
         <Vote slug={slug} detail={detail} apply={apply} />
 
         {/* Apple 1.2 / Google UGC: report the plan or block whoever made it. Not on your own plan. */}

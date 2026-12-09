@@ -1,4 +1,6 @@
 import "server-only";
+import { whenRanges } from "./when-range";
+import { rangeFor } from "./when-range-view";
 import { toPlanSummary, type PlanDetail } from "@dibs/shared/api";
 import type { Message } from "@dibs/shared/types";
 import { canDeletePlan, countIn, extraOn, planAccess, READ_ONLY_NOTE, unreadCount } from "@dibs/shared/plans";
@@ -113,6 +115,7 @@ export async function planDetail(slug: string): Promise<PlanDetail | null> {
           }
         : null,
     when: await whenFor(view),
+    when_range: await rangeFor(view),
     chat:
       inChat && extraOn(plan, "chat")
         ? {
@@ -156,6 +159,8 @@ async function whenFor(view: PlanView): Promise<PlanDetail["when"]> {
   if (!me || started || (plan.status !== "voting" && plan.status !== "locked")) return null;
   const [times, votes] = await Promise.all([store.listTimes(plan.id), store.listTimeVotes(plan.id)]);
   if (!times.length && !(view.isHost && !plan.starts_at)) return null;
+  // A date range is up instead (ARV-87): that's `when_range`.
+  if (!times.length && (await whenRanges.get(plan.id).catch(() => null))) return null;
   // Only people who can take part count towards the best day.
   const counted = new Set(members.filter((m) => planAccess(m).level === "full").map((m) => m.id));
   const ranked = rankTimes(times, votes, counted);

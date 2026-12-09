@@ -49,6 +49,9 @@ import { CircleAction } from "@/components/CircleAction";
 import { RemovePlusOne } from "./RemovePlusOne";
 import { WhoRow, type WhoFace } from "./WhoRow";
 import { WhenWorks } from "./WhenWorks";
+import { RangeSetup, WhenRange } from "./WhenRange";
+import { anyDay, crossDay, endRange, goWithDay, startRange } from "./when-range-actions";
+import { rangeFor } from "@/lib/when-range-view";
 import { MAX_TIMES, isWholeDay, rankTimes } from "@dibs/shared/when";
 import { VoteList } from "./Vote";
 import { picksAllowed } from "@dibs/shared/votes";
@@ -143,7 +146,9 @@ export default async function PlanPage({ params, searchParams }: Props) {
     free: r.free.flatMap((id) => (byId.get(id) ? [byId.get(id)!] : [])),
     mine: Boolean(me && r.free.includes(me.id)),
   }));
-  const showWhen = whenOpen && (times.length > 0 || (isHost && (!plan.starts_at || askWhen)));
+  // Or a date range instead of days (ARV-87).
+  const range = whenOpen && times.length === 0 ? await rangeFor(view) : null;
+  const showWhen = whenOpen && !range && (times.length > 0 || (isHost && (!plan.starts_at || askWhen)));
 
   // Who's going, at a glance: "3 in · 1 maybe · 2 to reply".
   const maybes = members.filter((m) => m.rsvp === "maybe").length;
@@ -606,8 +611,22 @@ export default async function PlanPage({ params, searchParams }: Props) {
             )}
 
             {/* 4. Decide: only while something's open. */}
+            {range && (
+              <WhenRange
+                range={range}
+                me={me ? { id: me.id, display_name: me.display_name, colour: me.colour } : null}
+                readOnly={readOnly}
+                isHost={isHost}
+                actions={{
+                  cross: crossDay.bind(null, slug),
+                  anyDay: anyDay.bind(null, slug),
+                  ...(isHost ? { go: goWithDay.bind(null, slug), end: endRange.bind(null, slug) } : {}),
+                }}
+              />
+            )}
             {showWhen && (
               <WhenWorks
+                rangeSetup={isHost && times.length === 0 ? <RangeSetup start={startRange.bind(null, slug)} /> : undefined}
                 rows={whenRows}
                 bestId={ranked.bestId}
                 outOf={counted.size}
