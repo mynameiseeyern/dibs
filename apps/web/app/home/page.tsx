@@ -16,6 +16,7 @@ import * as Button from "@/components/ui/button";
 import * as Badge from "@/components/ui/badge";
 import * as Alert from "@/components/ui/alert";
 import { answerBetaCard } from "../email-actions";
+import { InboxRow } from "../inbox/InboxRow";
 
 export const metadata = { title: "Your plans" };
 export const dynamic = "force-dynamic";
@@ -110,6 +111,8 @@ export default async function Home() {
           </div>
         </form>
       )}
+
+      {organiser && <InboxRow userId={organiser.id} />}
 
       {/* Only when there's money in play. Nothing owed either way: say nothing. */}
       {(iOwe > 0 || owedToMe > 0) && (

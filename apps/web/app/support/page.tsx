@@ -15,6 +15,10 @@ export default function Support() {
         Stuck, found a bug, or got an idea? Email <a href="mailto:hello@dibby.social">hello@dibby.social</a> and a real person gets back to you,
         usually within a day. Say which phone you&rsquo;re on and what you were trying to do.
       </p>
+      <p>
+        Signed in? You can also <a href="/inbox/new?from=support">send feedback here</a>, add screenshots, and follow along in{" "}
+        <a href="/inbox">Updates and feedback</a> as we sort it.
+      </p>
 
       <h2>Signing in</h2>
       <p>
