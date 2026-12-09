@@ -1,5 +1,6 @@
 import "server-only";
 import { whenRanges } from "./when-range";
+import { billsEntry } from "./bills-view";
 import { rangeFor } from "./when-range-view";
 import { toPlanSummary, type PlanDetail } from "@dibs/shared/api";
 import type { Message } from "@dibs/shared/types";
@@ -115,6 +116,7 @@ export async function planDetail(slug: string): Promise<PlanDetail | null> {
           }
         : null,
     when: await whenFor(view),
+    bills: await billsEntry(view),
     when_range: await rangeFor(view),
     chat:
       inChat && extraOn(plan, "chat")

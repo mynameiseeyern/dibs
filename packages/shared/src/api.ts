@@ -227,6 +227,13 @@ export interface PlanDetail {
    * "Which day works?" (ARV-21), while it's open: days the host put up, who's free on each.
    * Missing or null: no poll (and older servers). Same rules as the web's WhenWorks.
    */
+  /**
+   * Bills and wrap-up in the app: what the plan screen offers. `wrap`: hosts can say who came
+   * ("ready" once it's started, "early" before, "done" after). `open`: you came and bills are on,
+   * so the bills screen has something for you. `line`: "You owe $12." or similar. Missing on
+   * servers from before bills came to the app.
+   */
+  bills?: { wrap: "ready" | "early" | "done" | null; open: boolean; line: string | null } | null;
   when?: {
     days: {
       id: string;
