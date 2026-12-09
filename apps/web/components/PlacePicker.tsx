@@ -74,6 +74,18 @@ export function PlacePicker({
   const [typedAddress, setTypedAddress] = useState("");
   const seq = useRef(0);
 
+  // Near you first: ask once when the picker opens. Without it, the server leans to the city
+  // your connection is in, never a made-up default.
+  useEffect(() => {
+    if (!open || centre) return;
+    let live = true;
+    locate({ ask: true }).then((c) => live && c && setCentre(c));
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
+
   useEffect(() => {
     if (!open) return;
     const query = q.trim();
@@ -105,9 +117,9 @@ export function PlacePicker({
       }
     }, 300);
     return () => clearTimeout(t);
-    // The centre only biases the next search; moving the map doesn't search again by itself.
+    // Finding you (or dragging the map) searches again there; nothing else moves it.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q, open, area]);
+  }, [q, open, area, centre]);
 
   const reset = (next: boolean) => {
     if (!next) {
@@ -115,6 +127,7 @@ export function PlacePicker({
       setPlaces([]);
       setPicked(null);
       setStatus("idle");
+      setCentre(null);
       setTyping(false);
       setTypedName("");
       setTypedAddress("");
@@ -285,14 +298,15 @@ function PlaceMap({
       disableDefaultUI
       clickableIcons={false}
       colorScheme={dark ? ColorScheme.DARK : ColorScheme.LIGHT}
-      onIdle={(e) => {
+      // Only a drag says "search here". The starting view and fitting to results don't.
+      onDragend={(e) => {
         const c = e.map.getCenter();
         if (c) onCentre(c.toJSON());
       }}
       style={{ width: "100%", height: "100%" }}
     >
       <FitToPlaces places={places} picked={picked} />
-      <CentreOnYou hasPlaces={places.length > 0} />
+      <CentreOnYou hasPlaces={places.length > 0} onFound={onCentre} />
       {places.map((p) => {
         const selected = picked?.placeId === p.placeId;
         const taken = exclude.includes(p.placeId);
@@ -340,7 +354,7 @@ function FitToPlaces({ places, picked }: { places: PickedPlace[]; picked: Picked
  * Starts the map where you are if the browser already lets us know (nothing pops up), and a
  * button to find you otherwise. Rounded to ~100m by locate(); only biases the search.
  */
-function CentreOnYou({ hasPlaces }: { hasPlaces: boolean }) {
+function CentreOnYou({ hasPlaces, onFound }: { hasPlaces: boolean; onFound: (c: google.maps.LatLngLiteral) => void }) {
   const map = useMap();
   const [busy, setBusy] = useState(false);
   const moveTo = (c: { lat: number; lng: number }) => {
@@ -368,8 +382,10 @@ function CentreOnYou({ hasPlaces }: { hasPlaces: boolean }) {
           setBusy(true);
           const c = await locate({ ask: true });
           setBusy(false);
-          if (c) moveTo(c);
-          else toast.error("Couldn't find you", { description: "Check location is on for this browser, or search a suburb." });
+          if (c) {
+            moveTo(c);
+            onFound(c);
+          } else toast.error("Couldn't find you", { description: "Check location is on for this browser, or search a suburb." });
         }}
       >
         <i className={busy ? "ri-loader-4-line db-spin" : "ri-focus-3-line"} aria-hidden="true" />

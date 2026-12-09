@@ -127,7 +127,7 @@ const placesQuery = async (params: Record<string, string>) => {
   if (!guestSource() && !(await tokenSource())) p.set("pass", await placesPass());
   return p.toString();
 };
-/** Near the plan's area when it has one, else near you (`coords`, rounded), else Sydney (the server's default). */
+/** Near the plan's area when it has one, else near you (`coords`, rounded), else the city the server sees the request from. A place named in `q` ("ramen in Tokyo") wins. */
 export async function searchPlaces(q: string, near?: { area?: string | null; coords?: { lat: number; lng: number } | null }): Promise<PlaceHit[]> {
   const where: Record<string, string> = near?.area ? { area: near.area } : near?.coords ? { lat: String(near.coords.lat), lng: String(near.coords.lng) } : {};
   const res = await call<{ places: PlaceHit[] }>(`/api/v1/places?${await placesQuery({ q, ...where })}`);

@@ -1,5 +1,6 @@
 import "server-only";
-import { kmBetween, NEAR_KM } from "./area";
+import { boxAround, keepNear, kmApart, placeIntent } from "@dibs/shared/place-search";
+import { NEAR_KM } from "./area";
 
 export interface Venue {
   placeId: string | null;
@@ -70,14 +71,62 @@ const DEMO_PLACES: Place[] = [
   { placeId: "demo:bondi-icebergs", name: "Bondi Icebergs Club", address: "1 Notts Ave, Bondi Beach", lat: -33.8949, lng: 151.2744, rating: 4.4, kind: "Bar" },
 ];
 
-/**
- * Text search for the map picker. Biased to a point (the map centre) when given, otherwise
- * to an area name. Only open businesses with a location come back. Null when search isn't set up
- * or the call fails, so the picker can say so.
- */
-/** Sydney CBD: the default lean for a search with no location and no place named. */
-const HOME_CITY = { latitude: -33.8688, longitude: 151.2093 };
+/** Sydney CBD: the last-resort lean, only when there's no location at all (local dev, no IP hints). */
+const HOME_CITY = { lat: -33.8688, lng: 151.2093 };
 
+/** Where someone is: from their browser or phone (reach in km), or roughly from their connection. */
+type Here = { lat: number; lng: number; km: number; country: string | null };
+
+/**
+ * Roughly where the request comes from, from Vercel's IP headers: city level, rounded, only a
+ * search bias like the browser's location. Never saved, never sent to the AI. Null outside a
+ * request or off Vercel.
+ */
+async function fromConnection(): Promise<Here | null> {
+  try {
+    const { headers } = await import("next/headers");
+    const h = await headers();
+    const lat = Number(h.get("x-vercel-ip-latitude"));
+    const lng = Number(h.get("x-vercel-ip-longitude"));
+    const country = h.get("x-vercel-ip-country")?.toUpperCase().slice(0, 2) || null;
+    if (!h.get("x-vercel-ip-latitude") || !Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+    // City level is all an IP gives, so reach further than a phone's location.
+    return { lat: Math.round(lat * 100) / 100, lng: Math.round(lng * 100) / 100, km: 40, country };
+  } catch {
+    return null;
+  }
+}
+
+async function textSearch(key: string, body: Record<string, unknown>): Promise<Place[] | null> {
+  const res = await fetch("https://places.googleapis.com/v1/places:searchText", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Goog-Api-Key": key, "X-Goog-FieldMask": PLACE_FIELDS.split(",").map((f) => `places.${f}`).join(",") },
+    body: JSON.stringify({ pageSize: 8, ...body }),
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!res.ok) return null;
+  const data = (await res.json()) as { places?: ApiPlace[] };
+  return (data.places ?? [])
+    .filter((p) => !p.businessStatus || p.businessStatus === "OPERATIONAL")
+    .map(toPlace)
+    .filter((p): p is Place => p !== null);
+}
+
+const bias = (h: { lat: number; lng: number }, km: number) => ({
+  locationBias: { circle: { center: { latitude: h.lat, longitude: h.lng }, radius: Math.min(50_000, km * 1000) } },
+});
+
+/**
+ * Text search for the place picker and Dibby. Only open businesses with a location come back.
+ * Null when search isn't set up or the call fails, so the picker can say so.
+ *
+ * Where it looks, first match wins (rules in `@dibs/shared/place-search`):
+ * 1. A place said outright ("ramen in Tokyo"): there.
+ * 2. The plan's area ("Surry Hills"), unless the words name somewhere else ("dumplings Hong Kong").
+ * 3. Near the person: their browser or phone location, else the city their connection is in.
+ *    A kind of thing ("Hong Kong street food") stays near; anything else can land elsewhere when
+ *    most of Google's matches do ("dumplings Hong Kong").
+ */
 export async function searchPlaces(query: string, near: { lat: number; lng: number } | null, area: string | null): Promise<Place[] | null> {
   const q = query.trim().slice(0, 120);
   if (!q) return [];
@@ -89,32 +138,35 @@ export async function searchPlaces(query: string, near: { lat: number; lng: numb
   const key = process.env.GOOGLE_PLACES_API_KEY;
   if (!key) return null;
   try {
-    const res = await fetch("https://places.googleapis.com/v1/places:searchText", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "X-Goog-Api-Key": key, "X-Goog-FieldMask": PLACE_FIELDS.split(",").map((f) => `places.${f}`).join(",") },
-      body: JSON.stringify({
-        textQuery: !near && area ? `${q} in ${area}` : q,
-        // Only a fully open search leans Australian; a named place or where you are decides otherwise.
-        ...(near || area ? {} : { regionCode: "AU" }),
-        pageSize: 8,
-        // Near you when we know where you are. With no location and no place named, lean towards
-        // Sydney, where people are using it, or "mexican" comes back from anywhere in Australia.
-        ...(near
-          ? { locationBias: { circle: { center: { latitude: near.lat, longitude: near.lng }, radius: 8000 } } }
-          : area
-            ? {}
-            : { locationBias: { circle: { center: HOME_CITY, radius: 50_000 } } }),
-      }),
-      signal: AbortSignal.timeout(8000),
-    });
-    if (!res.ok) return null;
-    const data = (await res.json()) as { places?: ApiPlace[] };
-    return (data.places ?? [])
-      .filter((p) => !p.businessStatus || p.businessStatus === "OPERATIONAL")
-      .map(toPlace)
-      .filter((p): p is Place => p !== null)
-      // The bias is only a hint, so a strong match across town still comes back. Drop those.
-      .filter((p) => !near || kmBetween(near, p) <= NEAR_KM);
+    const intent = placeIntent(q);
+    const ip = await fromConnection();
+    const here: Here | null = near ? { ...near, km: NEAR_KM, country: ip?.country ?? null } : ip;
+
+    // 1. Said outright: Google reads "in Tokyo" itself. Lean towards them only to break ties.
+    if (intent === "named") return await textSearch(key, { textQuery: q, ...(here ? bias(here, 50) : {}) });
+
+    // 2. The plan's area. Words that might name somewhere else get a look on their own too.
+    if (area) {
+      const inArea = textSearch(key, { textQuery: `${q} in ${area}` });
+      if (intent === "kind" || !/\s/.test(q)) return await inArea;
+      const [there, alone] = await Promise.all([inArea, textSearch(key, { textQuery: q, ...(here ? bias(here, here.km) : {}) })]);
+      if (!there?.length || !alone?.length) return there?.length ? there : alone;
+      const mid = { lat: there.reduce((s, p) => s + p.lat, 0) / there.length, lng: there.reduce((s, p) => s + p.lng, 0) / there.length };
+      // Most of the words-only matches far from the area: they named somewhere else.
+      return alone.filter((p) => kmApart(mid, p) > 50).length * 2 > alone.length ? alone : there;
+    }
+
+    // 3. Near the person.
+    const at = here ?? { ...HOME_CITY, km: 50, country: "AU" };
+    const region = at.country ? { regionCode: at.country } : {};
+    if (intent === "kind") {
+      // Hard limit, so "Hong Kong street food" can't wander off to Hong Kong.
+      const found = await textSearch(key, { textQuery: q, ...region, locationRestriction: boxAround(at, at.km) });
+      return found && [...found].sort((a, b) => kmApart(at, a) - kmApart(at, b));
+    }
+    // No region code here: it would pull "dumplings Hong Kong" back home.
+    const found = await textSearch(key, { textQuery: q, ...bias(at, at.km) });
+    return found && keepNear(found, at, at.km);
   } catch {
     return null;
   }
