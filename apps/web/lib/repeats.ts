@@ -148,13 +148,16 @@ export async function makeNext(r: Repeat, now = Date.now()): Promise<string | nu
   while (Date.parse(localToIso(local)!) <= now) local = nextLocal(local, r.every);
   const startsAt = localToIso(local)!;
 
+  // Their name as it was on the last one, if their profile's gone missing.
   const profile = await store.getProfile(r.organiser_id);
-  if (!profile) return null;
+  const organiserName = profile
+    ? `${profile.first_name} ${profile.last_name}`.trim()
+    : ((await store.listMembers(last.id)).find((m) => m.user_id === r.organiser_id)?.display_name ?? "Organiser");
   const options = r.mode === "vote" ? await store.listOptions(last.id) : [];
   const keepPlace = r.mode === "same" && last.venue_name;
   const plan = await store.createPlan({
     organiserUserId: r.organiser_id,
-    organiserName: `${profile.first_name} ${profile.last_name}`,
+    organiserName,
     category: last.category,
     description: last.description,
     extrasOff: last.extras_off,
