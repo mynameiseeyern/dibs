@@ -3,7 +3,7 @@
     "name": "Dibby",
     "slug": "dibby-social",
     "scheme": "dibby",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -86,6 +86,21 @@
           "icon": "./assets/notification-icon.png",
           "color": "#684CFC",
           "defaultChannel": "default"
+        }
+      ],
+      [
+        "expo-calendar",
+        {
+          "calendarPermission": "So you can add plans to your calendar, and see which days you're free when the group picks one. Only free or busy is read, never what's on.",
+          "remindersPermission": false
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "So you can attach screenshots when you send feedback.",
+          "cameraPermission": false,
+          "microphonePermission": false
         }
       ]
     ],
