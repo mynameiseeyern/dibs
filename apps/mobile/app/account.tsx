@@ -182,6 +182,13 @@ export default function Account() {
 
           {name && kind === "account" ? (
             <Group>
+              <Row icon="megaphone-line" label="Updates and feedback" chevron onPress={() => router.push("/inbox")} />
+              <Row icon="feedback-line" label="Send feedback" chevron onPress={() => router.push("/inbox/new")} />
+            </Group>
+          ) : null}
+
+          {name && kind === "account" ? (
+            <Group>
               <Row
                 icon="user-shared-line"
                 label="Switch account"

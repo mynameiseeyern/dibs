@@ -453,6 +453,9 @@ export const supabaseStore: Store = {
     const ev = await admin().from("events").update({ user_id: null }).eq("user_id", userId);
     if (ev.error) console.warn("[delete account] events", ev.error.message);
     must(await admin().from("profiles").delete().eq("user_id", userId));
+    // Feedback screenshots (P-ARV-4) are files, so the database cascade doesn't reach them.
+    const shots = await admin().storage.from("feedback-shots").list(userId, { limit: 1000 });
+    if (shots.data?.length) await admin().storage.from("feedback-shots").remove(shots.data.map((f) => `${userId}/${f.name}`));
     const { error } = await admin().auth.admin.deleteUser(userId);
     if (error) throw new Error(error.message);
   },

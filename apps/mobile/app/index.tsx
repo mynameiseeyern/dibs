@@ -25,6 +25,7 @@ import { UndoBar } from "@/components/dibby/undo-bar";
 import { PlanPeek } from "@/components/dibby/plan-peek";
 import { homeHeadline } from "@/lib/home-headline";
 import { CrewsStrip } from "@/components/dibby/crews-strip";
+import { InboxRow } from "@/components/dibby/inbox-row";
 import { Choice } from "@/components/dibby/flow";
 import { useSession } from "@/lib/session";
 import { whenLong } from "@/lib/dates";
@@ -321,6 +322,7 @@ function MyPlans({ signedIn }: { signedIn: boolean }) {
             </View>
           </Pressable>
         ) : null}
+        {signedIn ? <InboxRow /> : null}
         {signedIn ? <CrewsStrip /> : null}
         {load.kind === "ok" && crewsIn.length > 0 ? (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2" accessibilityLabel="Show plans from">
