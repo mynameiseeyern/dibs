@@ -1,5 +1,6 @@
 export { renderEmail, button, h1, para, muted, esc, type Sender, type EmailParts } from "./layout";
 export { markdownToEmailHtml, markdownToText } from "./markdown";
+export { markdownToPageHtml } from "./page-markdown";
 export { parseReleaseNote, renderReleaseNote, type ReleaseNote } from "./release-note";
 export { sendEmail, emailConfig, type OutgoingEmail } from "./send";
 export { light, dark, fonts } from "./theme";
