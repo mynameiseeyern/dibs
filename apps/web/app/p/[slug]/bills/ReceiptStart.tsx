@@ -11,6 +11,7 @@ import { toast } from "@/components/ui/toast";
 import { compressPhoto } from "@/lib/compress-photo";
 import { PayField } from "@/components/PayField";
 import { defaultMethod, METHOD, type PayMethod } from "@dibs/shared/pay-methods";
+import { currencyFor } from "@dibs/shared/currencies";
 
 const CONSENT_KEY = "dibs:ai-consent";
 
@@ -18,7 +19,7 @@ const CONSENT_KEY = "dibs:ai-consent";
  * Scan a receipt (ARV-33): what it was for, a photo of the receipt, and the payer's OK for Dibby's
  * AI to read it. Without the OK it still works: they type the items in.
  */
-export function ReceiptStart({ slug, needsPayid, region = null }: { slug: string; needsPayid: boolean; region?: string | null }) {
+export function ReceiptStart({ slug, needsPayid, region = null, currency = null }: { slug: string; needsPayid: boolean; region?: string | null; /** The plan's currency once it has a bill; null: the region's. */ currency?: string | null }) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
@@ -47,6 +48,7 @@ export function ReceiptStart({ slug, needsPayid, region = null }: { slug: string
       const form = new FormData();
       form.set("photo", photo.blob, "receipt.jpg");
       form.set("title", title);
+      form.set("currency", currency ?? currencyFor(region));
       if (needsPayid) {
         form.set("payid", pay.value);
         form.set("pay_method", pay.method);

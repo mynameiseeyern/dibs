@@ -7,6 +7,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { BillError, formatAud, netDebts, rouletteAllowed, spinRoulette, splitBill } from "@dibs/shared/bills";
 import { spinAllowed } from "@dibs/shared/plan-types";
+import { DEFAULT_CURRENCY, isCurrency, planCurrency } from "@dibs/shared/currencies";
 import { planType } from "@/lib/plan-types";
 import { payFromForm, missingPay } from "@/lib/pay";
 import { store } from "@/lib/store";
@@ -84,12 +85,15 @@ export async function addBill(slug: string, _prev: FormState, form: FormData): P
   const payid = payFromForm(form.get("pay_method"), form.get("payid"));
   if (!profile?.payid && !payid) return { error: missingPay(form.get("pay_method"), form.get("payid")) };
 
+  // One currency per plan: the bills' if there are any, else what they picked.
+  const picked = form.get("currency");
+  const currency = planCurrency(await store.listBills(view.plan.id)) ?? (isCurrency(picked) ? picked : DEFAULT_CURRENCY);
   const base = {
     plan_id: view.plan.id,
     payer_member_id: view.me.id,
     title,
     total_cents: total,
-    currency: "AUD",
+    currency,
     seed: randomBytes(8).toString("hex"),
     payid: profile?.payid ? null : payid,
     payid_name: profile?.payid ? null : view.me.display_name,
@@ -120,7 +124,7 @@ export async function addBill(slug: string, _prev: FormState, form: FormData): P
         }
       }
       const added = Object.values(amounts).reduce((n, c) => n + c, 0);
-      if (splitMode === "amount" && added !== total) return { error: `The amounts add up to ${formatAud(added)}, but the bill is ${formatAud(total)}.` };
+      if (splitMode === "amount" && added !== total) return { error: `The amounts add up to ${formatAud(added, currency)}, but the bill is ${formatAud(total, currency)}.` };
       const shares = splitBill(
         {
           totalCents: total,

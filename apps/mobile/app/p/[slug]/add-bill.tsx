@@ -9,6 +9,8 @@ import { formatAud, ROULETTE_CAP_CENTS, rouletteAllowed } from "@dibs/shared/bil
 import { AI_CONSENT_PLAN, hasAiConsent } from "@/components/dibby/ai-consent";
 import { Monogram } from "@/components/dibby/monogram";
 import { emptyPay, PayField, type PayValue } from "@/components/dibby/pay-field";
+import { CurrencyChips, phoneCurrency } from "@/components/dibby/currency-chips";
+import { currencySymbol } from "@dibs/shared/currencies";
 import { METHOD } from "@dibs/shared/pay-methods";
 import { TopBar } from "@/components/dibby/top-bar";
 import * as Button from "@/components/ui/button";
@@ -81,7 +83,7 @@ export default function AddBill() {
             </SegmentedControl.List>
           </SegmentedControl.Root>
         </View>
-        {kind === "receipt" ? <ReceiptForm slug={slug} needsPayid={detail.me.needs_payid} /> : <BillForm slug={slug} detail={detail} />}
+        {kind === "receipt" ? <ReceiptForm slug={slug} needsPayid={detail.me.needs_payid} detail={detail} /> : <BillForm slug={slug} detail={detail} />}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -95,6 +97,9 @@ function BillForm({ slug, detail }: { slug: string; detail: BillsDetail }) {
   const [on, setOn] = useState<Set<string>>(new Set(people.map((p) => p.id)));
   const [parts, setParts] = useState<Record<string, string>>({});
   const [pay, setPay] = useState<PayValue>(emptyPay);
+  // One currency per plan: the first bill picks it (the phone's own to start).
+  const [cur, setCur] = useState<string>(detail.currency_locked && detail.currency ? detail.currency : phoneCurrency());
+  const money = (c: number) => formatAud(c, cur);
   const [busy, setBusy] = useState(false);
   const cents = toCents(total);
   const custom = mode === "amount" || mode === "percent";
@@ -121,6 +126,7 @@ function BillForm({ slug, detail }: { slug: string; detail: BillsDetail }) {
         parts: custom ? parts : undefined,
         payid: pay.value.trim() || undefined,
         pay_method: pay.value.trim() ? pay.method : undefined,
+        currency: cur,
       });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       toast.success(mode === "roulette" ? "Added. Everyone opts in, then you spin." : "Added. Everyone can see what they owe.");
@@ -145,10 +151,11 @@ function BillForm({ slug, detail }: { slug: string; detail: BillsDetail }) {
         <Field label="Total">
           <Input.Root size="large">
             <Input.Wrapper>
-              <Text className="text-number-md text-text-sub-600">$</Text>
-              <Input.Input value={total} onChangeText={setTotal} placeholder="186.00" keyboardType="decimal-pad" accessibilityLabel="Total" />
+              <Text className="text-number-md text-text-sub-600">{currencySymbol(cur)}</Text>
+              <Input.Input value={total} onChangeText={setTotal} placeholder="186.00" keyboardType="decimal-pad" accessibilityLabel={`Total in ${cur}`} />
             </Input.Wrapper>
           </Input.Root>
+          {detail.currency_locked ? null : <CurrencyChips value={cur} onChange={setCur} />}
         </Field>
         <Field label="Split">
           <SegmentedControl.Root value={mode} onValueChange={(v) => setMode(v as Mode)}>
@@ -163,15 +170,15 @@ function BillForm({ slug, detail }: { slug: string; detail: BillsDetail }) {
           <Text className="text-paragraph-sm text-text-sub-600">
             {mode === "even"
               ? cents
-                ? `${formatAud(each)} each, ${people.length} ways.`
+                ? `${money(each)} each, ${people.length} ways.`
                 : `Even between the ${people.length} who came.`
               : mode === "exclude"
-                ? `Untick anyone who wasn't in on it.${cents && on.size ? ` ${formatAud(each)} each.` : ""}`
+                ? `Untick anyone who wasn't in on it.${cents && on.size ? ` ${money(each)} each.` : ""}`
                 : mode === "amount"
-                  ? `${formatAud(Math.round(partsSum * 100))} of ${cents ? formatAud(cents) : "the total"} so far.`
+                  ? `${money(Math.round(partsSum * 100))} of ${cents ? money(cents) : "the total"} so far.`
                   : mode === "percent"
                     ? `${partsSum}% of 100% so far.`
-                    : `Everyone who opts in goes on the wheel. Whoever it lands on pays the lot. Up to ${formatAud(ROULETTE_CAP_CENTS)}.`}
+                    : `Everyone who opts in goes on the wheel. Whoever it lands on pays the lot. Up to ${money(ROULETTE_CAP_CENTS)}.`}
           </Text>
         </Field>
 
@@ -228,7 +235,7 @@ function BillForm({ slug, detail }: { slug: string; detail: BillsDetail }) {
 }
 
 /** A receipt split by item (ARV-33): the photo, what it was for, and whether Dibby may read it. */
-function ReceiptForm({ slug, needsPayid }: { slug: string; needsPayid: boolean }) {
+function ReceiptForm({ slug, needsPayid, detail }: { slug: string; needsPayid: boolean; detail: BillsDetail }) {
   const [photo, setPhoto] = useState<{ uri: string } | null>(null);
   const [title, setTitle] = useState("");
   const [pay, setPay] = useState<PayValue>(emptyPay);
@@ -250,7 +257,7 @@ function ReceiptForm({ slug, needsPayid }: { slug: string; needsPayid: boolean }
     if (needsPayid && !pay.value.trim()) return toast.error(`Add your ${METHOD[pay.method].label} so people can pay you back.`);
     setBusy(true);
     try {
-      const res = await uploadReceipt(slug, photo, { title: title.trim(), payid: pay.value.trim() || undefined, payMethod: pay.method, ai });
+      const res = await uploadReceipt(slug, photo, { title: title.trim(), payid: pay.value.trim() || undefined, payMethod: pay.method, currency: detail.currency_locked && detail.currency ? detail.currency : phoneCurrency(), ai });
       if (ai && !res.read) toast.info("Dibby couldn't read that one", { description: "Type the items in. It only takes a sec." });
       else if (res.read) toast.success("Read it", { description: "Check the items, then everyone taps what they had." });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);

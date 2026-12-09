@@ -1,11 +1,13 @@
 "use client";
 
 import { PayField } from "@/components/PayField";
+import * as Select from "@/components/ui/select";
+import { CURRENCIES, currencyFor, currencyName, currencySymbol } from "@dibs/shared/currencies";
 
 import { useActionState, useState } from "react";
 import { FormError } from "@/components/Field";
 import type { FormState } from "./actions";
-import { ROULETTE_CAP_CENTS, rouletteAllowed } from "@dibs/shared/bills";
+import { formatAud, ROULETTE_CAP_CENTS, rouletteAllowed } from "@dibs/shared/bills";
 import * as Button from "@/components/ui/button";
 import * as Label from "@/components/ui/label";
 import * as Input from "@/components/ui/input";
@@ -25,10 +27,13 @@ const cents = (raw: string) => {
   const n = Number(raw.replace(/[$,\s]/g, ""));
   return Number.isFinite(n) && n > 0 ? Math.round(n * 100) : 0;
 };
-const aud = (c: number) => new Intl.NumberFormat("en-AU", { style: "currency", currency: "AUD" }).format(c / 100);
 
-export function AddBill({ action, people, needsPayid, spin = true, region = null }: { action: (s: FormState, f: FormData) => Promise<FormState>; people: Person[]; needsPayid: boolean; /** Hosted plans don't spin (ARV-45). */ spin?: boolean; /** For how you get paid back. */ region?: string | null }) {
+export function AddBill({ action, people, needsPayid, spin = true, region = null, currency = null }: { action: (s: FormState, f: FormData) => Promise<FormState>; people: Person[]; needsPayid: boolean; /** Hosted plans don't spin (ARV-45). */ spin?: boolean; /** For how you get paid back, and the first bill's currency. */ region?: string | null; /** The plan's currency once it has a bill; null lets this first bill pick. */ currency?: string | null }) {
   const [state, formAction, pending] = useActionState(action, undefined);
+  // One currency per plan: the first bill picks it (their region's, to start), and it's set after that.
+  const [cur, setCur] = useState<string>(currency ?? currencyFor(region));
+  const aud = (c: number) => formatAud(c, cur);
+  const symbol = currencySymbol(cur);
   const [mode, setMode] = useState<(typeof MODES)[number]["id"]>("even");
   const [total, setTotal] = useState("");
   const setTotalSafe = (v: string) => {
@@ -61,10 +66,25 @@ export function AddBill({ action, people, needsPayid, spin = true, region = null
         <Label.Root htmlFor="total">Total</Label.Root>
         <Input.Root>
           <Input.Wrapper>
-            <Input.InlineAffix className="money" aria-hidden="true">$</Input.InlineAffix>
+            <Input.InlineAffix className="money" aria-hidden="true">{symbol}</Input.InlineAffix>
             <Input.Input id="total" name="total" inputMode="decimal" placeholder="186.00" value={total} onChange={(e) => setTotalSafe(e.target.value)} className="money" required />
           </Input.Wrapper>
         </Input.Root>
+        <input type="hidden" name="currency" value={cur} />
+        {currency ? null : (
+          <Select.Root value={cur} onValueChange={setCur}>
+            <Select.Trigger aria-label="Currency">
+              <Select.Value />
+            </Select.Trigger>
+            <Select.Content>
+              {CURRENCIES.map((c) => (
+                <Select.Item key={c} value={c}>
+                  {currencyName(c)}
+                </Select.Item>
+              ))}
+            </Select.Content>
+          </Select.Root>
+        )}
       </div>
       <div className="flex flex-col gap-2">
         <Label.Root asChild>
@@ -107,7 +127,7 @@ export function AddBill({ action, people, needsPayid, spin = true, region = null
                     <span>
                       <Input.Wrapper asChild>
                         <span>
-                          {mode === "amount" && <Input.InlineAffix className="money" aria-hidden="true">$</Input.InlineAffix>}
+                          {mode === "amount" && <Input.InlineAffix className="money" aria-hidden="true">{symbol}</Input.InlineAffix>}
                           <Input.Input
                             name={`${mode}:${p.id}`}
                             inputMode="decimal"

@@ -2,6 +2,7 @@ import "server-only";
 import type { BillsDetail, PayTo } from "@dibs/shared/bills-api";
 import { formatAud, netDebts, rouletteTally } from "@dibs/shared/bills";
 import { spinAllowed } from "@dibs/shared/plan-types";
+import { DEFAULT_CURRENCY, isCurrency, planCurrency, type Currency } from "@dibs/shared/currencies";
 import { planType } from "./plan-types";
 import { extraOn, withPlusOne, wrapState } from "@dibs/shared/plans";
 import type { Bill } from "@dibs/shared/types";
@@ -74,6 +75,9 @@ export async function billsDetail(slug: string): Promise<BillsDetail | null> {
   if (!me?.attended || plan.status !== "wrapped" || !billsOn) return base;
 
   const [bills, shares, allReceipts] = await Promise.all([store.listBills(plan.id), store.listShares(plan.id), receiptStore.forPlan(plan.id).catch(() => [])]);
+  // One currency per plan (the first bill picks it). Before any bill: AUD, or what a receipt was started in.
+  const currency = planCurrency(bills) ?? (allReceipts.find((r) => isCurrency(r.currency))?.currency as Currency | undefined) ?? DEFAULT_CURRENCY;
+  const money = (cents: number) => formatAud(cents, currency);
   const receiptOf = new Map(allReceipts.filter((r) => r.bill_id && r.photo_path).map((r) => [r.bill_id!, `/api/v1/plans/${slug}/bills/receipt/${r.id}/photo`]));
   const payerOf = new Map(bills.map((b) => [b.id, b.payer_member_id]));
   const owedShares = shares.filter((s) => s.amount_cents > 0 && s.member_id !== payerOf.get(s.bill_id));
@@ -102,10 +106,10 @@ export async function billsDetail(slug: string): Promise<BillsDetail | null> {
         with_id: id,
         with: first(id),
         net_cents: cents,
-        amount: formatAud(Math.abs(cents)),
+        amount: money(Math.abs(cents)),
         lines: [
-          ...mine.map((x) => ({ text: `You owe ${first(id)} for ${billOf(x.bill_id).title}`, amount: formatAud(x.amount_cents), minus: false })),
-          ...theirs.map((x) => ({ text: `${first(id)} owes you for ${billOf(x.bill_id).title}`, amount: formatAud(x.amount_cents), minus: true })),
+          ...mine.map((x) => ({ text: `You owe ${first(id)} for ${billOf(x.bill_id).title}`, amount: money(x.amount_cents), minus: false })),
+          ...theirs.map((x) => ({ text: `${first(id)} owes you for ${billOf(x.bill_id).title}`, amount: money(x.amount_cents), minus: true })),
         ],
         pay: cents > 0 ? await payidFor(billOf(mine[0]!.bill_id)) : null,
       };
@@ -125,12 +129,12 @@ export async function billsDetail(slug: string): Promise<BillsDetail | null> {
           title: bill.title,
           payer: first(bill.payer_member_id),
           amount_cents: s.amount_cents,
-          amount: formatAud(s.amount_cents),
+          amount: money(s.amount_cents),
           status: s.status === "says_paid" ? ("says_paid" as const) : ("owed" as const),
           pay: await payidFor(bill),
           reminder:
             s.status === "owed" && ageOf(bill) >= OWE_REMIND_AFTER_MS
-              ? oweReminder(plan.vibe, formatAud(s.amount_cents), first(bill.payer_member_id), bill.title, ageOf(bill) >= OWE_REMIND_AGAIN_MS)
+              ? oweReminder(plan.vibe, money(s.amount_cents), first(bill.payer_member_id), bill.title, ageOf(bill) >= OWE_REMIND_AGAIN_MS)
               : null,
           receipt_url: receiptOf.get(bill.id) ?? null,
         };
@@ -148,7 +152,7 @@ export async function billsDetail(slug: string): Promise<BillsDetail | null> {
       return {
         bill_id: b.id,
         title: b.title,
-        total: formatAud(b.total_cents),
+        total: money(b.total_cents),
         total_cents: b.total_cents,
         square: theirs.filter((s) => s.status === "confirmed").length,
         of: theirs.length,
@@ -159,12 +163,12 @@ export async function billsDetail(slug: string): Promise<BillsDetail | null> {
           return {
             ...person(s.member_id),
             amount_cents: s.amount_cents,
-            amount: formatAud(s.amount_cents),
+            amount: money(s.amount_cents),
             status: s.status,
             note:
               s.status === "says_paid"
                 ? off > 0
-                  ? `Says they've paid ${formatAud(s.amount_cents - off)}, net of the ${formatAud(off)} you owed them`
+                  ? `Says they've paid ${money(s.amount_cents - off)}, net of the ${money(off)} you owed them`
                   : "Says they've paid"
                 : s.status === "confirmed"
                   ? "Paid"
@@ -182,6 +186,8 @@ export async function billsDetail(slug: string): Promise<BillsDetail | null> {
     ...base,
     came: members.filter((m) => m.attended).map((m) => person(m.id)),
     spin: spinAllowed(await planType(plan.id)),
+    currency,
+    currency_locked: bills.length > 0 || allReceipts.length > 0,
     settled: { done: settled, of: owedShares.length },
     all_square: owedShares.length > 0 && settled === owedShares.length ? allSquare(plan.vibe) : null,
     payer_note: stillOwedToMe.length ? tellPayer(plan.vibe, [...new Set(stillOwedToMe)]) : null,
@@ -193,7 +199,7 @@ export async function billsDetail(slug: string): Promise<BillsDetail | null> {
       .map((b) => ({
         bill_id: b.id,
         title: b.title,
-        total: formatAud(b.total_cents),
+        total: money(b.total_cents),
         payer: first(b.payer_member_id),
         entrants: b.roulette_entrants.map(first),
         in: b.roulette_entrants.includes(me.id),
@@ -205,13 +211,13 @@ export async function billsDetail(slug: string): Promise<BillsDetail | null> {
       names: b.roulette_entrants.map(first),
       loser_index: b.roulette_entrants.indexOf(b.roulette_loser_id!),
       loser: first(b.roulette_loser_id),
-      amount: formatAud(b.total_cents),
+      amount: money(b.total_cents),
     })),
     tally: rouletteTally(spunBills).map((r) => ({
       ...person(r.memberId),
       name: first(r.memberId),
       you: r.memberId === me.id,
-      line: r.lost === 0 ? `Dodged ${r.played} ${r.played === 1 ? "spin" : "spins"}` : `Lost ${r.lost} of ${r.played} · paid ${formatAud(r.paidCents)}`,
+      line: r.lost === 0 ? `Dodged ${r.played} ${r.played === 1 ? "spin" : "spins"}` : `Lost ${r.lost} of ${r.played} · paid ${money(r.paidCents)}`,
       badge: r.lost > 0 ? (r.lost === r.played && r.played >= 2 ? "Cursed" : "Unlucky") : r.played >= 2 ? "Charmed" : null,
     })),
     receipts: allReceipts
@@ -253,7 +259,8 @@ export async function billsEntry(view: NonNullable<Awaited<ReturnType<typeof loa
     const owing = shares.filter((x) => x.status !== "confirmed" && x.amount_cents > 0 && x.member_id !== payerOf.get(x.bill_id));
     const iOwe = owing.filter((x) => x.member_id === me.id).reduce((n, x) => n + x.amount_cents, 0);
     const toMe = owing.filter((x) => payerOf.get(x.bill_id) === me.id).reduce((n, x) => n + x.amount_cents, 0);
-    line = iOwe > 0 ? youOwe(plan.vibe, formatAud(iOwe)) : toMe > 0 ? owedToYou(plan.vibe, formatAud(toMe)) : bills.length ? null : "Paid for something? Add it here.";
+    const money = (c: number) => formatAud(c, planCurrency(bills) ?? DEFAULT_CURRENCY);
+    line = iOwe > 0 ? youOwe(plan.vibe, money(iOwe)) : toMe > 0 ? owedToYou(plan.vibe, money(toMe)) : bills.length ? null : "Paid for something? Add it here.";
   }
   if (!wrap && !open) return null;
   return { wrap, open, line };

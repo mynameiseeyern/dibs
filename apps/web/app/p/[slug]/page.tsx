@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { addPlaceNote, categoryIcon, countIn, extraOn, FORMER_MEMBER, planAccess, READ_ONLY_NOTE, shareText, unreadCount, wrapState } from "@dibs/shared/plans";
 import { likelyDuplicates } from "@dibs/shared/merge";
 import { formatAud } from "@dibs/shared/bills";
+import { planCurrency } from "@dibs/shared/currencies";
 import type { PlanMember, Rsvp } from "@dibs/shared/types";
 import { Wordmark } from "@/components/Logo";
 import { AccountButton } from "@/components/AccountButton";
@@ -517,9 +518,9 @@ export default async function PlanPage({ params, searchParams }: Props) {
                 <strong className="title-h4">Square up</strong>
                 <span>
                   {iOwe > 0
-                    ? youOwe(plan.vibe, formatAud(iOwe))
+                    ? youOwe(plan.vibe, formatAud(iOwe, planCurrency(bills) ?? "AUD"))
                     : owedToMe > 0
-                      ? owedToYou(plan.vibe, formatAud(owedToMe))
+                      ? owedToYou(plan.vibe, formatAud(owedToMe, planCurrency(bills) ?? "AUD"))
                       : bills.length === 0
                         ? "Paid for something? Add it and it's split for you."
                         : `${owed.length - open.length} of ${owed.length} settled.`}

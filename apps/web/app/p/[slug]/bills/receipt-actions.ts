@@ -1,5 +1,6 @@
 "use server";
 
+import { planCurrency } from "@dibs/shared/currencies";
 import { revalidatePath } from "next/cache";
 import { extraOn } from "@dibs/shared/plans";
 import { MAX_ITEM_NAME, MAX_RECEIPT_ITEMS, ReceiptError, splitByItem } from "@dibs/shared/receipts";
@@ -124,7 +125,7 @@ export async function splitReceipt(slug: string, id: string): Promise<Result> {
       payer_member_id: me.id,
       title: r.title,
       total_cents: r.total_cents,
-      currency: "AUD",
+      currency: planCurrency(await store.listBills(view.plan.id)) ?? r.currency ?? "AUD",
       split_mode: "amount",
       seed: r.seed,
       payid: r.payid,
