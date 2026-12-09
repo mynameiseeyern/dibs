@@ -23,6 +23,7 @@ import { byOf, canUndo, pendingFacts, pendingOf, undoneOf } from "./dibby-card";
 import { placesOf } from "./place-ids";
 import { splitPlanLink } from "./thread-links";
 import type { PlanView } from "./viewer";
+import { nudgeIfDue } from "./nudges";
 
 /** Runs `fn` as the app's person (sign-in, guest pass, or nobody yet), so plan actions see them. */
 export async function forApp<T>(req: Request, fn: () => Promise<T>): Promise<T> {
@@ -41,13 +42,15 @@ export async function planDetail(slug: string): Promise<PlanDetail | null> {
   const sees = !me || Boolean(access && access.level !== "hidden");
   const inChat = Boolean(me && access && access.level !== "hidden");
 
-  const [options, votes, allMessages, reactions, screen] = await Promise.all([
+  const [options, votes, firstMessages, reactions, screen] = await Promise.all([
     store.listOptions(plan.id),
     store.listVotes(plan.id),
     sees && extraOn(plan, "chat") ? store.listMessages(plan.id, 50) : Promise.resolve([]),
     inChat && extraOn(plan, "chat") ? store.listReactions(plan.id) : Promise.resolve([]),
     screenFor(me ? personKey(me) : null),
   ]);
+  // Dibby's nudges are checked when someone opens the plan, here as on the web's plan page.
+  const allMessages = me && (await nudgeIfDue(plan, members, options, votes)) && sees && extraOn(plan, "chat") ? await store.listMessages(plan.id, 50) : firstMessages;
   // Same rule as the web thread: an account that isn't read only can react.
   const canReact = Boolean(me?.user_id && access?.level === "full");
   const byId = new Map(members.map((m) => [m.id, m]));
