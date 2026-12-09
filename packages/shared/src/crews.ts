@@ -289,6 +289,8 @@ export interface CrewDetail {
   plans?: CrewPlanSections;
   /** You've muted this crew's notifications (ARV-94). */
   muted?: boolean;
+  /** Your private calendar link for this crew's plans (ARV-101). Missing on servers from before it. */
+  calendar_url?: string;
 }
 
 /** `POST /api/v1/crews/:id/leave` and `DELETE /api/v1/crews/:id`: where you are afterwards. */

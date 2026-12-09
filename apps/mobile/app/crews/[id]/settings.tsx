@@ -11,6 +11,7 @@ import * as Switch from "@/components/ui/switch";
 import { toast } from "@/components/ui/toast";
 import { TopBar } from "@/components/dibby/top-bar";
 import { NeedsAccount } from "@/components/dibby/crews-strip";
+import { CrewCalendar } from "@/components/dibby/crew-calendar";
 import { CrewEmojiPicker } from "@/components/dibby/crew-emoji-picker";
 import { deleteCrew, getCrew, leaveCrew, updateCrew } from "@/lib/crews";
 import { useSession } from "@/lib/session";
@@ -150,6 +151,8 @@ function Settings({ detail, onChange }: { detail: CrewDetail; onChange: (d: Crew
             </View>
             <Switch.Root checked={!detail.muted} onCheckedChange={mute} accessibilityLabel="Crew notifications" />
           </View>
+
+          <CrewCalendar detail={detail} onChange={onChange} />
 
           <View className="gap-3">
             {ownerWithOthers ? (

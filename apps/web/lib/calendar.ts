@@ -31,12 +31,12 @@ const place = (plan: Plan) => (plan.venue_name && plan.venue_address ? `${plan.v
  * One plan as calendar lines. The UID stays the same for a plan and SEQUENCE follows the plan's
  * version, so re-adding after the plan moves updates the event instead of adding a second one.
  */
-function planEvent(plan: Plan, url: string, status?: "confirmed" | "tentative"): string[] {
+function planEvent(plan: Plan, url: string, status?: "confirmed" | "tentative", uid = `${plan.id}@dibby.social`): string[] {
   const start = new Date(plan.starts_at!);
   const end = new Date(start.getTime() + DURATION_MS);
   return [
     "BEGIN:VEVENT",
-    `UID:${plan.id}@dibby.social`,
+    `UID:${uid}`,
     `SEQUENCE:${plan.version ?? 1}`,
     `DTSTAMP:${stamp(new Date())}`,
     `DTSTART:${stamp(start)}`,
@@ -63,15 +63,20 @@ export function planIcs(plan: Plan, url: string): string {
  * calendar app re-reads about hourly. A plan that drops off (called off, can't go) disappears
  * from their calendar on the next refresh.
  */
-export function feedIcs(events: { plan: Plan; url: string; status: "confirmed" | "tentative" }[]): string {
+export function feedIcs(
+  events: { plan: Plan; url: string; status: "confirmed" | "tentative" }[],
+  // A crew's feed (ARV-101) has its own name, and its own UIDs so a plan that's in both your
+  // feeds shows as one event in each calendar rather than the two fighting over one event.
+  opts: { name?: string; description?: string; uidPrefix?: string } = {}
+): string {
   return finish([
     ...HEADER,
-    "X-WR-CALNAME:Dibby plans",
-    "X-WR-CALDESC:Plans you're in. Updates on its own.",
+    `X-WR-CALNAME:${escape(opts.name ?? "Dibby plans")}`,
+    `X-WR-CALDESC:${escape(opts.description ?? "Plans you're in. Updates on its own.")}`,
     "X-WR-TIMEZONE:Australia/Sydney",
     "REFRESH-INTERVAL;VALUE=DURATION:PT1H",
     "X-PUBLISHED-TTL:PT1H",
-    ...events.flatMap((e) => planEvent(e.plan, e.url, e.status)),
+    ...events.flatMap((e) => planEvent(e.plan, e.url, e.status, opts.uidPrefix ? `${opts.uidPrefix}-${e.plan.id}@dibby.social` : undefined)),
     "END:VCALENDAR",
   ]);
 }
