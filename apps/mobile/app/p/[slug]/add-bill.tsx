@@ -16,7 +16,7 @@ import * as Input from "@/components/ui/input";
 import * as Label from "@/components/ui/label";
 import * as SegmentedControl from "@/components/ui/segmented-control";
 import { toast } from "@/components/ui/toast";
-import { billsAction, getBills, pickReceipt, uploadReceipt } from "@/lib/bills";
+import { billsAction, getBills, pickReceipt, takeReceipt, uploadReceipt } from "@/lib/bills";
 import { cn } from "@/utils/cn";
 
 const MODES = [
@@ -237,8 +237,14 @@ function ReceiptForm({ slug, needsPayid }: { slug: string; needsPayid: boolean }
     hasAiConsent().then(setAi);
   }, []);
 
+  async function camera() {
+    const shot = await takeReceipt();
+    if (shot === "denied") return toast.info("Camera's off for the app", { description: "Turn it on in Settings, or pick a photo instead." });
+    if (shot) setPhoto(shot);
+  }
+
   async function send() {
-    if (!photo) return toast.error("Pick a photo of the receipt first.");
+    if (!photo) return toast.error("Take a photo of the receipt first.");
     if (needsPayid && !payid.trim()) return toast.error("Add your PayID so people can pay you back.");
     setBusy(true);
     try {
@@ -267,19 +273,34 @@ function ReceiptForm({ slug, needsPayid }: { slug: string; needsPayid: boolean }
         </Field>
         <Field label="The receipt">
           {photo ? (
-            <Pressable accessibilityRole="button" accessibilityLabel="Pick a different photo" onPress={async () => setPhoto((await pickReceipt()) ?? photo)}>
+            <View className="gap-2">
               <View className="h-56 overflow-hidden rounded-lg border border-stroke-soft-200 bg-bg-weak-50">
                 <Image source={{ uri: photo.uri }} contentFit="contain" style={{ width: "100%", height: "100%" }} accessibilityIgnoresInvertColors />
               </View>
-              <Text className="pt-1 text-paragraph-xs text-primary-dark">Pick a different photo</Text>
-            </Pressable>
+              <View className="flex-row gap-2">
+                <Button.Root size="small" variant="neutral" mode="stroke" className="flex-1" onPress={camera}>
+                  <Button.Icon name="camera-line" />
+                  Retake
+                </Button.Root>
+                <Button.Root size="small" variant="neutral" mode="ghost" className="flex-1" onPress={async () => setPhoto((await pickReceipt()) ?? photo)}>
+                  <Button.Icon name="image-line" />
+                  Pick another
+                </Button.Root>
+              </View>
+            </View>
           ) : (
-            <Button.Root variant="neutral" mode="stroke" block onPress={async () => setPhoto(await pickReceipt())}>
-              <Button.Icon name="image-line" />
-              Pick a photo of the receipt
-            </Button.Root>
+            <View className="gap-2">
+              <Button.Root variant="neutral" mode="stroke" block onPress={camera}>
+                <Button.Icon name="camera-line" />
+                Take a photo of the receipt
+              </Button.Root>
+              <Button.Root variant="neutral" mode="ghost" block onPress={async () => setPhoto(await pickReceipt())}>
+                <Button.Icon name="image-line" />
+                Or pick one from your photos
+              </Button.Root>
+            </View>
           )}
-          <Text className="text-paragraph-sm text-text-sub-600">Take it with your camera first: flat, in good light, the whole thing in frame. Only people on the bill can see it.</Text>
+          <Text className="text-paragraph-sm text-text-sub-600">Flat, in good light, the whole thing in frame. Only people on the bill can see it.</Text>
         </Field>
         {needsPayid ? <PayIdField payid={payid} setPayid={setPayid} /> : null}
         <Pressable accessibilityRole="checkbox" accessibilityState={{ checked: ai }} onPress={() => setAi(!ai)} className="flex-row items-start gap-3">

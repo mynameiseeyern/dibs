@@ -14,12 +14,20 @@ export async function receiptImage(url: string): Promise<{ uri: string; headers:
   return { uri: `${API_URL}${url}`, headers: await authHeaders() };
 }
 
-/**
- * Picks a photo of a receipt from the library. The system picker needs no permission prompt;
- * the camera needs one this build doesn't have. Re-encoded as a JPEG, which drops the GPS.
- */
+/** Picks a photo of a receipt from the library (the system picker: no permission prompt). Re-encoded as a JPEG, which drops the GPS. */
 export async function pickReceipt(): Promise<{ uri: string } | null> {
   const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: "images", allowsMultipleSelection: false, quality: 0.6, exif: false });
+  return res.canceled || !res.assets[0] ? null : { uri: res.assets[0].uri };
+}
+
+/**
+ * Takes a photo of a receipt with the camera (from 1.2.0, the first build with the camera
+ * permission). Null if they cancel or say no to the camera.
+ */
+export async function takeReceipt(): Promise<{ uri: string } | "denied" | null> {
+  const perm = await ImagePicker.requestCameraPermissionsAsync();
+  if (!perm.granted) return "denied";
+  const res = await ImagePicker.launchCameraAsync({ mediaTypes: "images", quality: 0.6, exif: false });
   return res.canceled || !res.assets[0] ? null : { uri: res.assets[0].uri };
 }
 
