@@ -15,7 +15,8 @@ import { dayFit, type BusyEvent, type DayFit } from "@dibs/shared/freebusy";
  * days themselves; the calendar just tells them which ones look free.
  */
 
-type Days = NonNullable<PlanDetail["when"]>["days"];
+// The days poll's days, or a date range's with `id` set to the day (ARV-87).
+type Days = Pick<NonNullable<PlanDetail["when"]>["days"][number], "id" | "day_start" | "day_end" | "slot_start" | "slot_end">[];
 
 /** "granted", "undetermined" (we can ask), or "denied" (Settings only). */
 export async function calendarAccess(): Promise<"granted" | "undetermined" | "denied"> {

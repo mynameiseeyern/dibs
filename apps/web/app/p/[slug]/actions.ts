@@ -11,6 +11,7 @@ import { REACTIONS, type Reaction } from "@/lib/store/types";
 import { closeVote, fillFromWaitlist } from "@/lib/plan-ops";
 import { nudgeOnBail } from "@/lib/nudges";
 import { loadPlan } from "@/lib/viewer";
+import { whenRanges } from "@/lib/when-range";
 import { formatWhen, isoToLocal, localToIso } from "@/lib/time";
 import { MAX_TIMES, sydneyDate, startOnDay } from "@dibs/shared/when";
 import { picksAllowed, voteStep } from "@dibs/shared/votes";
@@ -454,6 +455,7 @@ export async function addTime(slug: string, day: string): Promise<Result> {
   const startsAt = /^\d{4}-\d{2}-\d{2}$/.test(ymd) ? localToIso(`${ymd}T00:00`) : null;
   if (!startsAt) return { error: "Pick a day." };
   if (ymd < sydneyDate(new Date())) return { error: "That day's already been. Pick one coming up." };
+  if (await whenRanges.get(view.plan.id)) return { error: "There's a date range up. Take it down to put up days instead." };
   const times = await store.listTimes(view.plan.id);
   if (times.some((t) => isoToLocal(t.starts_at).slice(0, 10) === ymd)) return { error: "That day's already up." };
   if (times.length >= MAX_TIMES) return { error: `${MAX_TIMES} is plenty. Take one off to add another.` };

@@ -16,6 +16,8 @@ import { Icon } from "@/components/ui/icon";
 import * as LinkButton from "@/components/ui/link-button";
 import { toast } from "@/components/ui/toast";
 import { DayStrip } from "@/components/dibby/day-strip";
+import { RangeSetup } from "@/components/dibby/when-range";
+import * as SegmentedControl from "@/components/ui/segmented-control";
 import { Monogram } from "@/components/dibby/monogram";
 import { whenWorks } from "@/lib/api";
 import { askCalendar, calendarAccess, readFit } from "@/lib/freebusy";
@@ -35,6 +37,8 @@ export function WhenWorks({ slug, detail, apply }: { slug: string; detail: PlanD
   const [time, setTime] = useState<string | null>(null);
   const [access, setAccess] = useState<"granted" | "undetermined" | "denied" | null>(null);
   const [fits, setFits] = useState<Map<string, DayFit>>(new Map());
+  /** Before any days are up, the host can ask about a date range instead (ARV-87). */
+  const [kind, setKind] = useState("days");
 
   const days = when?.days ?? [];
   const dayKey = days.map((d) => `${d.id}:${d.slot_start ?? ""}`).join(",");
@@ -102,7 +106,10 @@ export function WhenWorks({ slug, detail, apply }: { slug: string; detail: PlanD
     );
   }
 
-  const summary = !days.length
+  const asRange = !days.length && kind === "range";
+  const summary = asRange
+    ? "Put up a date range. The crew crosses out the days they can't make."
+    : !days.length
     ? "Add a few days. The crew ticks the ones they're free."
     : best
       ? `${best.short} suits the most people so far: ${best.free.length} of ${when.out_of} going.`
@@ -155,7 +162,18 @@ export function WhenWorks({ slug, detail, apply }: { slug: string; detail: PlanD
         />
       ))}
 
-      {isHost && days.length < when.max ? (
+      {isHost && !days.length ? (
+        <SegmentedControl.Root value={kind} onValueChange={setKind}>
+          <SegmentedControl.List accessibilityLabel="How to ask">
+            <SegmentedControl.Trigger value="days">A few days</SegmentedControl.Trigger>
+            <SegmentedControl.Trigger value="range">A date range</SegmentedControl.Trigger>
+          </SegmentedControl.List>
+        </SegmentedControl.Root>
+      ) : null}
+
+      {asRange ? <RangeSetup slug={slug} apply={apply} /> : null}
+
+      {isHost && days.length < when.max && !asRange ? (
         adding || days.length === 0 ? (
           <View className="gap-3 rounded-lg border border-stroke-soft-200 bg-bg-white-0 p-4">
             <DayStrip value={day} onChange={setDay} label="Day to put up" />

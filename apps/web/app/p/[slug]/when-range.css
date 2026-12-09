@@ -1,0 +1,26 @@
+/* "Which day works?" over a date range (WhenRange.tsx, ARV-87). A Monday-first calendar of the
+   range; a day you've crossed out is struck through. Scoped under .when-range. */
+
+.when-range__grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-1); }
+.when-range__wd { text-align: center; padding-bottom: var(--space-1); }
+.when-range__day {
+  min-height: 52px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  border-radius: var(--radius-lg);
+  background: var(--bg-weak-50);
+  color: var(--text-strong-950);
+  transition: background 0.2s ease-out, color 0.2s ease-out;
+  -webkit-tap-highlight-color: transparent;
+}
+.when-range__day:hover:not(:disabled) { background: var(--bg-soft-200); }
+.when-range__day:focus-visible { outline: 2px solid var(--focus-ring, var(--primary-base)); outline-offset: 2px; }
+.when-range__day:disabled { cursor: default; }
+.when-range__out { color: var(--text-sub-600); min-height: 16px; }
+.when-range__day[aria-pressed="true"] { background: var(--error-lighter); color: var(--error-dark); }
+.when-range__day[aria-pressed="true"] .when-range__date { text-decoration: line-through; text-decoration-thickness: 2px; }
+.when-range__day[aria-pressed="true"] .when-range__out { color: var(--error-dark); }
+.when-range__foot { display: flex; flex-direction: column; gap: var(--space-2); }
