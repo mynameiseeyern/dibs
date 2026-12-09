@@ -3,7 +3,7 @@
     "name": "Dibby",
     "slug": "dibby-social",
     "scheme": "dibby",
-    "version": "1.1.0",
+    "version": "1.2.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
@@ -98,8 +98,8 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "So you can attach screenshots when you send feedback.",
-          "cameraPermission": false,
+          "photosPermission": "So you can attach screenshots to feedback, or pick a photo of a receipt to split the bill.",
+          "cameraPermission": "So you can take a photo of a receipt to split the bill by item.",
           "microphonePermission": false
         }
       ]
