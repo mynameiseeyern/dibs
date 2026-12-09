@@ -151,7 +151,7 @@ function BillForm({ slug, detail }: { slug: string; detail: BillsDetail }) {
         <Field label="Split">
           <SegmentedControl.Root value={mode} onValueChange={(v) => setMode(v as Mode)}>
             <SegmentedControl.List accessibilityLabel="How to split it">
-              {MODES.map((m) => (
+              {MODES.filter((m) => detail.spin !== false || m.id !== "roulette").map((m) => (
                 <SegmentedControl.Trigger key={m.id} value={m.id} disabled={m.id === "roulette" && cents > ROULETTE_CAP_CENTS} accessibilityLabel={m.name}>
                   {m.label}
                 </SegmentedControl.Trigger>

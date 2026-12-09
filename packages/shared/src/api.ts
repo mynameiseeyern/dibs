@@ -133,6 +133,8 @@ export interface NewPlanRequest {
   crew_id?: string | null;
   /** Crew plans: "crew" (the default) for the crew alone, "link" for anyone with the link. */
   visibility?: "crew" | "link";
+  /** Who it's for (ARV-45): sets the plan's defaults. Missing: a group plan. */
+  type?: "one_on_one" | "group" | "hosted";
   category?: string | null;
   /** "2026-11-14" and "19:00", Sydney wall clock. */
   date?: string | null;

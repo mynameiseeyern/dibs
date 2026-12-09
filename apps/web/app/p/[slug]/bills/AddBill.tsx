@@ -26,7 +26,7 @@ const cents = (raw: string) => {
 };
 const aud = (c: number) => new Intl.NumberFormat("en-AU", { style: "currency", currency: "AUD" }).format(c / 100);
 
-export function AddBill({ action, people, needsPayid }: { action: (s: FormState, f: FormData) => Promise<FormState>; people: Person[]; needsPayid: boolean }) {
+export function AddBill({ action, people, needsPayid, spin = true }: { action: (s: FormState, f: FormData) => Promise<FormState>; people: Person[]; needsPayid: boolean; /** Hosted plans don't spin (ARV-45). */ spin?: boolean }) {
   const [state, formAction, pending] = useActionState(action, undefined);
   const [mode, setMode] = useState<(typeof MODES)[number]["id"]>("even");
   const [total, setTotal] = useState("");
@@ -71,7 +71,7 @@ export function AddBill({ action, people, needsPayid }: { action: (s: FormState,
         </Label.Root>
         <SegmentedControl.Root value={mode} onValueChange={(v) => setMode(v as typeof mode)}>
           <SegmentedControl.List aria-labelledby="split-l">
-            {MODES.map((m) => {
+            {MODES.filter((m) => spin || m.id !== "roulette").map((m) => {
               const tooBig = m.id === "roulette" && cents(total) > ROULETTE_CAP_CENTS;
               return (
                 <SegmentedControl.Trigger

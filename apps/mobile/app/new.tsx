@@ -17,6 +17,8 @@ import * as Datepicker from "@/components/ui/datepicker";
 import { PushAsk } from "@/components/dibby/push-ask";
 import { DibbyHero, HERO_SIZE, StepBar } from "@/components/dibby/hero";
 import { RepeatRow } from "@/components/dibby/repeat-row";
+import * as SegmentedControl from "@/components/ui/segmented-control";
+import { PLAN_TYPES, TYPE_HINT, TYPE_LABEL, TYPE_SHORT, typeDefaults, type PlanType } from "@dibs/shared/plan-types";
 import { KeyboardRoot, KeyboardSpacer } from "@/components/dibby/keyboard-spacer";
 import { AgreeLine } from "@/components/dibby/agree-line";
 import { AiConsent, hasAiConsent } from "@/components/dibby/ai-consent";
@@ -106,6 +108,8 @@ function PlanFlow() {
   const [time, setTime] = useState<string | null>(null);
   const [exact, setExact] = useState(false);
   const [where, setWhere] = useState<Where | null>(null);
+  /** Who it's for (ARV-45): sets the plan's defaults. Hosting leans to "I've got a place". */
+  const [type, setType] = useState<PlanType>("group");
   /** Dibby was picked on the first question ("Not sure? Let Dibby plan it"), not on "where". */
   const [viaDibby, setViaDibby] = useState(false);
   // Apple 5.1.2(i): say who gets it and ask before anything goes to the AI provider. Once per phone.
@@ -239,6 +243,7 @@ function PlanFlow() {
       ...(w === "dibby" && near && !area.trim() ? { near } : {}),
       area: w !== "place" ? area.trim() || null : null,
       ...(crewId ? { crew_id: crewId } : {}),
+      ...(type !== "group" ? { type } : {}),
       ...(needName ? { first: first.trim(), last: last.trim() } : {}),
     };
     const started = Date.now();
@@ -327,6 +332,28 @@ function PlanFlow() {
                 {IDEAS.map((i) => (
                   <Choice key={i.label} label={i.label} selected={title === i.label} onPress={() => answerWhat(i.label)} />
                 ))}
+              </View>
+              <View className="gap-2">
+                <Text className="text-label-sm text-text-sub-600">Who&rsquo;s it for?</Text>
+                <SegmentedControl.Root
+                  value={type}
+                  onValueChange={(v) => {
+                    const t = v as PlanType;
+                    setType(t);
+                    // Hosting: you've usually got the place. Only a lean; "where" still asks.
+                    const lean = typeDefaults(t).where;
+                    if (lean && !where) setWhere(lean);
+                  }}
+                >
+                  <SegmentedControl.List>
+                    {PLAN_TYPES.map((t) => (
+                      <SegmentedControl.Trigger key={t} value={t} accessibilityLabel={TYPE_LABEL[t]}>
+                        {TYPE_SHORT[t]}
+                      </SegmentedControl.Trigger>
+                    ))}
+                  </SegmentedControl.List>
+                </SegmentedControl.Root>
+                <Text className="text-paragraph-xs text-text-sub-600">{TYPE_HINT[type]}</Text>
               </View>
               <Pressable
                 accessibilityRole="button"

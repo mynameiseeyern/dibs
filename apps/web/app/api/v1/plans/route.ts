@@ -4,6 +4,8 @@ import { FILTERED_NOTE, isFiltered } from "@dibs/shared/moderation";
 import { BANNED_NOTE, isBanned } from "@/lib/moderation";
 import { crewPermissions } from "@dibs/shared/crews";
 import { crews } from "@/lib/crews";
+import { DEFAULT_TYPE, isPlanType } from "@dibs/shared/plan-types";
+import { setPlanType } from "@/lib/plan-types";
 import { crewBrief } from "@/lib/crew-memory";
 import { pushToUsers } from "@/lib/push";
 import { store } from "@/lib/store";
@@ -56,6 +58,11 @@ export async function POST(req: Request) {
     if (crewRow && input.where === "dibby") input.memory = await crewBrief(crewRow.id);
     const made = await makePlan(input, host);
     if ("error" in made) return apiJson(made, 502);
+    // Plan type (ARV-45): one-on-one or hosted set their own defaults. No type: a group plan.
+    if (isPlanType(body.type) && body.type !== DEFAULT_TYPE) {
+      const made_ = await store.getPlanBySlug(made.slug);
+      if (made_) await setPlanType(made_, body.type).catch((e) => console.error("[api create plan] type", e));
+    }
     if (crewRow && me) {
       const plan = await store.getPlanBySlug(made.slug);
       if (plan) {
