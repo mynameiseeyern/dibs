@@ -108,8 +108,6 @@ function PlanFlow() {
   const [time, setTime] = useState<string | null>(null);
   const [exact, setExact] = useState(false);
   const [where, setWhere] = useState<Where | null>(null);
-  /** Who it's for (ARV-45): sets the plan's defaults. Hosting leans to "I've got a place". */
-  const [type, setType] = useState<PlanType>("group");
   /** Dibby was picked on the first question ("Not sure? Let Dibby plan it"), not on "where". */
   const [viaDibby, setViaDibby] = useState(false);
   // Apple 5.1.2(i): say who gets it and ask before anything goes to the AI provider. Once per phone.
@@ -137,6 +135,8 @@ function PlanFlow() {
   }, [step]);
   const [ask, setAsk] = useState("");
   const [spend, setSpend] = useState<1 | 2 | 3 | null>(null);
+  /** Who it's for (ARV-45): sets the plan's defaults. Hosting leans to "I've got a place". */
+  const [type, setType] = useState<PlanType>("group");
   const [first, setFirst] = useState("");
   const [last, setLast] = useState("");
   const [error, setError] = useState<{ msg: string; step: Step } | null>(null);
