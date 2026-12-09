@@ -334,6 +334,8 @@ function PlanFlow() {
                   <Choice key={i.label} label={i.label} selected={title === i.label} onPress={() => answerWhat(i.label)} />
                 ))}
               </View>
+              {/* A crew plan is already for the crew, so it doesn't ask. Hosts can still change it in Edit plan. */}
+              {crewId ? null : (
               <View className="gap-2">
                 <Text className="text-label-sm text-text-sub-600">Who&rsquo;s it for?</Text>
                 <SegmentedControl.Root
@@ -356,6 +358,7 @@ function PlanFlow() {
                 </SegmentedControl.Root>
                 <Text className="text-paragraph-xs text-text-sub-600">{TYPE_HINT[type]}</Text>
               </View>
+              )}
               <Pressable
                 accessibilityRole="button"
                 onPress={() =>
