@@ -1,6 +1,7 @@
 "use server";
 
 import { FILTERED_NOTE, isFiltered } from "@dibs/shared/moderation";
+import { receipts } from "@/lib/receipts";
 import { FORMER_MEMBER, MAX_SPOTS, MIN_SPOTS, canDeletePlan } from "@dibs/shared/plans";
 import { fillFromWaitlist } from "@/lib/plan-ops";
 import { MULTI_VOTES, maxVotes } from "@dibs/shared/votes";
@@ -415,6 +416,8 @@ export async function deletePlan(slug: string): Promise<{ error?: string }> {
   if (!canDeletePlan(view.me, view.members, bills.length)) {
     return { error: view.me.role !== "organiser" ? "Only the organiser can delete it." : "People are on it now, so call it off instead. That way nobody's left wondering." };
   }
+  // Receipt photos (ARV-33) live in storage, not in the plan's rows.
+  await receipts.removePhotos(view.plan.id).catch(() => {});
   await store.deletePlan(view.plan.id);
   revalidatePath("/");
   return {};

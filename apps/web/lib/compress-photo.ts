@@ -11,9 +11,10 @@ const TARGET_BYTES = 700 * 1024;
  * JPEG at 80% (lower if it's still big). Drawing it onto a canvas keeps only the pixels, so the
  * GPS, camera and other details in the original never leave the phone. Turned the right way up.
  */
-export async function compressPhoto(file: File): Promise<{ blob: Blob; width: number; height: number; glow: string | null }> {
+export async function compressPhoto(file: File, opts: { maxEdge?: number } = {}): Promise<{ blob: Blob; width: number; height: number; glow: string | null }> {
   const source = await decode(file);
-  const scale = Math.min(1, MAX_EDGE / Math.max(source.width, source.height));
+  // A receipt keeps more pixels, so the small print stays readable.
+  const scale = Math.min(1, (opts.maxEdge ?? MAX_EDGE) / Math.max(source.width, source.height));
   const width = Math.max(1, Math.round(source.width * scale));
   const height = Math.max(1, Math.round(source.height * scale));
   const canvas = document.createElement("canvas");
