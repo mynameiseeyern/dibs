@@ -40,6 +40,11 @@ describe("readPlanText", () => {
   it("never makes up a day or a time", () => {
     expect(read("bowling")).toEqual({ title: "Bowling", category: "Games", date: null, time: null, area: null });
   });
+  it("knows a night out", () => {
+    expect(read("clubbing sat").category).toBe("Clubbing");
+    expect(read("drinks then dancing").category).toBe("Clubbing");
+    expect(read("book club").category).not.toBe("Clubbing");
+  });
   it("only takes a capitalised area after in", () => {
     expect(read("picnic in the park").area).toBeNull();
     expect(read("picnic in Centennial Park").area).toBe("Centennial Park");

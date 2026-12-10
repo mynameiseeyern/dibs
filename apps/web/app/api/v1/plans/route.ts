@@ -5,6 +5,7 @@ import { BANNED_NOTE, isBanned } from "@/lib/moderation";
 import { crewPermissions } from "@dibs/shared/crews";
 import { crews } from "@/lib/crews";
 import { DEFAULT_TYPE, isPlanType } from "@dibs/shared/plan-types";
+import { rememberCategory } from "@dibs/shared/plans";
 import { setPlanType } from "@/lib/plan-types";
 import { crewBrief } from "@/lib/crew-memory";
 import { pushToUsers } from "@/lib/push";
@@ -23,7 +24,7 @@ export async function POST(req: Request) {
   const input = readNewPlan(body);
   const problem = checkNewPlan(input);
   if (problem) return apiJson(problem, 400);
-  if (isFiltered(input.title, input.ask, input.place?.name, input.place?.address, text(body.first, 40), text(body.last, 40))) return apiJson({ error: FILTERED_NOTE, field: "title" }, 400);
+  if (isFiltered(input.title, input.category, input.ask, input.place?.name, input.place?.address, text(body.first, 40), text(body.last, 40))) return apiJson({ error: FILTERED_NOTE, field: "title" }, 400);
 
   let host: Host;
   let guestToken: string | undefined;
@@ -62,6 +63,12 @@ export async function POST(req: Request) {
     if (isPlanType(body.type) && body.type !== DEFAULT_TYPE) {
       const made_ = await store.getPlanBySlug(made.slug);
       if (made_) await setPlanType(made_, body.type).catch((e) => console.error("[api create plan] type", e));
+    }
+    // A made-up category becomes one of their presets, like on the web (afterCreate in app/actions.ts).
+    if (me && input.category) {
+      const saved = (await store.getProfile(me.id).catch(() => null))?.plan_categories ?? [];
+      const next = rememberCategory(saved, input.category);
+      if (next.join("\n") !== saved.join("\n")) await store.setSavedCategories(me.id, next).catch((e) => console.error("[api create plan] category", e));
     }
     if (crewRow && me) {
       const plan = await store.getPlanBySlug(made.slug);

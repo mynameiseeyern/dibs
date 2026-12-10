@@ -181,6 +181,7 @@ export function wrapState(plan: { status: string; starts_at: string | null }, no
 export const PLAN_CATEGORIES = [
   { label: "Food", icon: "ri-restaurant-2-line" },
   { label: "Drinks", icon: "ri-goblet-line" },
+  { label: "Clubbing", icon: "ri-music-2-line" },
   { label: "Coffee", icon: "ri-cup-line" },
   { label: "Walk", icon: "ri-walk-line" },
   { label: "Run", icon: "ri-run-line" },

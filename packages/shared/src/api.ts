@@ -68,6 +68,8 @@ export interface Me {
   id: string;
   email: string | null;
   name: { first: string; last: string } | null;
+  /** Categories they've made up, newest first: shown as presets when they make a plan. Missing on older servers. */
+  saved_categories?: string[];
 }
 
 /** `GET /api/v1/me/account`: what the web's /account shows, for whoever's on this phone. */
