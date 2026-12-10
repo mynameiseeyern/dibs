@@ -130,7 +130,8 @@ plans list, and "Not now" is remembered. Once allowed, the phone registers its t
 Setup, once:
 1. Apply `supabase/migrations/0028_push_tokens.sql`.
 2. iOS: `npx eas-cli credentials -p ios` and let EAS make a push key (or say yes when `eas build` asks).
-3. Android: a Firebase project with an Android app `social.dibby.app`, then upload its FCM V1
-   service account key with `npx eas-cli credentials -p android` (Push Notifications). Put
-   `google-services.json` in this folder and set `android.googleServicesFile` in `app.json`.
+3. Android: the Firebase project is `dibby-2f7aa` (Android app `social.dibby.app`; Analytics and
+   Gemini off). Its `google-services.json` is committed here and set as `android.googleServicesFile`;
+   it isn't a secret, it ships inside every APK. Upload the FCM V1 service account key with
+   `npx eas-cli credentials -p android` (Push Notifications). That key is a secret: never commit it.
 4. Pushes need a development build; Expo Go on Android can't receive them.

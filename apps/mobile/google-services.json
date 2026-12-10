@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "584453350389",
+    "project_id": "dibby-2f7aa",
+    "storage_bucket": "dibby-2f7aa.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:584453350389:android:14d4a48bcec34f8184b6bc",
+        "android_client_info": {
+          "package_name": "social.dibby.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDZVFa76qk0lgvi8TBKozQuF_fJWBCo60I"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
