@@ -93,6 +93,7 @@ Builds run in the cloud on EAS, so no Xcode or Android Studio needed. From `apps
 | `production` | Store builds (iOS `.ipa`, Android `.aab`), build number bumped automatically | `npx eas-cli build --profile production --platform all` |
 | — | Send the latest production build to TestFlight / Play internal testing | `npx eas-cli submit --platform ios` (or `android`) |
 | `production` | iOS build on GitHub's Mac runner, straight to TestFlight (no Expo queue, free while the repo is public) | Actions → "Build iOS for TestFlight" → Run workflow |
+| `production` | Android `.aab` on GitHub's Linux runner (no Expo queue), kept as a run artifact; tick "Send to Play" once the first upload is done | Actions → "Build Android for Play" → Run workflow |
 | — | Push a JS-only change to installed apps, no review | `npx eas-cli update --channel production` |
 
 The first Android upload has to be done by hand in Play Console (download the `.aab` from the EAS build page); `eas submit` works after that.

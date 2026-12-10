@@ -1,0 +1,71 @@
+# Builds the Android app (.aab) on GitHub's own Linux runner: no waiting in Expo's build queue, no
+# EAS build credits. Run it by hand from the Actions tab → "Build Android for Play" → Run workflow,
+# whenever a native change lands (a new native module, app.json, a permission). JS-only changes go
+# out as updates (publish-app-update.yml).
+#
+# Uses the same EXPO_TOKEN secret. The upload keystore lives on EAS (made on the first build), and the
+# version code goes up on EAS (autoIncrement).
+#
+# The very first upload to Play Console has to be done by hand: download the .aab from this run's
+# Artifacts. After that, tick "Send to Play" and eas submit uploads it with the Google service account
+# key stored on EAS (`npx eas-cli credentials -p android`), to the track in eas.json.
+name: Build Android for Play
+
+on:
+  workflow_dispatch:
+    inputs:
+      submit:
+        description: Send the build to Play Console (only after the first manual upload)
+        type: boolean
+        default: false
+
+concurrency:
+  group: build-android
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - uses: android-actions/setup-android@v3
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+          packager: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build
+        working-directory: apps/mobile
+        env:
+          EAS_LOCAL_BUILD_ARTIFACTS_DIR: ${{ runner.temp }}/build
+        run: eas build --platform android --profile production --local --non-interactive
+
+      - name: Keep the .aab (Actions → this run → Artifacts)
+        uses: actions/upload-artifact@v4
+        with:
+          name: dibby-android
+          path: ${{ runner.temp }}/build/*.aab
+          retention-days: 14
+
+      - name: Send to Play Console
+        if: ${{ inputs.submit }}
+        working-directory: apps/mobile
+        run: eas submit --platform android --profile production --path "$(ls ${{ runner.temp }}/build/*.aab | head -n 1)" --non-interactive
