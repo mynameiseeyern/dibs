@@ -76,7 +76,7 @@ export default function Terms() {
 
       <h2>Leaving, and changes to these terms</h2>
       <p>
-        You can stop using Dibby or delete your account from <a href="/account">You</a> any time. If we change these terms in a big way,
+        You can stop using Dibby or delete your account from the <a href="/account">You</a> tab at any time. If we change these terms in a big way,
         we&rsquo;ll say so in the app or by email first. These terms are governed by the laws of New South Wales, Australia.
       </p>
 
