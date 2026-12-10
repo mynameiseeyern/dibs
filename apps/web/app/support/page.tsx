@@ -50,7 +50,7 @@ export default function Support() {
         payment, sort it with the person you paid, or email us if you think someone&rsquo;s misusing the app.
       </p>
 
-      <h2>Deleting your account</h2>
+      <h2 id="delete-account">Deleting your account</h2>
       <p>
         In the app: Your account → Delete my account. On the web: <a href="/account">dibby.social/account</a>. It removes your account and what&rsquo;s
         tied to it. See <a href="/privacy">Privacy</a> for exactly what goes and what stays.
