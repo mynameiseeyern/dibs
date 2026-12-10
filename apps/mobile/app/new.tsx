@@ -331,7 +331,17 @@ function PlanFlow() {
               {nudge ? <Text className="text-paragraph-md text-text-sub-600">{nudge}</Text> : null}
               <View className="flex-row flex-wrap gap-2">
                 {IDEAS.map((i) => (
-                  <Choice key={i.label} label={i.label} selected={title === i.label} onPress={() => answerWhat(i.label)} />
+                  <Choice
+                    key={i.label}
+                    label={i.label}
+                    selected={draft.trim() === i.label}
+                    // Picks it (or unpicks it). Only Continue moves on.
+                    onPress={() => {
+                      setDraft(draft.trim() === i.label ? "" : i.label);
+                      setNudge(null);
+                      setError(null);
+                    }}
+                  />
                 ))}
               </View>
               {/* A crew plan is already for the crew, so it doesn't ask. Hosts can still change it in Edit plan. */}

@@ -364,7 +364,16 @@ export function PlanFlow({ organising, searchPass, initialAsk }: { organising: O
             </div>
             <div className="pf-chips">
               {IDEAS.map((i) => (
-                <Chip key={i.label} on={title === i.label} onClick={() => answerWhat(i.label)}>
+                <Chip
+                  key={i.label}
+                  on={draft.trim() === i.label}
+                  // Picks it (or unpicks it). Only Continue moves on.
+                  onClick={() => {
+                    setDraft(draft.trim() === i.label ? "" : i.label);
+                    setNudge(null);
+                    if (err?.field === "title") setErr(null);
+                  }}
+                >
                   {i.label}
                 </Chip>
               ))}
