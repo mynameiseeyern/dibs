@@ -4,8 +4,9 @@
 // One button the whole time, Start a crew.
 //
 // The crew is three Dibby-shaped mates in their own colours (Sam violet, Mia rose, Jess sky), the
-// same ones in every scene. Lime Dibby only turns up as the helper. Their colours are baked into
-// assets/dibby/crew by scripts/tint-crew.py, since React Native can't hue-shift an image.
+// same ones in every scene. Lime Dibby only turns up as the helper. Their colours are baked in by
+// scripts/tint-crew.py, since React Native can't hue-shift an image: stills in assets/dibby/crew, and
+// the animated ones on the website (apps/web/public/dibby/crew), loaded and cached when Crews opens.
 //
 // Each scene is laid out on a fixed 390×480 board and scaled to fit whatever room the stage has, so
 // it looks the same on a small phone. Reduce Motion: the scenes still change, nothing flies in.
@@ -34,23 +35,33 @@ import Svg, { Path } from "react-native-svg";
 import type { MonogramColour } from "@dibs/shared/types";
 import * as Button from "@/components/ui/button";
 import { MotionView } from "@/lib/motion";
+import { API_URL } from "@/lib/api";
 import { useColour } from "@/lib/theme";
 import { cn } from "@/utils/cn";
 import { Monogram } from "./monogram";
 
-const CREW = {
-  skyLook: require("../../assets/dibby/crew/sky-look.webp"),
-  roseTalk: require("../../assets/dibby/crew/rose-talk-hi.webp"),
-  violetHi: require("../../assets/dibby/crew/violet-hi.webp"),
-  violetCheer: require("../../assets/dibby/crew/violet-cheer.png"),
-  roseThumbs: require("../../assets/dibby/crew/rose-thumbs.png"),
-  skyHop: require("../../assets/dibby/crew/sky-hop.webp"),
-  violetPoint: require("../../assets/dibby/crew/violet-point.webp"),
-  roseLook: require("../../assets/dibby/crew/rose-look.png"),
-  skyShrug: require("../../assets/dibby/crew/sky-shrug.png"),
-  skyPhone: require("../../assets/dibby/crew/sky-phone.webp"),
-  dibbyThink: require("../../assets/dibby/motion/talk-think.webp"),
+/**
+ * A mate's pose. Stills ship in the app. The animated ones are on the website (dibby.social/dibby/crew),
+ * cached on the phone after the first look, with a still of their first frame shown until they load,
+ * so they don't add 2 MB to the download and the scene still works offline.
+ */
+type Pose = { still: number; clip?: string };
+const clip = (name: string) => `${API_URL}/dibby/crew/${name}.webp`;
+const CREW: Record<string, Pose> = {
+  skyLook: { still: require("../../assets/dibby/crew/sky-look-still.webp"), clip: clip("sky-look") },
+  roseTalk: { still: require("../../assets/dibby/crew/rose-talk-hi-still.webp"), clip: clip("rose-talk-hi") },
+  violetHi: { still: require("../../assets/dibby/crew/violet-hi-still.webp"), clip: clip("violet-hi") },
+  violetCheer: { still: require("../../assets/dibby/crew/violet-cheer.webp") },
+  roseThumbs: { still: require("../../assets/dibby/crew/rose-thumbs.webp") },
+  skyHop: { still: require("../../assets/dibby/crew/sky-hop-still.webp"), clip: clip("sky-hop") },
+  violetPoint: { still: require("../../assets/dibby/crew/violet-point-still.webp"), clip: clip("violet-point") },
+  roseLook: { still: require("../../assets/dibby/crew/rose-look.webp") },
+  skyShrug: { still: require("../../assets/dibby/crew/sky-shrug.webp") },
+  skyPhone: { still: require("../../assets/dibby/crew/sky-phone-still.webp"), clip: clip("sky-phone") },
+  // Dibby himself: already in the app for making a plan.
+  dibbyThink: { still: require("../../assets/dibby/motion/talk-think.webp") },
 };
+const CLIPS = Object.values(CREW).flatMap((p) => (p.clip ? [p.clip] : []));
 
 /** How long each scene plays before the next. */
 const SCENE_MS = 4600;
@@ -72,6 +83,11 @@ export function CrewsIntro() {
   const [scene, setScene] = useState(0);
   const [playing, setPlaying] = useState(true);
   const [board, setBoard] = useState(1);
+
+  // Fetch every clip now, so later scenes don't wait on the network.
+  useEffect(() => {
+    Image.prefetch(CLIPS, "disk").catch(() => {});
+  }, []);
 
   // Only plays while the tab's on screen; coming back starts from where it was.
   useFocusEffect(
@@ -192,8 +208,21 @@ function At({ x, y, delay = 0, enter, kind = "rise", children }: { x: number; y:
   );
 }
 
-function Mate({ source, size, w, h }: { source: number; size?: number; w?: number; h?: number }) {
-  return <Image source={source} style={{ width: w ?? size, height: h ?? size }} contentFit="contain" accessible={false} />;
+function Mate({ source, size, w, h }: { source: Pose; size?: number; w?: number; h?: number }) {
+  const style = { width: w ?? size, height: h ?? size };
+  if (!source.clip) return <Image source={source.still} style={style} contentFit="contain" accessible={false} />;
+  return (
+    <Image
+      source={{ uri: source.clip }}
+      placeholder={source.still}
+      placeholderContentFit="contain"
+      cachePolicy="disk"
+      transition={0}
+      style={style}
+      contentFit="contain"
+      accessible={false}
+    />
+  );
 }
 
 function Tag({ children, lime }: { children: string; lime?: boolean }) {
