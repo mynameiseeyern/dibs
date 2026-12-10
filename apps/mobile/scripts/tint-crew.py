@@ -21,8 +21,14 @@ from PIL import Image, ImageFilter
 from scipy.ndimage import distance_transform_edt
 
 HERE = Path(__file__).resolve().parent
+REPO = HERE.parent.parent.parent
 DIBBY = HERE.parent / "assets" / "dibby"
+STILLS = REPO / "packages" / "ui" / "assets" / "dibby" / "stills"
+# Stills ship in the app. The animated ones are served from the website (dibby.social/dibby/crew/) and
+# cached on the phone, so they don't add 2 MB to the download; a still of each one's first frame ships
+# in the app and shows until it's loaded.
 OUT = DIBBY / "crew"
+WEB = REPO / "apps" / "web" / "public" / "dibby" / "crew"
 
 # hue-rotate degrees, saturate, brightness. Checked against the lilac, peach and sky scene backgrounds.
 TINTS = {
@@ -31,18 +37,19 @@ TINTS = {
     "sky": (125, 1.1, 1.0),
 }
 
-# (colour, source pose under assets/dibby, output name). Animated .webp stay animated.
+# (colour, source, output name). Sources: the app's animated clips (assets/dibby/motion) and the
+# masters in packages/ui/assets/dibby/stills.
 POSES = [
-    ("sky", "motion/look.webp", "sky-look.webp"),
-    ("rose", "motion/talk-hi.webp", "rose-talk-hi.webp"),
-    ("violet", "motion/hi.webp", "violet-hi.webp"),
-    ("violet", "cheer.png", "violet-cheer.png"),
-    ("rose", "thumbs.png", "rose-thumbs.png"),
-    ("sky", "motion/hop.webp", "sky-hop.webp"),
-    ("violet", "motion/point.webp", "violet-point.webp"),
-    ("rose", "look.png", "rose-look.png"),
-    ("sky", "shrug.png", "sky-shrug.png"),
-    ("sky", "motion/phone.webp", "sky-phone.webp"),
+    ("sky", DIBBY / "motion/look.webp", "sky-look.webp"),
+    ("rose", DIBBY / "motion/talk-hi.webp", "rose-talk-hi.webp"),
+    ("violet", DIBBY / "motion/hi.webp", "violet-hi.webp"),
+    ("violet", STILLS / "cheer.png", "violet-cheer.webp"),
+    ("rose", STILLS / "thumbs.png", "rose-thumbs.webp"),
+    ("sky", DIBBY / "motion/hop.webp", "sky-hop.webp"),
+    ("violet", DIBBY / "motion/point.webp", "violet-point.webp"),
+    ("rose", STILLS / "look.png", "rose-look.webp"),
+    ("sky", STILLS / "shrug.png", "sky-shrug.webp"),
+    ("sky", DIBBY / "motion/phone.webp", "sky-phone.webp"),
 ]
 
 # Animated poses are shown at about 180pt, so 240px (the figure fills about two thirds of it) is sharp enough on a phone
@@ -91,21 +98,28 @@ def tint(frame: Image.Image, m: np.ndarray) -> Image.Image:
 
 def main() -> None:
     OUT.mkdir(exist_ok=True)
+    WEB.mkdir(parents=True, exist_ok=True)
     for colour, src, name in POSES:
         m = matrix(*TINTS[colour])
-        im = Image.open(DIBBY / src)
-        dest = OUT / name
+        im = Image.open(src)
         if getattr(im, "n_frames", 1) > 1:
-            frames, durations = [], []
+            dest = WEB / name
             scale = ANIM_SIZE / max(im.size)
             size = (round(im.size[0] * scale), round(im.size[1] * scale))
+            # The first frame, for the app to show until the clip's loaded.
+            im.seek(0)
+            tint(im, m).resize(size, Image.LANCZOS).save(OUT / name.replace(".webp", "-still.webp"), quality=88, alpha_quality=100, method=6)
+            frames, durations = [], []
             for i in range(im.n_frames):
                 im.seek(i)
                 frames.append(tint(im, m).resize(size, Image.LANCZOS))
                 durations.append(im.info.get("duration", 40))
             frames[0].save(dest, save_all=True, append_images=frames[1:], duration=durations, loop=0, quality=62, method=4, alpha_quality=90)
         else:
-            tint(im, m).save(dest, optimize=True)
+            dest = OUT / name
+            # Shown at up to about 150pt, so 480px is plenty.
+            im.thumbnail((480, 480), Image.LANCZOS)
+            tint(im, m).save(dest, quality=88, alpha_quality=100, method=6)
         print(f"{name}: {dest.stat().st_size // 1024} KB")
 
 
