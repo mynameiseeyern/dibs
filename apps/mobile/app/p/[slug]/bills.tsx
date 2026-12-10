@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Linking, Pressable, RefreshControl, ScrollView, Share, Text, View } from "react-native";
+import { ActivityIndicator, Linking, Pressable, RefreshControl, ScrollView, Text, View } from "react-native";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { Image } from "expo-image";
 import * as Haptics from "expo-haptics";
@@ -16,6 +16,7 @@ import * as Input from "@/components/ui/input";
 import * as LinkButton from "@/components/ui/link-button";
 import { toast } from "@/components/ui/toast";
 import { billsAction, getBills, receiptImage } from "@/lib/bills";
+import { copyText } from "@/lib/copy";
 import { cn } from "@/utils/cn";
 
 type Detail = BillsDetail;
@@ -329,9 +330,25 @@ export default function Bills() {
   );
 }
 
-/** Who to pay, how (PayID, FPS, PayPal…), the amount and a reference. Tap one to copy or share it; a link opens. */
+/**
+ * Who to pay, how (PayID, FPS, PayPal…), the amount and a reference. Tap one to copy it, then flick
+ * to the banking app and paste; a link (PayPal.Me…) opens, and holding it copies the link.
+ */
 function PayRows({ pay, cents, title }: { pay: PayTo; cents: number; title: string }) {
   const ref = `Dibby ${title}`.slice(0, 35);
+  const [copied, setCopied] = useState<string | null>(null);
+  useEffect(() => {
+    if (!copied) return;
+    const t = setTimeout(() => setCopied(null), 1500);
+    return () => clearTimeout(t);
+  }, [copied]);
+  const copy = async (label: string, value: string) => {
+    if (await copyText(value)) {
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      setCopied(label);
+      toast.success(`${label} copied`);
+    }
+  };
   const rows: [string, string, string | null][] = [
     ["Pay to", pay.name, null],
     [pay.label ?? "PayID", pay.payid, pay.link ?? null],
@@ -344,16 +361,20 @@ function PayRows({ pay, cents, title }: { pay: PayTo; cents: number; title: stri
         <Pressable
           key={label}
           accessibilityRole={link ? "link" : "button"}
-          accessibilityLabel={link ? `${label}: ${value}. Tap to open` : `${label}: ${value}. Tap to copy`}
-          // The share sheet has Copy, and needs no new native module (that'd mean a new build).
-          onPress={() => (link ? Linking.openURL(link).catch(() => Share.share({ message: link })) : Share.share({ message: value }))}
+          accessibilityLabel={link ? `${label}: ${value}. Tap to open, hold to copy` : `${label}: ${value}. Tap to copy`}
+          onPress={() => (link ? Linking.openURL(link).catch(() => copy(label, link)) : copy(label, value))}
+          onLongPress={link ? () => copy(label, link) : undefined}
           className={cn("min-h-12 flex-row items-center gap-3 px-3 py-2 active:bg-bg-weak-50", i > 0 && "border-t border-stroke-soft-200")}
         >
           <View className="flex-1">
             <Text className="text-paragraph-xs text-text-sub-600">{label}</Text>
             <Text className={cn("text-label-md text-text-strong-950", label === "Amount" && "text-number-md")}>{value}</Text>
           </View>
-          <Icon name={link ? "external-link-line" : "file-copy-line"} className="text-[18px] leading-[18px] text-text-soft-400" />
+          {copied === label ? (
+            <Icon name="check-line" className="text-[18px] leading-[18px] text-success-base" />
+          ) : (
+            <Icon name={link ? "external-link-line" : "file-copy-line"} className="text-[18px] leading-[18px] text-text-soft-400" />
+          )}
         </Pressable>
       ))}
     </View>
