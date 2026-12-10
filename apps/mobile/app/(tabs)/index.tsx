@@ -15,6 +15,7 @@ import { PushAsk } from "@/components/dibby/push-ask";
 import { PlanCard, PlanCardSkeleton, type PlanFact } from "@/components/dibby/plan-card";
 import * as Avatar from "@/components/ui/avatar";
 import * as AvatarGroup from "@/components/ui/avatar-group";
+import * as Badge from "@/components/ui/badge";
 import * as Button from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import * as LinkButton from "@/components/ui/link-button";
@@ -24,7 +25,7 @@ import { SwipeRow } from "@/components/dibby/swipe-row";
 import { EmojiRain } from "@/components/dibby/emoji-rain";
 import { UndoBar } from "@/components/dibby/undo-bar";
 import { PlanPeek } from "@/components/dibby/plan-peek";
-import { homeHeadline } from "@/lib/home-headline";
+import { homeHeadline, type Headline as HomeHeadline } from "@/lib/home-headline";
 import { CrewsStrip } from "@/components/dibby/crews-strip";
 import { InboxRow } from "@/components/dibby/inbox-row";
 import { Choice } from "@/components/dibby/flow";
@@ -384,19 +385,32 @@ function MyPlans({ signedIn }: { signedIn: boolean }) {
   );
 }
 
+const STAT_COLOUR = { week: "primary", shaping: "faded", votes: "primary", sortOut: "warning" } as const;
+
 /**
- * The big line at the top: what's next, in words ("Next hang's Fri arvo."), and how the week's
- * looking under it. Rewrites itself (with a little drop-in) when something changes.
+ * The big line at the top: what's next, in words ("Next hang's Fri arvo."), with the when in violet,
+ * and the week's counts as pills under it. Rewrites itself (with a little drop-in) when something changes.
  */
-function Headline({ title, sub }: { title: string; sub: string }) {
+function Headline({ title, lead, when, stats, note, sub }: HomeHeadline) {
   return (
-    <View className="gap-1 pb-1 pt-2">
-      <Reanimated.Text key={title} entering={FadeInDown.duration(260)} accessibilityRole="header" className="font-display text-[34px] leading-[38px] text-text-strong-950">
-        {title}
+    <View className="gap-3 pb-1 pt-2" accessible accessibilityRole="header" accessibilityLabel={sub ? `${title} ${sub}` : title} accessibilityLiveRegion="polite">
+      <Reanimated.Text key={title} entering={FadeInDown.duration(260)} className="font-display text-[34px] leading-[38px] text-text-strong-950">
+        {lead}
+        {when ? <Text className="text-primary-base">{when}</Text> : null}
+        {when ? "." : null}
       </Reanimated.Text>
-      {sub ? (
-        <Reanimated.Text key={sub} entering={FadeIn.duration(260)} accessibilityLiveRegion="polite" className="text-paragraph-md text-text-sub-600">
-          {sub}
+      {stats.length ? (
+        <Reanimated.View key={sub} entering={FadeIn.duration(260)} className="flex-row flex-wrap gap-2">
+          {stats.map((s) => (
+            <Badge.Root key={s.key} size="medium" variant="lighter" color={STAT_COLOUR[s.key]}>
+              <Badge.Icon name={s.icon} />
+              {s.label}
+            </Badge.Root>
+          ))}
+        </Reanimated.View>
+      ) : note ? (
+        <Reanimated.Text key={note} entering={FadeIn.duration(260)} className="text-paragraph-md text-text-sub-600">
+          {note}
         </Reanimated.Text>
       ) : null}
     </View>
