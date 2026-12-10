@@ -1,16 +1,17 @@
 """The Crews intro's mates: Dibby's poses recoloured violet, rose and sky (components/dibby/crews-intro.tsx).
 
-React Native can't hue-shift an image, so the colours are baked in here. Each pose goes through the same
-maths as CSS `filter: hue-rotate() saturate() brightness()` (the Filter Effects spec's matrices), frame by
-frame for the animated ones, and lands in assets/dibby/crew/. Lime stays Dibby's own colour: in the intro
-he's the helper, and the mates are the crew.
+React Native can't hue-shift an image, so the colours are baked in here, with the same maths as CSS
+`filter: hue-rotate() saturate() brightness()` (the Filter Effects spec's matrices). Lime stays Dibby's
+own colour: in the intro he's the helper, and the mates are the crew.
+
+Everything comes from the 1024px masters in packages/ui/assets/dibby/stills and is saved at 640px, so
+the mates are sharp at the ~210pt they're shown at on a 3x screen. (The animated clips only go up to
+336-480px, which looked soft at that size, so the intro uses stills and moves them itself.) Edges are
+cleaned as they go: the masters carry a dark rim from the background they were cut from.
 
     python3 apps/mobile/scripts/tint-crew.py
 
-It also cleans the edges as it goes (the same as scripts/clean-dibby-edges.py on the fix/dibby-edges
-branch): the source cut-outs carry a dark rim, which shows as a wavy outline on a light screen.
-
-Needs Pillow, numpy and scipy. Run it again if a source pose changes.
+Needs Pillow, numpy and scipy. Run it again if a master pose changes.
 """
 
 import math
@@ -24,37 +25,32 @@ HERE = Path(__file__).resolve().parent
 REPO = HERE.parent.parent.parent
 DIBBY = HERE.parent / "assets" / "dibby"
 STILLS = REPO / "packages" / "ui" / "assets" / "dibby" / "stills"
-# Stills ship in the app. The animated ones are served from the website (dibby.social/dibby/crew/) and
-# cached on the phone, so they don't add 2 MB to the download; a still of each one's first frame ships
-# in the app and shows until it's loaded.
 OUT = DIBBY / "crew"
-WEB = REPO / "apps" / "web" / "public" / "dibby" / "crew"
 
-# hue-rotate degrees, saturate, brightness. Checked against the lilac, peach and sky scene backgrounds.
+# hue-rotate degrees, saturate, brightness. Checked against the lilac, peach, sky and lime backgrounds.
 TINTS = {
     "violet": (195, 1.9, 0.86),
     "rose": (255, 1.2, 1.0),
     "sky": (125, 1.1, 1.0),
+    "lime": (0, 1.0, 1.0),
 }
 
-# (colour, source, output name). Sources: the app's animated clips (assets/dibby/motion) and the
-# masters in packages/ui/assets/dibby/stills.
+# (colour, master pose, output name), in the order the scenes use them.
 POSES = [
-    ("sky", DIBBY / "motion/look.webp", "sky-look.webp"),
-    ("rose", DIBBY / "motion/talk-hi.webp", "rose-talk-hi.webp"),
-    ("violet", DIBBY / "motion/hi.webp", "violet-hi.webp"),
-    ("violet", STILLS / "cheer.png", "violet-cheer.webp"),
-    ("rose", STILLS / "thumbs.png", "rose-thumbs.webp"),
-    ("sky", DIBBY / "motion/hop.webp", "sky-hop.webp"),
-    ("violet", DIBBY / "motion/point.webp", "violet-point.webp"),
-    ("rose", STILLS / "look.png", "rose-look.webp"),
-    ("sky", STILLS / "shrug.png", "sky-shrug.webp"),
-    ("sky", DIBBY / "motion/phone.webp", "sky-phone.webp"),
+    ("sky", "look", "sky-look"),
+    ("rose", "hi", "rose-hi"),
+    ("violet", "wave", "violet-wave"),
+    ("violet", "cheer", "violet-cheer"),
+    ("rose", "thumbs", "rose-thumbs"),
+    ("sky", "eat", "sky-eat"),
+    ("violet", "point", "violet-point"),
+    ("rose", "look", "rose-look"),
+    ("sky", "shrug", "sky-shrug"),
+    ("lime", "think", "dibby-think"),
+    ("sky", "phone", "sky-phone"),
 ]
 
-# Animated poses are shown at about 180pt, so 240px (the figure fills about two thirds of it) is sharp enough on a phone
-# and keeps the app download small.
-ANIM_SIZE = 240
+SIZE = 640
 
 
 def matrix(deg: float, sat: float, bright: float) -> np.ndarray:
@@ -97,30 +93,15 @@ def tint(frame: Image.Image, m: np.ndarray) -> Image.Image:
 
 
 def main() -> None:
+    for old in OUT.glob("*"):
+        old.unlink()
     OUT.mkdir(exist_ok=True)
-    WEB.mkdir(parents=True, exist_ok=True)
-    for colour, src, name in POSES:
-        m = matrix(*TINTS[colour])
-        im = Image.open(src)
-        if getattr(im, "n_frames", 1) > 1:
-            dest = WEB / name
-            scale = ANIM_SIZE / max(im.size)
-            size = (round(im.size[0] * scale), round(im.size[1] * scale))
-            # The first frame, for the app to show until the clip's loaded.
-            im.seek(0)
-            tint(im, m).resize(size, Image.LANCZOS).save(OUT / name.replace(".webp", "-still.webp"), quality=88, alpha_quality=100, method=6)
-            frames, durations = [], []
-            for i in range(im.n_frames):
-                im.seek(i)
-                frames.append(tint(im, m).resize(size, Image.LANCZOS))
-                durations.append(im.info.get("duration", 40))
-            frames[0].save(dest, save_all=True, append_images=frames[1:], duration=durations, loop=0, quality=62, method=4, alpha_quality=90)
-        else:
-            dest = OUT / name
-            # Shown at up to about 150pt, so 480px is plenty.
-            im.thumbnail((480, 480), Image.LANCZOS)
-            tint(im, m).save(dest, quality=88, alpha_quality=100, method=6)
-        print(f"{name}: {dest.stat().st_size // 1024} KB")
+    for colour, pose, name in POSES:
+        im = Image.open(STILLS / f"{pose}.png")
+        im = tint(im, matrix(*TINTS[colour])).resize((SIZE, SIZE), Image.LANCZOS)
+        dest = OUT / f"{name}.webp"
+        im.save(dest, quality=88, alpha_quality=100, method=6)
+        print(f"{dest.name}: {dest.stat().st_size // 1024} KB")
 
 
 if __name__ == "__main__":
