@@ -3,7 +3,7 @@ import Constants from "expo-constants";
 import * as ImagePicker from "expo-image-picker";
 import { Platform } from "react-native";
 import type { FeedbackContext, FeedbackKind, FeedbackThread, InboxResponse } from "@dibs/shared/inbox";
-import { call } from "./api";
+import { call, upload } from "./api";
 
 export const INBOX_NAME = "Updates and feedback";
 
@@ -33,7 +33,7 @@ export async function uploadShot(asset: { uri: string; mimeType?: string | null;
   const form = new FormData();
   // React Native's FormData takes a file as { uri, name, type }.
   form.append("photo", { uri: asset.uri, name: asset.fileName ?? (type === "image/png" ? "shot.png" : "shot.jpg"), type } as unknown as Blob);
-  return (await call<{ path: string }>("/api/v1/inbox/shots", { method: "POST", body: form })).path;
+  return (await upload<{ path: string }>("/api/v1/inbox/shots", form)).path;
 }
 
 export const shotUrl = (apiUrl: string, path: string) => `${apiUrl}/api/v1/inbox/shots?path=${encodeURIComponent(path)}`;
