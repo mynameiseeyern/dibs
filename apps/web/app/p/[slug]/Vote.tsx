@@ -6,7 +6,7 @@ import type { FormState } from "./actions";
 import { Fresh } from "@/components/moments/Fresh";
 import { PlacePicker, isTyped, pickArg } from "@/components/PlacePicker";
 import type { CustomPlace } from "@dibs/shared/plans";
-import { DibbyMark } from "@/components/Logo";
+import { DibbyMark, PickedByDibby } from "@/components/Logo";
 import { PlaceCard } from "@/components/maps/PlaceCard";
 import { PlaceDetailsSheet } from "@/components/maps/PlaceDetailsSheet";
 import { GoogleMaps } from "@/components/maps/GoogleMaps";
@@ -25,6 +25,8 @@ import { splitLeaders, voteStep } from "@dibs/shared/votes";
 export interface VoteRow extends PlanOption {
   votes: number;
   mine: boolean;
+  /** Dibby put this one on the vote (`lib/dibby-places.ts`). */
+  byDibby?: boolean;
 }
 
 export function VoteList({
@@ -199,6 +201,11 @@ export function VoteList({
     return (
       <article key={r.id} data-fresh-id={r.id} className={`vote-card vote-card--${layout}`} data-mine={r.mine || undefined} data-winning={winning || undefined} aria-label={r.label}>
         <PlaceCard placeId={r.place_id} name={r.label} address={r.note} layout={layout} />
+        {r.byDibby && (
+          <p className="vote-card__by paragraph-xs muted">
+            <PickedByDibby />
+          </p>
+        )}
         <div className="vote-card__actions">
           {total > 0 ? (
             <div className="vote-card__tally">
@@ -297,6 +304,7 @@ export function VoteList({
                   <RestRowLead
                     placeId={r.place_id}
                     label={r.label}
+                    byDibby={r.byDibby}
                     meta={`${r.votes === 0 ? "No votes yet" : `${r.votes} ${r.votes === 1 ? "vote" : "votes"}`}${alsoTied(r) ? " · also tied" : ""}`}
                   />
                 </button>

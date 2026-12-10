@@ -358,6 +358,10 @@ export const supabaseStore: Store = {
     const rows = must(await admin().from("messages").select("*").eq("plan_id", planId).order("created_at", { ascending: false }).limit(limit)) as Message[];
     return rows.reverse();
   },
+  async listDibbyTemplates(planId) {
+    const rows = must(await admin().from("messages").select("template").eq("plan_id", planId).eq("kind", "dibby").not("template", "is", null)) as { template: unknown }[];
+    return rows.map((r) => r.template);
+  },
   async addMessage({ planId, memberId, kind, body, mentionsDibby, auto, template }) {
     return must(
       await admin().from("messages").insert({ plan_id: planId, member_id: memberId, kind, body, mentions_dibby: Boolean(mentionsDibby), auto: Boolean(auto), template: template ?? null }).select().single()

@@ -180,6 +180,8 @@ export interface PlanDetail {
   directions?: string | null;
   /** A typed-in place's address (people in the plan only), shown under its name. */
   address?: string | null;
+  /** The set place is one Dibby put forward: "Picked by Dibby" under it. Missing on older servers. */
+  place_by_dibby?: boolean;
   /** An .ics for the plan (people in the plan, locked in with a time): opening it adds it to the calendar. */
   calendar?: string | null;
   /** With `calendar`: the plan on Google's and Outlook's own add-event pages, for people who don't use the phone's calendar. */
@@ -220,6 +222,8 @@ export interface PlanDetail {
       mine: boolean;
       /** Google's ID for a business picked on the map; null for one typed in. Load its card from `GET /api/v1/places/:id`. */
       place_id?: string | null;
+      /** Dibby put this one on the vote: "Picked by Dibby". Missing on older servers. */
+      by_dibby?: boolean;
     }[];
     /** How many have voted, out of how many can ("2 of 4 voted"). */
     voters?: number;

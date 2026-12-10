@@ -20,6 +20,7 @@
     "./photos": "./src/photos.ts",
     "./api": "./src/api.ts",
     "./votes": "./src/votes.ts",
+    "./dibby-places": "./src/dibby-places.ts",
     "./calendar": "./src/calendar.ts",
     "./merge": "./src/merge.ts",
     "./inapp": "./src/inapp.ts",

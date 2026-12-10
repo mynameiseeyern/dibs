@@ -673,6 +673,10 @@ gmp-place-details {
 .made__badge .db-icon { font-size: 28px; }
 .description-field { field-sizing: content; min-height: 4.5rem; max-height: 16rem; }
 .dibby-name { display: inline-flex; align-items: center; gap: 4px; vertical-align: -3px; }
+/* "Picked by Dibby", under a place Dibby put forward. Stays on one line so the face never splits from the name. */
+.picked-by-dibby { white-space: nowrap; }
+.vote-card__by { margin: 0; padding: 0 var(--space-3); }
+.vote-card--tile .vote-card__by { padding: 0 var(--space-2); }
 
 /* Plus-ones: the "Bringing someone?" switch under I'm in, and a named +1's row in who's going. */
 .plus-one { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-2); }

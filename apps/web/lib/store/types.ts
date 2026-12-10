@@ -157,6 +157,8 @@ export interface Store {
   trimVotes(planId: string, keep: number): Promise<void>;
 
   listMessages(planId: string, limit?: number): Promise<Message[]>;
+  /** The `template` of every message Dibby posted on a plan, however far back: for which places it put forward (`lib/dibby-places.ts`). */
+  listDibbyTemplates(planId: string): Promise<unknown[]>;
   deleteMessage(planId: string, messageId: string): Promise<void>;
   /**
    * Change a message's body or template (Dibby's confirm card and Undo). With `unless`, only
