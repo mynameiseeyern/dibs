@@ -8,7 +8,7 @@ import { API_URL } from "@/lib/api";
 export function Wordmark() {
   return (
     <View accessible accessibilityRole="header" accessibilityLabel="Dibby" className="min-h-11 flex-row items-center gap-2">
-      <Image source={require("../../assets/dibby/icon-192.png")} style={{ width: 32, height: 32, borderRadius: 8 }} accessible={false} />
+      <Image source={require("../../assets/dibby/icon-192.webp")} style={{ width: 32, height: 32, borderRadius: 8 }} accessible={false} />
       <Text className="font-display text-[28px] leading-[32px] tracking-[-0.5px] text-text-strong-950">dibby</Text>
     </View>
   );

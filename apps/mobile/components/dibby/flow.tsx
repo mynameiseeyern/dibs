@@ -49,15 +49,15 @@ export function useAfter(ms: number, key: string) {
 
 /** Dibby's poses (stills from the character library, apps/web/public/dibby). One per question. */
 export const DIBBY = {
-  face: require("../../assets/dibby/face.png"),
-  wave: require("../../assets/dibby/wave.png"),
-  hi: require("../../assets/dibby/hi.png"),
-  think: require("../../assets/dibby/think.png"),
-  phone: require("../../assets/dibby/phone.png"),
-  point: require("../../assets/dibby/point.png"),
-  look: require("../../assets/dibby/look.png"),
-  thumbs: require("../../assets/dibby/thumbs.png"),
-  shrug: require("../../assets/dibby/shrug.png"),
+  face: require("../../assets/dibby/face.webp"),
+  wave: require("../../assets/dibby/wave.webp"),
+  hi: require("../../assets/dibby/hi.webp"),
+  think: require("../../assets/dibby/think.webp"),
+  phone: require("../../assets/dibby/phone.webp"),
+  point: require("../../assets/dibby/point.webp"),
+  look: require("../../assets/dibby/look.webp"),
+  thumbs: require("../../assets/dibby/thumbs.webp"),
+  shrug: require("../../assets/dibby/shrug.webp"),
   /** Loops: only while loading, and the cheer when a plan's made. */
   thinking: require("../../assets/dibby/think-loop.webp"),
   cheer: require("../../assets/dibby/cheer.webp"),
