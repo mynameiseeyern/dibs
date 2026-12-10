@@ -43,8 +43,8 @@ export default function Privacy() {
         </li>
         <li>
           <strong>Your calendar link,</strong> if you have an account and turn it on. It&rsquo;s a private address your calendar app checks for
-          plans you&rsquo;re going to once they have a time. Anyone with the link can see those plans, so keep it to yourself. You can reset it on{" "}
-          <a href="/account">You</a> any time and the old link stops working.
+          plans you&rsquo;re going to once they have a time. Anyone with the link can see those plans, so keep it to yourself. You can reset it from{" "}
+          the <a href="/account">You</a> tab at any time and the old link stops working.
         </li>
         <li>
           <strong>Reports and blocks.</strong> If you report something, we keep the report, a copy of what it said and who sent it, so we can act on it. If you block someone,
@@ -126,7 +126,7 @@ export default function Privacy() {
           <strong>Guests:</strong> tap &ldquo;Remove me from this plan&rdquo; on a plan to delete your name and data from it.
         </li>
         <li>
-          <strong>Accounts:</strong> go to <a href="/account">You</a> and tap &ldquo;Delete my account&rdquo;. Your sign-in, email, payment details, calendar link and any date of
+          <strong>Accounts:</strong> go to the <a href="/account">You</a> tab and tap &ldquo;Delete my account&rdquo;. Your sign-in, email, payment details, calendar link and any date of
           birth you gave in the early beta are deleted. On plans you were part of, you show as &ldquo;Former member&rdquo;, so everyone else&rsquo;s bills still add up.
           Messages you sent in a plan&rsquo;s chat stay there for the group, under that name.
         </li>
