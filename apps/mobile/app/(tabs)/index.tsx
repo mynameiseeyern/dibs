@@ -362,14 +362,12 @@ function MyPlans({ signedIn }: { signedIn: boolean }) {
         )}
       </ScrollView>
       {undo ? <UndoBar key={undo.slug} text={`Can't go to ${undo.title}`} onUndo={undoIt} /> : null}
-      <View className="gap-3 p-4">
+      {/* Just the one button: plan links open straight in the app, so no "Got a plan link?" here. */}
+      <View className="p-4">
         <Button.Root variant="dibs" size="large" block onPress={() => router.push("/new")}>
           <Button.Icon name="add-line" />
           Start a plan
         </Button.Root>
-        <LinkButton.Root variant="gray" className="self-center" onPress={() => router.push("/open")}>
-          Got a plan link? Open it
-        </LinkButton.Root>
       </View>
       <PlanPeek
         plan={peek}
