@@ -1,4 +1,5 @@
 import * as ImagePicker from "expo-image-picker";
+import { canShrink, shrinkPhoto } from "./shrink";
 import type { BillsAction, BillsDetail } from "@dibs/shared/bills-api";
 import { API_URL, authHeaders, call, upload } from "./api";
 
@@ -21,8 +22,8 @@ const PHOTO_QUALITY = 0.35;
 
 /** Picks a photo of a receipt from the library (the system picker: no permission prompt). Re-encoded as a JPEG, which drops the GPS. */
 export async function pickReceipt(): Promise<{ uri: string } | null> {
-  const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: "images", allowsMultipleSelection: false, quality: PHOTO_QUALITY, exif: false });
-  return res.canceled || !res.assets[0] ? null : { uri: res.assets[0].uri };
+  const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: "images", allowsMultipleSelection: false, quality: canShrink ? 0.9 : PHOTO_QUALITY, exif: false });
+  return res.canceled || !res.assets[0] ? null : shrinkPhoto(res.assets[0]);
 }
 
 /**
@@ -32,8 +33,8 @@ export async function pickReceipt(): Promise<{ uri: string } | null> {
 export async function takeReceipt(): Promise<{ uri: string } | "denied" | null> {
   const perm = await ImagePicker.requestCameraPermissionsAsync();
   if (!perm.granted) return "denied";
-  const res = await ImagePicker.launchCameraAsync({ mediaTypes: "images", quality: PHOTO_QUALITY, exif: false });
-  return res.canceled || !res.assets[0] ? null : { uri: res.assets[0].uri };
+  const res = await ImagePicker.launchCameraAsync({ mediaTypes: "images", quality: canShrink ? 0.9 : PHOTO_QUALITY, exif: false });
+  return res.canceled || !res.assets[0] ? null : shrinkPhoto(res.assets[0]);
 }
 
 /** Scan a receipt (ARV-33): the photo, what it was for, and whether Dibby may read it. → its id. */
