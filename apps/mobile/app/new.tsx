@@ -9,7 +9,7 @@ import Animated, { Easing, FadeIn, FadeInDown, FadeInLeft, FadeInRight } from "r
 import type { NewPlanRequest, PlanSummary } from "@dibs/shared/api";
 import { TIME_PRESETS } from "@dibs/shared/daypart";
 import { readPlanText } from "@dibs/shared/plan-text";
-import { shareText } from "@dibs/shared/plans";
+import { CATEGORY_MAX, PLAN_CATEGORIES, cleanCategory, shareText } from "@dibs/shared/plans";
 import { PlanCard, type PlanFact } from "@/components/dibby/plan-card";
 import { Choice, DIBBY, Option, usePace, type Pose } from "@/components/dibby/flow";
 import { DayStrip } from "@/components/dibby/day-strip";
@@ -23,8 +23,11 @@ import { KeyboardRoot, KeyboardSpacer } from "@/components/dibby/keyboard-spacer
 import { AgreeLine } from "@/components/dibby/agree-line";
 import { AiConsent, hasAiConsent } from "@/components/dibby/ai-consent";
 import * as Button from "@/components/ui/button";
+import * as Divider from "@/components/ui/divider";
+import * as Input from "@/components/ui/input";
 import * as Hint from "@/components/ui/hint";
-import { Icon } from "@/components/ui/icon";
+import { Icon, type IconName } from "@/components/ui/icon";
+import { cn } from "@/utils/cn";
 import * as LinkButton from "@/components/ui/link-button";
 import * as Modal from "@/components/ui/modal";
 import * as Textarea from "@/components/ui/textarea";
@@ -56,11 +59,28 @@ type Where = "place" | "vote" | "dibby";
 const IDEAS: { label: string; category?: string }[] = [
   { label: "Dinner", category: "Food" },
   { label: "Drinks", category: "Drinks" },
+  { label: "Clubbing", category: "Clubbing" },
   { label: "Beach day", category: "Social" },
   { label: "Movie night", category: "Social" },
   { label: "Study sesh" },
   { label: "Birthday", category: "Social" },
 ];
+
+/** A kind of plan from what's typed ("drinks fri" → Drinks), or from a suggestion. */
+function guessCategory(text: string): string | null {
+  const t = text.trim();
+  if (!t) return null;
+  return readPlanText(t).category ?? IDEAS.find((i) => i.label.toLowerCase() === t.toLowerCase())?.category ?? null;
+}
+
+/** The kinds to pick from: the presets, then ones they've made up, then whatever's picked now if it's neither. */
+function kinds(saved: readonly string[], picked: string | null): { label: string; icon: IconName }[] {
+  const list: { label: string; icon: IconName }[] = PLAN_CATEGORIES.map((c) => ({ label: c.label, icon: c.icon.replace(/^ri-/, "") as IconName }));
+  for (const label of [...saved, ...(picked ? [picked] : [])]) {
+    if (!list.some((k) => k.label.toLowerCase() === label.toLowerCase())) list.push({ label, icon: "price-tag-3-line" });
+  }
+  return list;
+}
 
 const SPENDS = [
   { id: 1, label: "Cheap and cheerful" },
@@ -96,6 +116,7 @@ function PlanFlow() {
   const { state, hasGuestPass, setGuestPass } = useSession();
   const signedIn = state.status === "signedIn";
   const needName = !signedIn && !hasGuestPass;
+  const savedCats = state.status === "signedIn" ? (state.me?.saved_categories ?? []) : [];
 
   const [step, setStep] = useState<Step>("what");
   /** 1 going forward, -1 going back: which side the next screen slides in from. */
@@ -105,6 +126,11 @@ function PlanFlow() {
   const [draft, setDraft] = useState("");
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState<string | null>(null);
+  /** They picked a kind of plan themselves, so typing doesn't change it. */
+  const [catPicked, setCatPicked] = useState(false);
+  /** "+ Your own" is open, and what's typed in it. */
+  const [ownOpen, setOwnOpen] = useState(false);
+  const [own, setOwn] = useState("");
   const [date, setDate] = useState<string | null>(null);
   const [time, setTime] = useState<string | null>(null);
   const [exact, setExact] = useState(false);
@@ -168,6 +194,16 @@ function PlanFlow() {
     else submit();
   };
 
+  function saveOwn() {
+    const c = cleanCategory(own);
+    if (c) {
+      setCategory(c);
+      setCatPicked(true);
+    }
+    setOwnOpen(false);
+    setOwn("");
+  }
+
   /** "Dinner", or a whole sentence typed in: keep what it says, skip what's answered. */
   function answerWhat(raw: string) {
     const text = raw.trim();
@@ -183,7 +219,7 @@ function PlanFlow() {
     }
     setTitle(name);
     setDraft(text);
-    setCategory(r.category ?? IDEAS.find((i) => i.label === name)?.category ?? null);
+    if (!catPicked) setCategory(r.category ?? IDEAS.find((i) => i.label === name)?.category ?? null);
     if (r.date) setDate(r.date);
     if (r.time) setTime(r.time);
     if (r.area) setArea(r.area);
@@ -319,7 +355,11 @@ function PlanFlow() {
             <>
               <BigInput
                 value={draft}
-                onChangeText={(t) => (setDraft(t), setNudge(null))}
+                onChangeText={(t) => {
+                  setDraft(t);
+                  setNudge(null);
+                  if (!catPicked) setCategory(guessCategory(t));
+                }}
                 placeholder="Dumplings fri arvo"
                 accessibilityLabel={QUESTION.what}
                 maxLength={120}
@@ -329,21 +369,88 @@ function PlanFlow() {
                 onSubmitEditing={() => answerWhat(draft)}
               />
               {nudge ? <Text className="text-paragraph-md text-text-sub-600">{nudge}</Text> : null}
-              <View className="flex-row flex-wrap gap-2">
-                {IDEAS.map((i) => (
-                  <Choice
-                    key={i.label}
-                    label={i.label}
-                    selected={draft.trim() === i.label}
-                    // Picks it (or unpicks it). Only Continue moves on.
-                    onPress={() => {
-                      setDraft(draft.trim() === i.label ? "" : i.label);
-                      setNudge(null);
-                      setError(null);
-                    }}
-                  />
-                ))}
+              {/* Suggestions fill the box in. Lighter than the choices below, and they scroll sideways, so they read as ideas, not a pick. */}
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" className="-mx-4 -mt-2" contentContainerClassName="gap-2 px-4">
+                {IDEAS.map((i) => {
+                  const on = draft.trim() === i.label;
+                  return (
+                    <Pressable
+                      key={i.label}
+                      accessibilityRole="button"
+                      accessibilityLabel={`Try ${i.label}`}
+                      accessibilityState={{ selected: on }}
+                      // Fills it in (or clears it). Only Continue moves on.
+                      onPress={() => {
+                        Haptics.selectionAsync();
+                        const next = on ? "" : i.label;
+                        setDraft(next);
+                        if (!catPicked) setCategory(guessCategory(next));
+                        setNudge(null);
+                        setError(null);
+                      }}
+                      className={cn(
+                        "h-9 flex-row items-center gap-1.5 rounded-full border px-3",
+                        on ? "border-primary-base bg-primary-lighter" : "border-stroke-soft-200 bg-bg-white-0 active:bg-bg-weak-50",
+                      )}
+                    >
+                      <Icon name={on ? "check-line" : "sparkling-line"} className={cn("text-[16px] leading-[16px]", on ? "text-primary-dark" : "text-text-soft-400")} />
+                      <Text className={cn("text-label-sm", on ? "text-primary-dark" : "text-text-sub-600")}>{i.label}</Text>
+                    </Pressable>
+                  );
+                })}
+              </ScrollView>
+
+              <Divider.Root />
+
+              {/* What kind of plan: optional, for the organiser's own sorting. Picked for you from what you typed until you pick one. */}
+              <View className="gap-3">
+                <View className="flex-row items-baseline justify-between">
+                  <Text className="text-label-sm text-text-sub-600">What kind of plan?</Text>
+                  <Text className="text-paragraph-xs text-text-soft-400">Optional</Text>
+                </View>
+                <View className="flex-row flex-wrap gap-2">
+                  {kinds(savedCats, category).map((k) => (
+                    <Choice
+                      key={k.label}
+                      label={k.label}
+                      icon={k.icon}
+                      selected={category === k.label}
+                      onPress={() => {
+                        setCategory(category === k.label ? null : k.label);
+                        setCatPicked(true);
+                        setOwnOpen(false);
+                      }}
+                    />
+                  ))}
+                  {ownOpen ? null : <Choice label="Your own" icon="add-line" onPress={() => (setOwnOpen(true), setOwn(""))} />}
+                </View>
+                {ownOpen ? (
+                  <View className="flex-row items-center gap-2">
+                    <View className="flex-1">
+                      <Input.Root>
+                        <Input.Wrapper>
+                          <Input.Input
+                            value={own}
+                            onChangeText={setOwn}
+                            placeholder="Like “Pottery” or “Gig”"
+                            accessibilityLabel="Your own kind of plan"
+                            maxLength={CATEGORY_MAX}
+                            autoFocus
+                            autoCapitalize="sentences"
+                            returnKeyType="done"
+                            onSubmitEditing={() => saveOwn()}
+                          />
+                        </Input.Wrapper>
+                      </Input.Root>
+                    </View>
+                    <Button.Root variant="primary" mode="lighter" onPress={saveOwn}>
+                      Add
+                    </Button.Root>
+                  </View>
+                ) : null}
+                {ownOpen && signedIn ? <Text className="text-paragraph-xs text-text-sub-600">It&rsquo;ll be here next time you make a plan.</Text> : null}
               </View>
+
               {/* A crew plan is already for the crew, so it doesn't ask. Hosts can still change it in Edit plan. */}
               {crewId ? null : (
               <View className="gap-2">

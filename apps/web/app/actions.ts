@@ -169,7 +169,7 @@ export async function saveProfile(_prev: FormState, form: FormData): Promise<For
 export async function createPlan(_prev: FormState, form: FormData): Promise<FormState> {
   const host = await whoIsOrganising(form);
   if ("error" in host) return host;
-  if (isFiltered(form.get("title") as string | null, form.get("description") as string | null, form.get("area") as string | null, form.get("venue_custom_name") as string | null, form.get("venue_custom_address") as string | null)) {
+  if (isFiltered(form.get("title") as string | null, form.get("category") as string | null, form.get("description") as string | null, form.get("area") as string | null, form.get("venue_custom_name") as string | null, form.get("venue_custom_address") as string | null)) {
     return { error: FILTERED_NOTE, field: "title" };
   }
 

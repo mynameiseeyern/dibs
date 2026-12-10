@@ -45,6 +45,7 @@ const presetAt = (label: string) => TIME_PRESETS.find((p) => p.label === label)!
 /** Words that give the kind of plan away, first match wins. Labels match PLAN_CATEGORIES. */
 const CATEGORY_WORDS: [RegExp, string][] = [
   [/\b(coffee|cafe|café|matcha)\b/, "Coffee"],
+  [/\b(clubbing|nightclub|club night|rave|dancing)\b/, "Clubbing"],
   [/\b(drinks?|beers?|pub|bar|cocktails?|wine|bevs?|sesh)\b/, "Drinks"],
   [/\b(dinner|lunch|brunch|breakfast|food|eat|dumplings?|ramen|pho|pizza|tacos?|sushi|burgers?|yum cha|bbq|kbbq|hot ?pot|curry|thai|korean|indian|pasta)\b/, "Food"],
   [/\b(parkrun|run|running|jog)\b/, "Run"],

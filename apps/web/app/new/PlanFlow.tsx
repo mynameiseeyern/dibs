@@ -30,6 +30,7 @@ type Where = "place" | "vote" | "dibby";
 const IDEAS: { label: string; category?: string }[] = [
   { label: "Dinner", category: "Food" },
   { label: "Drinks", category: "Drinks" },
+  { label: "Clubbing", category: "Clubbing" },
   { label: "Beach day", category: "Social" },
   { label: "Movie night", category: "Social" },
   { label: "Study sesh" },
