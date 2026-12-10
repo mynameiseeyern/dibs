@@ -26,7 +26,7 @@ from scipy.ndimage import distance_transform_edt
 
 DIBBY = Path(__file__).resolve().parent.parent / "assets" / "dibby"
 # Not Dibby cut-outs: the face tile and the app icon are opaque.
-SKIP = {"face.png", "icon-192.png"}
+SKIP = {"face.webp", "icon-192.webp"}
 # The launch screen's Dibby (also the welcome screen's, crew-scene.tsx) is the same cut-out.
 EXTRA = [DIBBY.parent / "splash-dibby.png"]
 SOLID = 250
