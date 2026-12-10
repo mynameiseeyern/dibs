@@ -1,4 +1,5 @@
 import { AppBar } from "@/components/dibby/app-bar";
+import { useTabBar } from "@/components/dibby/tab-bar";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import * as Haptics from "expo-haptics";
@@ -170,6 +171,8 @@ function MyPlans({ signedIn }: { signedIn: boolean }) {
   const [refreshing, setRefreshing] = useState(false);
 
   const { setGuestPass } = useSession();
+  // With an account the tab bar sits under the pinned button and looks after the bottom edge.
+  const tabBar = useTabBar();
   const fetchPlans = useCallback(async () => {
     try {
       const { upcoming, sort_out, past, claimed } = await getMyPlans();
@@ -292,7 +295,7 @@ function MyPlans({ signedIn }: { signedIn: boolean }) {
   const head = load.kind === "ok" ? homeHeadline(shown(load.upcoming), shown(load.sortOut)) : null;
 
   return (
-    <SafeAreaView className="flex-1" edges={["top", "bottom"]}>
+    <SafeAreaView className="flex-1" edges={tabBar ? ["top"] : ["top", "bottom"]}>
       {/* Our own top bar, not the native header: on iOS 26 the header puts a grey glass bubble
           behind anything in it, which isn't the design (TestFlight, Nov 2026). */}
       <Stack.Screen options={{ headerShown: false }} />
