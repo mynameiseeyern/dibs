@@ -6,6 +6,7 @@ import type { CrewRole, CrewSummary } from "@dibs/shared/crews";
 import * as Button from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { TopBar } from "@/components/dibby/top-bar";
+import { useTabBar } from "@/components/dibby/tab-bar";
 import { NeedsAccount } from "@/components/dibby/crews-strip";
 import { getMyCrews } from "@/lib/crews";
 import { useSession } from "@/lib/session";
@@ -17,6 +18,7 @@ const ROLE: Record<CrewRole, string | null> = { owner: "You run it", admin: "Adm
 /** Your crews (ARV-90). Tap one for its members, requests and links (ARV-91); its plans come in ARV-92. */
 export default function Crews() {
   const { state } = useSession();
+  const tabBar = useTabBar();
   const [load, setLoad] = useState<Load>({ kind: "loading" });
   const [refreshing, setRefreshing] = useState(false);
   const signedIn = state.status === "signedIn";
@@ -38,8 +40,8 @@ export default function Crews() {
   if (!signedIn) return <NeedsAccount />;
 
   return (
-    <SafeAreaView className="flex-1" edges={["bottom"]}>
-      <TopBar title="Crews" />
+    <SafeAreaView className="flex-1" edges={tabBar ? [] : ["bottom"]}>
+      <TopBar title="Crews" back={!tabBar} />
       <ScrollView
         contentContainerClassName="gap-3 p-4"
         refreshControl={

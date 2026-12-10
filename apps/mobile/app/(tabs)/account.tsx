@@ -18,6 +18,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import type { AccountInfo } from "@dibs/shared/api";
 import * as Card from "@/components/dibby/card";
 import { TopBar } from "@/components/dibby/top-bar";
+import { useTabBar } from "@/components/dibby/tab-bar";
 import * as Avatar from "@/components/ui/avatar";
 import * as Button from "@/components/ui/button";
 import { Icon, type IconName } from "@/components/ui/icon";
@@ -56,6 +57,7 @@ export default function Account() {
   );
 
   const signedIn = state.status === "signedIn";
+  const tabBar = useTabBar();
   const meName =
     signedIn && state.me?.name
       ? `${state.me.name.first} ${state.me.name.last}`.trim()
@@ -68,8 +70,8 @@ export default function Account() {
 
   return (
     <View className="flex-1 bg-bg-weak-50">
-      <TopBar title={kind === "guest" ? "You" : "Your account"} />
-      <SafeAreaView className="flex-1" edges={["bottom"]}>
+      <TopBar title={kind === "guest" ? "You" : "Your account"} back={!tabBar} />
+      <SafeAreaView className="flex-1" edges={tabBar ? [] : ["bottom"]}>
         <ScrollView contentContainerClassName="gap-6 px-4 pb-8 pt-2">
           {!name ? (
             <View className="gap-3">
