@@ -64,6 +64,44 @@ export async function call<T>(path: string, { method = "GET", body, auth = true 
   return data as T;
 }
 
+/**
+ * Sends a form with a photo from the phone in it. Expo's `fetch` (the app's global one) can't send
+ * React Native's `{ uri, name, type }` file parts: it throws before anything leaves the phone, which
+ * read as "Can't reach the internet". XMLHttpRequest goes through React Native's own networking,
+ * which streams the file from its uri.
+ */
+export async function upload<T>(path: string, form: FormData): Promise<T> {
+  const headers: Record<string, string> = { Accept: "application/json" };
+  const token = await tokenSource();
+  if (token) headers.Authorization = `Bearer ${token}`;
+  const guest = guestSource();
+  if (guest) headers["X-Dibby-Guest"] = guest;
+  const res = await new Promise<{ status: number; text: string } | null>((resolve) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", `${API_URL}${path}`);
+    for (const [k, v] of Object.entries(headers)) xhr.setRequestHeader(k, v);
+    // Reading a receipt can take the server up to a minute, plus the upload itself.
+    xhr.timeout = 120_000;
+    xhr.onload = () => resolve({ status: xhr.status, text: xhr.responseText });
+    xhr.onerror = () => resolve(null);
+    xhr.ontimeout = () => resolve(null);
+    xhr.send(form);
+  });
+  if (!res) throw new ApiError("Can't reach the internet. Check your connection and try again.", 0);
+  let data: { error?: unknown; field?: unknown } | null = null;
+  try {
+    data = JSON.parse(res.text);
+  } catch {}
+  if (res.status < 200 || res.status >= 300) {
+    if (res.status === 401 && token) onSignedOut();
+    // Vercel turns away anything over 4.5 MB before it reaches us, with a plain-text 413.
+    if (res.status === 413) throw new ApiError("That photo's too big to send. Try a closer shot, or pick a smaller one.", 413);
+    const field = data && typeof data.field === "string" ? data.field : undefined;
+    throw new ApiError((data && typeof data.error === "string" && data.error) || `Something went wrong (${res.status}).`, res.status, field);
+  }
+  return data as T;
+}
+
 /** The sign-in header, for an image that has to load as you (feedback screenshots). */
 export async function authHeaders(): Promise<Record<string, string>> {
   const token = await tokenSource();

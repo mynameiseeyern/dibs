@@ -1,6 +1,6 @@
 import * as ImagePicker from "expo-image-picker";
 import type { BillsAction, BillsDetail } from "@dibs/shared/bills-api";
-import { API_URL, ApiError, authHeaders, call } from "./api";
+import { API_URL, authHeaders, call, upload } from "./api";
 
 // Bills in the app: wrap-up, bills, settling up and receipts, through the web's own rules
 // (`/api/v1/plans/:slug/bills`). Kept out of lib/api.ts so bills work doesn't clash with it.
@@ -18,7 +18,6 @@ export async function receiptImage(url: string): Promise<{ uri: string; headers:
 // 4.5 MB one, which drops the connection, so it read as "Can't reach the internet"). 0.35 keeps a
 // receipt readable at well under 2 MB. (Resizing would need a native module, so a new build.)
 const PHOTO_QUALITY = 0.35;
-const MAX_UPLOAD = 4 * 1024 * 1024;
 
 /** Picks a photo of a receipt from the library (the system picker: no permission prompt). Re-encoded as a JPEG, which drops the GPS. */
 export async function pickReceipt(): Promise<{ uri: string } | null> {
@@ -39,12 +38,6 @@ export async function takeReceipt(): Promise<{ uri: string } | "denied" | null> 
 
 /** Scan a receipt (ARV-33): the photo, what it was for, and whether Dibby may read it. → its id. */
 export async function uploadReceipt(slug: string, photo: { uri: string }, opts: { title: string; payid?: string; payMethod?: string; currency?: string; ai: boolean }): Promise<{ id: string; read: boolean }> {
-  // Say so before trying, rather than the upload being cut off part way.
-  const size = await fetch(photo.uri)
-    .then((r) => r.blob())
-    .then((b) => b.size)
-    .catch(() => 0);
-  if (size > MAX_UPLOAD) throw new ApiError("That photo's too big to send. Try again a bit closer, or pick it from your photos.", 413);
   const form = new FormData();
   // React Native's FormData takes a file as { uri, name, type }.
   form.append("photo", { uri: photo.uri, name: "receipt.jpg", type: "image/jpeg" } as unknown as Blob);
@@ -53,5 +46,5 @@ export async function uploadReceipt(slug: string, photo: { uri: string }, opts: 
   if (opts.payid && opts.payMethod) form.append("pay_method", opts.payMethod);
   if (opts.currency) form.append("currency", opts.currency);
   if (opts.ai) form.append("ai_consent", "1");
-  return call<{ id: string; read: boolean }>(`${path(slug)}/receipt`, { method: "POST", body: form });
+  return upload<{ id: string; read: boolean }>(`${path(slug)}/receipt`, form);
 }
