@@ -14,6 +14,7 @@ export function useDibbyFonts() {
     "Allo-ExtraBold": require("@dibs/ui/fonts/Allo/Allo-ExtraBold.otf"),
     "AlloTitle-Bold": require("@dibs/ui/fonts/Allo/AlloTitle-Bold.ttf"),
     "AlloTitle-ExtraBold": require("@dibs/ui/fonts/Allo/AlloTitle-ExtraBold.ttf"),
-    remixicon: require("remixicon/fonts/remixicon.ttf"),
+    // Only the icons the app uses (scripts/build-icons.mjs), not all 3,000.
+    remixicon: require("../assets/fonts/remixicon.ttf"),
   });
 }
