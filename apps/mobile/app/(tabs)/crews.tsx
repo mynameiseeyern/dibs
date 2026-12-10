@@ -8,6 +8,7 @@ import { Icon } from "@/components/ui/icon";
 import { TopBar } from "@/components/dibby/top-bar";
 import { useTabBar } from "@/components/dibby/tab-bar";
 import { NeedsAccount } from "@/components/dibby/crews-strip";
+import { CrewsIntro } from "@/components/dibby/crews-intro";
 import { getMyCrews } from "@/lib/crews";
 import { useSession } from "@/lib/session";
 
@@ -38,6 +39,8 @@ export default function Crews() {
   );
 
   if (!signedIn) return <NeedsAccount />;
+  // No crews yet: a short show about what a crew is, instead of an empty list.
+  if (load.kind === "ok" && load.crews.length === 0) return <CrewsIntro />;
 
   return (
     <SafeAreaView className="flex-1" edges={tabBar ? [] : ["bottom"]}>
@@ -57,13 +60,6 @@ export default function Crews() {
       >
         {load.kind === "loading" ? null : load.kind === "error" ? (
           <Text className="text-paragraph-md text-text-sub-600">{load.message}</Text>
-        ) : load.crews.length === 0 ? (
-          <View className="gap-2 py-8">
-            <Text accessibilityRole="header" className="text-title-h3 text-text-strong-950">
-              No crews yet
-            </Text>
-            <Text className="text-paragraph-md text-text-sub-600">Make one for the people you keep hanging out with. Every plan, one list.</Text>
-          </View>
         ) : (
           load.crews.map((c) => {
             const facts = [`${c.members} ${c.members === 1 ? "person" : "people"}`, ROLE[c.role]].filter(Boolean).join(" · ");
