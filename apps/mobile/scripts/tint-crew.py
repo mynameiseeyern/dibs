@@ -7,14 +7,18 @@ he's the helper, and the mates are the crew.
 
     python3 apps/mobile/scripts/tint-crew.py
 
-Needs Pillow and numpy. Run it again if a source pose changes.
+It also cleans the edges as it goes (the same as scripts/clean-dibby-edges.py on the fix/dibby-edges
+branch): the source cut-outs carry a dark rim, which shows as a wavy outline on a light screen.
+
+Needs Pillow, numpy and scipy. Run it again if a source pose changes.
 """
 
 import math
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
+from scipy.ndimage import distance_transform_edt
 
 HERE = Path(__file__).resolve().parent
 DIBBY = HERE.parent / "assets" / "dibby"
@@ -61,8 +65,26 @@ def matrix(deg: float, sat: float, bright: float) -> np.ndarray:
     return bright * (saturate @ hue)
 
 
+def clean_edges(frame: Image.Image) -> Image.Image:
+    """Soften a hard-cut outline a touch, and give every edge pixel the nearest solid pixel's colour."""
+    px = np.asarray(frame.convert("RGBA")).copy()
+    a = px[..., 3]
+    solid = a >= 250
+    if not solid.any():
+        return frame
+    if ((a > 0) & ~solid).sum() < 0.4 * solid.sum() ** 0.5 * 4:
+        r, g, b, al = Image.fromarray(px, "RGBA").split()
+        px = np.asarray(Image.merge("RGBA", (r, g, b, al.filter(ImageFilter.GaussianBlur(0.6))))).copy()
+        a = px[..., 3]
+        solid = a >= 250
+    _, (iy, ix) = distance_transform_edt(~solid, return_indices=True)
+    rest = ~solid
+    px[rest, :3] = px[iy[rest], ix[rest], :3]
+    return Image.fromarray(px, "RGBA")
+
+
 def tint(frame: Image.Image, m: np.ndarray) -> Image.Image:
-    a = np.asarray(frame.convert("RGBA")).astype(np.float32) / 255
+    a = np.asarray(clean_edges(frame)).astype(np.float32) / 255
     rgb = np.clip(a[..., :3] @ m.T, 0, 1)
     return Image.fromarray((np.dstack([rgb, a[..., 3:]]) * 255).round().astype(np.uint8), "RGBA")
 
@@ -81,7 +103,7 @@ def main() -> None:
                 im.seek(i)
                 frames.append(tint(im, m).resize(size, Image.LANCZOS))
                 durations.append(im.info.get("duration", 40))
-            frames[0].save(dest, save_all=True, append_images=frames[1:], duration=durations, loop=0, quality=62, method=4, alpha_quality=70)
+            frames[0].save(dest, save_all=True, append_images=frames[1:], duration=durations, loop=0, quality=62, method=4, alpha_quality=90)
         else:
             tint(im, m).save(dest, optimize=True)
         print(f"{name}: {dest.stat().st_size // 1024} KB")
