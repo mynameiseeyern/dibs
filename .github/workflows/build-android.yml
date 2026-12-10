@@ -4,7 +4,8 @@
 # out as updates (publish-app-update.yml).
 #
 # Uses the same EXPO_TOKEN secret. The upload keystore lives on EAS (made on the first build), and the
-# version code goes up on EAS (autoIncrement).
+# version code goes up on EAS (autoIncrement). GitHub's Ubuntu runner already has the Android SDK
+# (ANDROID_HOME), so there's no separate setup step.
 #
 # The very first upload to Play Console has to be done by hand: download the .aab from this run's
 # Artifacts. After that, tick "Send to Play" and eas submit uploads it with the Google service account
@@ -34,8 +35,6 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
-
-      - uses: android-actions/setup-android@v3
 
       - uses: pnpm/action-setup@v4
 
