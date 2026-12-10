@@ -20,6 +20,7 @@ import { useColour, useShadow } from "@/lib/theme";
 import { MotionView } from "@/lib/motion";
 import { monogram } from "@dibs/shared/plans";
 import { DIBBY } from "./flow";
+import { PickedByDibby } from "./picked-by-dibby";
 
 type Person = { name: string; colour: Avatar.AvatarRootProps["color"] };
 
@@ -160,7 +161,7 @@ export function SelfieBanner({ slug, crew, isYou, going, capacity }: { slug: str
   );
 }
 
-export type TicketStub = { label: string; icon: IconName; main: string; sub?: string | null };
+export type TicketStub = { label: string; icon: IconName; main: string; sub?: string | null; /** Where: the place is one Dibby put forward. */ byDibby?: boolean };
 
 /** The plan as a ticket: title and host on top, a tear line, When / Where / Going below. */
 export function PlanTicket({
@@ -201,13 +202,14 @@ export function PlanTicket({
 
         <View className="flex-row flex-wrap gap-y-4 px-5 pb-5 pt-3">
           {stubs.map((s) => (
-            <View key={s.label} className="w-1/3 gap-0.5 pr-2" accessible accessibilityLabel={`${s.label}: ${s.main}${s.sub ? `, ${s.sub}` : ""}`}>
+            <View key={s.label} className="w-1/3 gap-0.5 pr-2" accessible accessibilityLabel={`${s.label}: ${s.main}${s.sub ? `, ${s.sub}` : ""}${s.byDibby ? ", picked by Dibby" : ""}`}>
               <View className="flex-row items-center gap-1">
                 <Icon name={s.icon} className="text-[13px] leading-[16px] text-text-soft-400" />
                 <Text className="text-[11px] font-sans-bold uppercase leading-[16px] tracking-[1px] text-text-soft-400">{s.label}</Text>
               </View>
               <Text className="text-[16px] font-sans-bold leading-[21px] text-text-strong-950">{s.main}</Text>
               {s.sub ? <Text className="text-[13px] leading-[18px] text-text-sub-600">{s.sub}</Text> : null}
+              {s.byDibby ? <PickedByDibby textClassName="text-[13px] leading-[18px]" /> : null}
             </View>
           ))}
         </View>

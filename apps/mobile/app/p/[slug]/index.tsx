@@ -10,6 +10,7 @@ import * as Card from "@/components/dibby/card";
 import { CircleAction } from "@/components/dibby/plan-hero";
 import { PlanTicket, SelfieBanner, type TicketStub } from "@/components/dibby/selfie";
 import { PlacePhoto, PlacePicker, PlaceSheet, placeLine, type PlacePick } from "@/components/dibby/place";
+import { PickedByDibby } from "@/components/dibby/picked-by-dibby";
 import { PlanCard, type PlanFact } from "@/components/dibby/plan-card";
 import * as Avatar from "@/components/ui/avatar";
 import * as Button from "@/components/ui/button";
@@ -122,6 +123,7 @@ function Plan({ slug, detail, apply, refresh }: { slug: string; detail: PlanDeta
       icon: "map-pin-line",
       main: plan.place ?? (plan.voting ? "Up for a vote" : (plan.area ?? "To be decided")),
       sub: !plan.place && plan.voting ? (plan.area ? `Around ${plan.area}` : null) : detail.address ? detail.address : plan.place && plan.area && !plan.place.toLowerCase().includes(plan.area.toLowerCase()) ? plan.area : null,
+      byDibby: Boolean(plan.place && detail.place_by_dibby),
     },
     {
       label: "Going",
@@ -534,6 +536,7 @@ function BigVoteCard({ row, tile, total, winning, onOpen, button }: { row: VoteR
                 {line}
               </Text>
             ) : null}
+            {row.by_dibby ? <PickedByDibby className="pt-0.5" /> : null}
           </View>
         </View>
       </Pressable>
@@ -578,6 +581,7 @@ function RestVoteRow({ row, tied, onOpen, button }: { row: VoteRow; tied: boolea
             {row.votes === 0 ? "No votes yet" : `${row.votes} ${row.votes === 1 ? "vote" : "votes"}`}
             {tied ? " · also tied" : ""}
           </Text>
+          {row.by_dibby ? <PickedByDibby /> : null}
           <Text className="text-label-sm text-primary-dark">Photos and details</Text>
         </View>
       </Pressable>

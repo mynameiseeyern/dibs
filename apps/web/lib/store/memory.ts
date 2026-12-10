@@ -387,6 +387,9 @@ export const memoryStore: Store = {
   async listMessages(planId, limit = 100) {
     return db.messages.filter((m) => m.plan_id === planId).slice(-limit);
   },
+  async listDibbyTemplates(planId) {
+    return db.messages.filter((m) => m.plan_id === planId && m.kind === "dibby" && m.template).map((m) => m.template);
+  },
   async addMessage({ planId, memberId, kind, body, mentionsDibby, auto, template }) {
     const m: Message = { id: randomUUID(), plan_id: planId, member_id: memberId, kind, body, mentions_dibby: Boolean(mentionsDibby), auto: Boolean(auto), template: template ?? null, created_at: now() };
     db.messages.push(m);

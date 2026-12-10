@@ -67,3 +67,12 @@ export function DibbyName() {
     </span>
   );
 }
+
+/** Under a place Dibby put forward (a vote option, the plan's set place): "Picked by Dibby", with its face. */
+export function PickedByDibby() {
+  return (
+    <span className="picked-by-dibby">
+      Picked by <DibbyName />
+    </span>
+  );
+}

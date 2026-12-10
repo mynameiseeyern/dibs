@@ -21,6 +21,7 @@ import { crewGate, crewSuggestionFor } from "./crew-plans";
 import { screenFor } from "./moderation";
 import { byOf, canUndo, pendingFacts, pendingOf, undoneOf } from "./dibby-card";
 import { placesOf } from "./place-ids";
+import { dibbyPlaces, optionByDibby, venueByDibby } from "./dibby-places";
 import { splitPlanLink } from "./thread-links";
 import type { PlanView } from "./viewer";
 import { nudgeIfDue } from "./nudges";
@@ -67,6 +68,7 @@ export async function planDetail(slug: string): Promise<PlanDetail | null> {
   const onVote = new Set(options.map((o) => o.place_id).filter((id): id is string => Boolean(id)));
   // Dibby's place tiles in the chat need a name for each place still on the vote.
   const placeNames = new Map(options.filter((o) => o.place_id).map((o) => [o.place_id as string, o.label]));
+  const picks = await dibbyPlaces(plan.id);
   const gate = await crewGate(plan, { userId: view.organiser?.id ?? null, onPlan: Boolean(me) });
   return {
     plan: toPlanSummary(plan, members, formatShort(plan.starts_at)),
@@ -78,6 +80,7 @@ export async function planDetail(slug: string): Promise<PlanDetail | null> {
     directions,
     // A typed-in place's address, under its name: only for people in the plan.
     address: me && plan.venue_name && !plan.venue_place_id ? (plan.venue_address ?? null) : null,
+    place_by_dibby: Boolean(plan.venue_name) && venueByDibby(plan, options, picks),
     // The web's Add to calendar: people in the plan, once it's locked in with a time.
     calendar: me && plan.status === "locked" && canAddToCalendar(plan) ? `${siteUrl()}/p/${plan.slug}/calendar` : null,
     // The same choices as the web's Add to calendar sheet.
@@ -121,6 +124,7 @@ export async function planDetail(slug: string): Promise<PlanDetail | null> {
               votes: votes.filter((v) => v.option_id === o.id).length,
               mine: Boolean(me && votes.some((v) => v.option_id === o.id && v.member_id === me.id)),
               place_id: o.place_id && !o.place_id.startsWith("demo:") ? o.place_id : null,
+              by_dibby: optionByDibby(o, picks),
             })),
             voters: new Set(votes.map((v) => v.member_id)).size,
             members: members.length,

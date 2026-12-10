@@ -5,7 +5,7 @@ import { likelyDuplicates } from "@dibs/shared/merge";
 import { formatAud } from "@dibs/shared/bills";
 import { planCurrency } from "@dibs/shared/currencies";
 import type { PlanMember, Rsvp } from "@dibs/shared/types";
-import { Wordmark } from "@/components/Logo";
+import { PickedByDibby, Wordmark } from "@/components/Logo";
 import { AccountButton } from "@/components/AccountButton";
 import { Suspense } from "react";
 import { Weather, WeatherFact } from "./Weather";
@@ -29,6 +29,7 @@ import { owedToYou, youOwe } from "@/lib/copy";
 import { store } from "@/lib/store";
 import { countdown, formatDay, formatShort, formatWhen, isoToLocal } from "@/lib/time";
 import { loadPlan } from "@/lib/viewer";
+import { dibbyPlaces, optionByDibby, venueByDibby } from "@/lib/dibby-places";
 import { removeMyPhoto, setPlusOne, removePlusOne, addTime, goWithTime, markFree, removeTime, appInterest, trackShare, addOption, askDibbyMore, joinPlan, lockPlan, removeMe, removeOption, setRsvp, vote } from "./actions";
 import { hostRejoinLink, mergeMembers, setDescription, setHost, setPlace } from "./manage/actions";
 import { AddDetails } from "./AddDetails";
@@ -95,7 +96,9 @@ export default async function PlanPage({ params, searchParams }: Props) {
   // Dibby's automatic nudges are checked on page load (we're on Vercel Hobby: no frequent cron).
   const messages = (await nudgeIfDue(plan, members, options, votes)) ? await store.listMessages(plan.id, 50) : firstMessages;
   // A typed-in option's address (its note) is only for people in the plan.
-  const voteRows = options.map((o) => ({ ...o, note: o.place_id || me ? o.note : null, votes: votes.filter((v) => v.option_id === o.id).length, mine: Boolean(me && votes.some((v) => v.option_id === o.id && v.member_id === me.id)) }));
+  const dibbyPicks = await dibbyPlaces(plan.id);
+  const placeByDibby = Boolean(plan.venue_name) && venueByDibby(plan, options, dibbyPicks);
+  const voteRows = options.map((o) => ({ ...o, byDibby: optionByDibby(o, dibbyPicks), note: o.place_id || me ? o.note : null, votes: votes.filter((v) => v.option_id === o.id).length, mine: Boolean(me && votes.some((v) => v.option_id === o.id && v.member_id === me.id)) }));
   const started = plan.starts_at ? Date.parse(plan.starts_at) < Date.now() : false;
 
   const site = siteUrl();
@@ -393,6 +396,7 @@ export default async function PlanPage({ params, searchParams }: Props) {
                 ) : plan.venue_name && plan.area && !plan.venue_name.toLowerCase().includes(plan.area.toLowerCase()) ? (
                   <dd className="plan-fact__sub">{plan.area}</dd>
                 ) : null}
+                {placeByDibby && <dd className="plan-fact__sub"><PickedByDibby /></dd>}
               </div>
               <div className="plan-fact">
                 <dt><i className="ri-group-line" aria-hidden="true" /> Going</dt>
@@ -441,6 +445,7 @@ export default async function PlanPage({ params, searchParams }: Props) {
                     <>
                       {plan.venue_name}
                       {me && !plan.venue_place_id && plan.venue_address ? <span className="muted"> · {plan.venue_address}</span> : null}
+                      {placeByDibby && <span className="muted"> · <PickedByDibby /></span>}
                     </>
                   ) : voteOpen ? (
                     <span className="muted">Up for a vote{plan.area ? ` around ${plan.area}` : ""}</span>
