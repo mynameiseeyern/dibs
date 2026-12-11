@@ -95,7 +95,7 @@ export function ContentMenu({
                 </Radio.Group>
                 <div className="flex flex-col gap-1">
                   <Label.Root htmlFor="report-note">
-                    Anything else? <Label.Sub>(optional)</Label.Sub>
+                    {reason === "illegal" ? "Which law does it break, and how?" : "Anything else?"} <Label.Sub>(optional)</Label.Sub>
                   </Label.Root>
                   <Textarea.Root id="report-note" value={note} onChange={(e) => setNote(e.target.value)} maxLength={500} rows={2} simple />
                 </div>

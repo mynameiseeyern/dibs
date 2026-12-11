@@ -217,6 +217,20 @@ export async function teamReply(threadId: string, raw: unknown): Promise<Message
   return message;
 }
 
+/**
+ * A note from the team that starts its own thread: a moderation decision (statement of reasons,
+ * EU DSA Art 17) or what happened to someone's report (Art 16(5)). Closed, so it doesn't sit in
+ * the to-reply list; replying reopens it like any thread, which is how people appeal.
+ */
+export async function teamNotice(userId: string, notice: { title: string; body: string }): Promise<void> {
+  const { thread } = await inbox.createThread(
+    { userId, kind: "other", title: titleFrom(notice.title) },
+    { from: "team", user_id: null, body: notice.body, context: {}, reply_to_update: null },
+  );
+  await inbox.updateThread(thread.id, { status: "closed", needs_reply: false, last_team_at: thread.created_at });
+  pushTo(thread, `${TEAM_NAME}: ${notice.title}`);
+}
+
 /** Moves a thread's status, with a line in the thread the person sees. `fixedIn` is an update's note id. */
 export async function setStatus(threadId: string, to: unknown, fixedIn?: string | null): Promise<void> {
   if (!isStatus(to)) throw new InboxError("That's not a status.", 400);

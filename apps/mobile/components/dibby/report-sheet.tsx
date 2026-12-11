@@ -4,6 +4,7 @@ import * as Button from "@/components/ui/button";
 import * as Modal from "@/components/ui/modal";
 import { toast } from "@/components/ui/toast";
 import { reportContent } from "@/lib/api";
+import { LawNote } from "./law-note";
 
 /** What the long-press was on: a chat message, or someone on the who's going list. */
 export type ReportTarget = { kind: "message" | "member"; id: string; name: string };
@@ -15,7 +16,7 @@ export type ReportTarget = { kind: "message" | "member"; id: string; name: strin
  */
 export function ReportSheet({ slug, target, onClose, onDone }: { slug: string; target: ReportTarget | null; onClose: () => void; onDone: () => void }) {
   const [busy, setBusy] = useState(false);
-  const [step, setStep] = useState<"menu" | "why">("menu");
+  const [step, setStep] = useState<"menu" | "why" | "law">("menu");
   const first = target?.name.split(" ")[0] ?? "them";
 
   function close() {
@@ -24,11 +25,11 @@ export function ReportSheet({ slug, target, onClose, onDone }: { slug: string; t
     onClose();
   }
 
-  async function send(reason: string, block: boolean) {
+  async function send(reason: string, block: boolean, note?: string) {
     if (!target) return;
     setBusy(true);
     try {
-      await reportContent(slug, { kind: target.kind, target_id: target.id, reason, block });
+      await reportContent(slug, { kind: target.kind, target_id: target.id, reason, block, ...(note ? { note } : {}) });
       toast.success(block ? `Blocked ${first}` : "Thanks, we'll take a look", {
         description: block ? "You won't see their messages or plans." : "We look at every report within 24 hours.",
       });
@@ -57,12 +58,14 @@ export function ReportSheet({ slug, target, onClose, onDone }: { slug: string; t
               </Button.Root>
             </Modal.Footer>
           </>
+        ) : step === "law" ? (
+          <LawNote busy={busy} onSend={(note) => send("illegal", false, note)} onBack={() => setStep("why")} />
         ) : (
           <>
             <Modal.Header title="What's wrong with it?" description="It stays private." />
             <Modal.Footer>
               {REPORT_REASONS.map((r) => (
-                <Button.Root key={r.id} variant="neutral" mode="lighter" size="large" block disabled={busy} onPress={() => send(r.id, false)}>
+                <Button.Root key={r.id} variant="neutral" mode="lighter" size="large" block disabled={busy} onPress={() => (r.id === "illegal" ? setStep("law") : send(r.id, false))}>
                   {r.label}
                 </Button.Root>
               ))}

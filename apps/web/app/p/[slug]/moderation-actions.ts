@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { canDeleteMessage, canEject, isReportKind, isReportReason, personKey, type ReportKind } from "@dibs/shared/moderation";
+import { BLOCK_NOTE, canDeleteMessage, canEject, isReportKind, isReportReason, personKey, type ReportKind } from "@dibs/shared/moderation";
 import { fileReport } from "@/lib/moderation";
 import { store } from "@/lib/store";
 import { loadPlan } from "@/lib/viewer";
@@ -81,7 +81,7 @@ export async function blockMember(slug: string, memberId: string): Promise<Resul
   if (person === me) return { error: "That's you." };
   try {
     await store.addBlock(me, person, them.display_name);
-    await fileReport({ kind: "member", planId: view.plan.id, targetId: null, targetPerson: person, reporter: me, reason: "other", note: "Blocked by someone on the plan", snapshot: them.display_name });
+    await fileReport({ kind: "member", planId: view.plan.id, targetId: null, targetPerson: person, reporter: me, reason: "other", note: BLOCK_NOTE, snapshot: them.display_name });
   } catch (e) {
     console.error("[block]", e);
     return { error: TRY_AGAIN };
