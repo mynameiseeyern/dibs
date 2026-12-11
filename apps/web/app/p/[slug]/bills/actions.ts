@@ -9,7 +9,7 @@ import { BillError, formatAud, netDebts, rouletteAllowed, spinRoulette, splitBil
 import { spinAllowed } from "@dibs/shared/plan-types";
 import { DEFAULT_CURRENCY, isCurrency, planCurrency } from "@dibs/shared/currencies";
 import { planType } from "@/lib/plan-types";
-import { payFromForm, missingPay } from "@/lib/pay";
+import { payForNew } from "@/lib/pay-save";
 import { store } from "@/lib/store";
 import { loadPlan } from "@/lib/viewer";
 import { theRecapNoun } from "@dibs/shared/daypart";
@@ -80,10 +80,9 @@ export async function addBill(slug: string, _prev: FormState, form: FormData): P
   const on = mode === "exclude" ? attendees.filter((m) => form.getAll("on").map(String).includes(m.id)) : attendees;
   if (on.length === 0) return { error: "Tick at least one person." };
 
-  // Payers without a PayID on their profile (guests) add it on the bill.
-  const profile = view.me.user_id ? await store.getProfile(view.me.user_id) : null;
-  const payid = payFromForm(form.get("pay_method"), form.get("payid"));
-  if (!profile?.payid && !payid) return { error: missingPay(form.get("pay_method"), form.get("payid")) };
+  // How people pay them back: what they typed (saved to their account for next time), or what's saved.
+  const pay = await payForNew(view.me, form.get("pay_method"), form.get("payid"));
+  if ("error" in pay) return pay;
 
   // One currency per plan: the bills' if there are any, else what they picked.
   const picked = form.get("currency");
@@ -95,8 +94,7 @@ export async function addBill(slug: string, _prev: FormState, form: FormData): P
     total_cents: total,
     currency,
     seed: randomBytes(8).toString("hex"),
-    payid: profile?.payid ? null : payid,
-    payid_name: profile?.payid ? null : view.me.display_name,
+    ...pay,
   };
 
   if (mode === "roulette") {

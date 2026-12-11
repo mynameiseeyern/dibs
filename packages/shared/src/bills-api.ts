@@ -34,6 +34,11 @@ export interface BillsDetail {
     attended: boolean;
     /** No PayID on their profile, so adding a bill asks for one. */
     needs_payid: boolean;
+    /**
+     * Their own saved pay details, to fill in when they add a bill (only ever their own). Typing
+     * different ones on a bill saves those instead. Missing (older servers) or null: none saved.
+     */
+    pay?: { method: string; value: string } | null;
   } | null;
   /** Hosts, before or after wrap-up: who to tick. Null for everyone else. */
   wrap: {

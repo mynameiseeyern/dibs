@@ -10,9 +10,9 @@ import { Monogram } from "@/components/Monogram";
 import { store } from "@/lib/store";
 import { loadPlan } from "@/lib/viewer";
 import { addBill, confirmPaid, saysPaid, settleNet, spin, toggleSpin } from "./actions";
-import { AddBill } from "./AddBill";
+import { BillFlow } from "./BillFlow";
+import { savedPay } from "@/lib/pay-save";
 import { ReceiptCard } from "./ReceiptCard";
-import { ReceiptStart } from "./ReceiptStart";
 import { addItem, discardReceipt, editItem, removeItem, setTotal, splitReceipt, tapItem } from "./receipt-actions";
 import { receipts as receiptStore } from "@/lib/receipts";
 import { Wheel } from "./Wheel";
@@ -157,30 +157,23 @@ export default async function Bills({ params, searchParams }: Props) {
     .flatMap((b) => owedShares.filter((x) => x.bill_id === b.id && x.status === "owed").map((x) => first(x.member_id)));
   const payerNote = stillOwedToMe.length > 0 ? tellPayer(plan.vibe, [...new Set(stillOwedToMe)]) : null;
 
-  if (receipt === "new") {
+  // "I paid for something": full screen, one thing at a time (BillFlow). `?receipt=new` is the old
+  // link to scanning a receipt; it's the same flow, the photo is on its first screen.
+  if (add || receipt === "new") {
     const profile = me.user_id ? await store.getProfile(me.user_id) : null;
     return (
       <main className="page">
-        {back}
-        <div className="section"><span className="subheading-sm eyebrow">{plan.title}</span><h1 className="title-h3">Scan a receipt</h1><p className="muted">Dibby reads the items, everyone taps what they had, and it&rsquo;s split by item.</p></div>
-        <ReceiptStart slug={slug} needsPayid={!profile?.payid} region={region} currency={currency} />
-      </main>
-    );
-  }
-
-  if (add) {
-    const profile = me.user_id ? await store.getProfile(me.user_id) : null;
-    return (
-      <main className="page">
-        {back}
-        <div className="section"><span className="subheading-sm eyebrow">{plan.title}</span><h1 className="title-h3">Add a bill</h1></div>
-        <Button.Root asChild variant="neutral" mode="lighter" block>
-          <a href={`/p/${slug}/bills?receipt=new`}>
-            <i className="ri-receipt-line db-icon" aria-hidden="true" />
-            Got the receipt? Split it by item
-          </a>
-        </Button.Root>
-        <AddBill action={addBill.bind(null, slug)} people={attendees.map((m) => ({ id: m.id, name: m.display_name }))} needsPayid={!profile?.payid} spin={spinAllowed(await planType(plan.id))} region={region} currency={currency} />
+        <BillFlow
+          slug={slug}
+          action={addBill.bind(null, slug)}
+          people={attendees.map((m) => ({ id: m.id, name: m.display_name }))}
+          spin={spinAllowed(await planType(plan.id))}
+          region={region}
+          currency={currency}
+          saved={savedPay(profile)}
+          account={Boolean(me.user_id)}
+          meId={me.id}
+        />
       </main>
     );
   }

@@ -70,6 +70,8 @@ export interface Me {
   name: { first: string; last: string } | null;
   /** Categories they've made up, newest first: shown as presets when they make a plan. Missing on older servers. */
   saved_categories?: string[];
+  /** How people pay them back (`@dibs/shared/pay-methods`), or null. Missing on older servers. */
+  pay?: { method: string; value: string } | null;
 }
 
 /** `GET /api/v1/me/account`: what the web's /account shows, for whoever's on this phone. */

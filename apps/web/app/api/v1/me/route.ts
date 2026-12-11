@@ -3,6 +3,7 @@ import type { Me } from "@dibs/shared/api";
 import { apiError, apiJson, apiOrganiser, readBody, text } from "@/lib/api-auth";
 import { track } from "@/lib/events";
 import { store } from "@/lib/store";
+import { savedPay } from "@/lib/pay-save";
 
 export const dynamic = "force-dynamic";
 
@@ -11,7 +12,7 @@ export async function GET(req: Request) {
   const me = await apiOrganiser(req);
   if (!me) return apiError("Sign in again.", 401);
   const profile = await store.getProfile(me.id).catch(() => null);
-  const body: Me = { id: me.id, email: me.email, name: profile ? { first: profile.first_name, last: profile.last_name } : null, saved_categories: profile?.plan_categories ?? [] };
+  const body: Me = { id: me.id, email: me.email, name: profile ? { first: profile.first_name, last: profile.last_name } : null, saved_categories: profile?.plan_categories ?? [], pay: savedPay(profile) };
   return apiJson(body);
 }
 
@@ -42,7 +43,7 @@ export async function PUT(req: Request) {
     await track({ name: "account_created", userId: me.id, props: { via: "sign_up", app: true } });
     await store.answerBetaPrompt(me.id).catch(() => {});
   }
-  const out: Me = { id: me.id, email: me.email, name: { first, last }, saved_categories: existing?.plan_categories ?? [] };
+  const out: Me = { id: me.id, email: me.email, name: { first, last }, saved_categories: existing?.plan_categories ?? [], pay: savedPay(existing) };
   return apiJson(out);
 }
 
