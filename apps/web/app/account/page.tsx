@@ -116,7 +116,7 @@ export default async function Account() {
 
       {organiser && (
         <section className="db-card section" aria-labelledby="inbox-h">
-          <h2 id="inbox-h" className="title-h5">Updates and feedback</h2>
+          <h2 id="inbox-h" className="title-h5">Updates and announcements</h2>
           <p className="paragraph-sm muted">What&rsquo;s new, and a place to send a bug or an idea. You&rsquo;ll get a reply here.</p>
           <div className="grid grid-cols-2 gap-2">
             <Button.Root asChild variant="neutral" mode="lighter">

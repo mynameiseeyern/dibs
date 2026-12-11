@@ -35,11 +35,11 @@ import { store } from "./store";
  */
 
 /** The name on team replies and status lines. */
-/** Who replies are signed by in Updates and feedback (people see Dibby's face with it). */
+/** Who replies are signed by in Updates and announcements (people see Dibby's face with it). */
 export const TEAM_NAME = process.env.INBOX_TEAM_NAME?.trim() || "Dibby";
 
 /** What the inbox is called (ARV-124): push titles, the pinned row, the screen. */
-export const INBOX_NAME = "Updates and feedback";
+export const INBOX_NAME = "Updates and announcements";
 
 /** A reply or a status change pushes to the person's phones (ARV-121). Updates never push. */
 function pushTo(t: ThreadRow, body: string) {

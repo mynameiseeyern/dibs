@@ -19,7 +19,7 @@ const PILL: Record<RequestStatus, string> = {
 };
 
 /**
- * Feature requests: ideas from Updates and feedback, grouped so similar asks count together.
+ * Feature requests: ideas from Updates and announcements, grouped so similar asks count together.
  * Left: every request by how many people asked. Right: ideas not linked to one yet.
  */
 export default async function Requests({ searchParams }: { searchParams: Promise<{ show?: string }> }) {

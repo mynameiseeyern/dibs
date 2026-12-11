@@ -33,7 +33,7 @@ export default async function Changelog() {
 
       <section className="section">
         <h1 className="title-h2">What&rsquo;s new</h1>
-        <p className="paragraph-lg muted">Everything that&rsquo;s shipped, newest first. It&rsquo;s built in public by one person in Sydney, and what you send in Updates and feedback shapes what&rsquo;s next.</p>
+        <p className="paragraph-lg muted">Everything that&rsquo;s shipped, newest first. It&rsquo;s built in public by one person in Sydney, and the feedback you send shapes what&rsquo;s next.</p>
       </section>
 
       {releases.length === 0 ? (

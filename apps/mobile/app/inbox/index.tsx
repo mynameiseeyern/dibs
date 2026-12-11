@@ -1,4 +1,4 @@
-// Updates and feedback (P-ARV-4): updates from the team at the top, then your feedback threads,
+// Updates and announcements (P-ARV-4): updates from the team at the top, then your feedback threads,
 // each with a status you can follow. Accounts only.
 
 import { useCallback, useState } from "react";

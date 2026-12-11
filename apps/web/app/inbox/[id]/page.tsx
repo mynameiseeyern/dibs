@@ -38,7 +38,7 @@ export default async function Thread({
         <Wordmark href="/home" />
         <a className="label-sm muted" href="/inbox">
           <i className="ri-arrow-left-line db-icon" aria-hidden="true" />{" "}
-          Updates and feedback
+          Updates and announcements
         </a>
       </header>
 

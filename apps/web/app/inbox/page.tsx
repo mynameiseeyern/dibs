@@ -1,4 +1,4 @@
-// Updates and feedback (P-ARV-4), the web side of the app's inbox: posts from the team, then your
+// Updates and announcements (P-ARV-4), the web side of the app's inbox: posts from the team, then your
 // own threads, open ones first. Accounts only.
 
 import { isDone } from "@dibs/shared/inbox";
