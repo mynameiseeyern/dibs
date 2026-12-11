@@ -171,7 +171,7 @@ export default function Bills() {
             {n.net_cents > 0 && n.pay ? (
               <>
                 <PayRows pay={n.pay} cents={n.net_cents} title={detail.plan.title} />
-                <Card.Text>You each paid for something, so it&rsquo;s one payment instead of two. Dibby never touches the money.</Card.Text>
+                <Card.Text>You each paid for something, so it&rsquo;s one payment instead of two.</Card.Text>
                 <Button.Root block disabled={busy !== null} onPress={() => run(`net:${n.with_id}`, { action: "settle_net", with: n.with_id }, "Marked as paid")}>
                   <Button.Icon name="check-line" />
                   I&rsquo;ve paid {n.with} {n.amount}
@@ -211,7 +211,7 @@ export default function Bills() {
             ) : o.pay ? (
               <>
                 <PayRows pay={o.pay} cents={o.amount_cents} title={detail.plan.title} />
-                <Card.Text>Pay from your banking app. Dibby never touches the money.</Card.Text>
+                <Card.Text>Pay straight from your banking app.</Card.Text>
                 <Button.Root block disabled={busy !== null} onPress={() => run(`paid:${o.bill_id}`, { action: "says_paid", bill_id: o.bill_id }, `Told ${o.payer}`)}>
                   <Button.Icon name="check-line" />
                   I&rsquo;ve paid {o.payer}

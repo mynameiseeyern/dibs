@@ -325,7 +325,7 @@ export default async function Bills({ params, searchParams }: Props) {
                   <div className="payid__row"><div><span>Amount</span><strong>{(net / 100).toFixed(2)}</strong></div><CopyButton value={(net / 100).toFixed(2)} label="amount" /></div>
                   <div className="payid__row"><div><span>Reference</span><strong className="payid__name">{ref}</strong></div><CopyButton value={ref} label="reference" /></div>
                 </div>
-                <p className="paragraph-sm muted">You each paid for something, so it&rsquo;s one payment instead of two. Dibby never touches the money.</p>
+                <p className="paragraph-sm muted">You each paid for something, so it&rsquo;s one payment instead of two.</p>
                 <ActionForm action={settleNet.bind(null, slug, id)} what="that payment" haptic={HAPTICS.paid} sound="paid" block icon="ri-check-line" label={<>I&rsquo;ve paid {first(id)} {money(net)}</>} />
               </>
             ) : net > 0 ? (
@@ -366,7 +366,7 @@ export default async function Bills({ params, searchParams }: Props) {
                   <div className="payid__row"><div><span>Amount</span><strong>{(share.amount_cents / 100).toFixed(2)}</strong></div><CopyButton value={(share.amount_cents / 100).toFixed(2)} label="amount" /></div>
                   <div className="payid__row"><div><span>Reference</span><strong className="payid__name">{ref}</strong></div><CopyButton value={ref} label="reference" /></div>
                 </div>
-                <p className="paragraph-sm muted">Pay from your banking app. Dibby never touches the money.</p>
+                <p className="paragraph-sm muted">Pay straight from your banking app.</p>
                 <ActionForm action={saysPaid.bind(null, slug, bill.id)} what="that payment" haptic={HAPTICS.paid} sound="paid" block icon="ri-check-line" label={<>I&rsquo;ve paid {first(bill.payer_member_id)}</>} />
               </>
             ) : (

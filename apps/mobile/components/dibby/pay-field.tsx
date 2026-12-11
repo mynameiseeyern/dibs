@@ -23,7 +23,7 @@ export const emptyPay = (): PayValue => ({ method: defaultMethod(phoneRegion()),
  * How people pay you back (`@dibs/shared/pay-methods`): the phone region's usual ways first as a
  * row of chips (every way is still there, scroll along), then the field for that way.
  */
-export function PayField({ pay, setPay, hint = "Only people on the bill see it. The app never touches the money.", label = "How people pay you back" }: { pay: PayValue; setPay: (p: PayValue) => void; hint?: string; label?: string }) {
+export function PayField({ pay, setPay, hint = "Mates on this bill see it so they can pay you directly.", label = "How people pay you back" }: { pay: PayValue; setPay: (p: PayValue) => void; hint?: string; label?: string }) {
   const methods = methodsFor(phoneRegion());
   const info = METHOD[pay.method];
   return (

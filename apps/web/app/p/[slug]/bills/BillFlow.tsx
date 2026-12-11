@@ -449,7 +449,7 @@ export function BillFlow({
                   Change
                 </Button.Root>
               </div>
-              <p className="paragraph-sm muted">Only people on this bill see it, and the app never touches the money.</p>
+              <p className="paragraph-sm muted">Mates on this bill see it so they can pay you directly.</p>
             </>
           ) : (
             <>
@@ -460,8 +460,8 @@ export function BillFlow({
                 onChange={setPay}
                 hint={
                   account
-                    ? "Only people on this bill see it. Saved to your account for next time, and you can change it any time in You."
-                    : "Only people on this bill see it. This browser remembers it for next time."
+                    ? "Mates on this bill see it so they can pay you. Saved for next time, and you can change it in You > Payment details."
+                    : "Mates on this bill see it so they can pay you. This browser remembers it for next time."
                 }
               />
             </>

@@ -426,7 +426,7 @@ function BillFlow({ slug, detail }: { slug: string; detail: BillsDetail }) {
                     Change
                   </Button.Root>
                 </View>
-                <Text className="text-paragraph-sm text-text-sub-600">Only people on this bill see it, and the app never touches the money.</Text>
+                <Text className="text-paragraph-sm text-text-sub-600">Mates on this bill see it so they can pay you directly.</Text>
               </>
             ) : (
               <PayField
@@ -434,8 +434,8 @@ function BillFlow({ slug, detail }: { slug: string; detail: BillsDetail }) {
                 setPay={setPay}
                 hint={
                   state.status === "signedIn"
-                    ? "Only people on this bill see it. Saved to your account for next time, and you can change it any time in You."
-                    : "Only people on the bill see it. The app never touches the money."
+                    ? "Mates on this bill see it so they can pay you. Saved for next time, and you can change it in You > Payment details."
+                    : "Mates on this bill see it so they can pay you directly."
                 }
               />
             )
