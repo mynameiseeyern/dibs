@@ -16,7 +16,7 @@ export function PayDetails({ region, saved }: { region: string | null; saved: { 
   }, [state]);
   return (
     <form action={action} className="flex flex-col gap-3">
-      <PayField id="account-payid" region={region} initial={saved} hint="Filled in when you add a bill. Only people on that bill see it, and the app never touches the money. Clear it to remove it." />
+      <PayField id="account-payid" region={region} initial={saved} hint="Mates see this on bills you add so they can pay you directly. Clear it to remove it." />
       <FormError error={state?.error} />
       <Button.Root variant="neutral" mode="lighter" disabled={pending}>
         {pending ? "Saving…" : "Save"}

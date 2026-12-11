@@ -3,7 +3,7 @@ import { ScrollView, View } from "react-native";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as Haptics from "expo-haptics";
-import { isPayMethod } from "@dibs/shared/pay-methods";
+import { isPayMethod, METHOD } from "@dibs/shared/pay-methods";
 import { KeyboardRoot, KeyboardSpacer } from "@/components/dibby/keyboard-spacer";
 import { emptyPay, PayField, type PayValue } from "@/components/dibby/pay-field";
 import { TopBar } from "@/components/dibby/top-bar";
@@ -13,7 +13,7 @@ import { savePay } from "@/lib/api";
 import { useSession } from "@/lib/session";
 
 /**
- * You > Getting paid back: the web's /account "Getting paid back". Filled in on every bill you add;
+ * You > Payment details: the web's /account "Payment details". Filled in on every bill you add;
  * changing it on a bill saves it here too. Accounts only (guests' go on each bill).
  */
 export default function Pay() {
@@ -44,16 +44,16 @@ export default function Pay() {
   return (
     <KeyboardRoot>
       <View className="flex-1 bg-bg-white-0">
-        <TopBar title="Getting paid back" />
+        <TopBar title="Payment details" />
         <ScrollView className="flex-1" contentContainerClassName="gap-4 p-4" keyboardShouldPersistTaps="handled">
           <PayField
             pay={pay}
             setPay={setPay}
-            hint="Filled in when you add a bill. Only people on that bill see it, and the app never touches the money."
+            hint="Mates see this on bills you add so they can pay you directly."
           />
           {saved ? (
             <Button.Root variant="error" mode="ghost" disabled={busy} onPress={() => save(true)}>
-              Remove it
+              {`Remove ${METHOD[saved.method].label}`}
             </Button.Root>
           ) : null}
         </ScrollView>

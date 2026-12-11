@@ -31,7 +31,7 @@ A bunch of things, all free, like everything else. Update the app from the App S
 - **How much was it?** Type the total, or snap the receipt.
 - **How are we splitting it?** Evenly, evenly but not everyone, set amounts, percentages, or spin the wheel.
 - **Who's in on it?** Only asked when it's not everyone, or not even.
-- **Where do they pay you?** Filled in from last time. Change it any time under **Getting paid back** in the You tab.
+- **Where do they pay you?** Filled in from last time. Change it any time under **Payment details** in the You tab.
 
 ## Tap to copy
 
