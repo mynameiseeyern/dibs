@@ -14,13 +14,40 @@ on:
         description: Send the build to TestFlight
         type: boolean
         default: true
+      on_expo:
+        description: Build on Expo's servers instead (when GitHub's Macs are busy; uses EAS build credits)
+        type: boolean
+        default: false
 
 concurrency:
   group: build-ios
   cancel-in-progress: false
 
 jobs:
+  # Fallback: Expo builds it in the cloud and sends it to TestFlight itself. No Mac needed here.
+  expo:
+    if: ${{ inputs.on_expo }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - uses: expo/expo-github-action@v8
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+          packager: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build on Expo and send to TestFlight
+        working-directory: apps/mobile
+        run: eas build --platform ios --profile production --non-interactive --wait ${{ inputs.submit && '--auto-submit' || '' }}
+
   build:
+    if: ${{ !inputs.on_expo }}
     runs-on: xcode-27
     timeout-minutes: 90
     steps:
