@@ -4,6 +4,7 @@ import { KIND_LABEL } from "@dibs/shared/inbox";
 import * as Button from "@/components/ui/button";
 import { isAdmin } from "@/lib/admin-access";
 import { consoleStore, REQUEST_STATUS_LABEL, REQUEST_STATUSES, type RequestStatus } from "@/lib/console-store";
+import { requestVotes } from "@/lib/community";
 import { formatStamp } from "@/lib/time";
 import { createRequest, linkThread } from "./actions";
 
@@ -30,6 +31,7 @@ export default async function Requests({ searchParams }: { searchParams: Promise
     consoleStore.askCounts().catch(() => new Map<string, { threads: number; people: number }>()),
     consoleStore.unlinkedThreads().catch(() => []),
   ]);
+  const voting = await requestVotes((requests ?? []).map((r) => r.id)).catch(() => null);
   const done = (s: RequestStatus) => s === "shipped" || s === "not_doing";
   const rows = (requests ?? [])
     .filter((r) => (show === "done" ? done(r.status) : !done(r.status)))
@@ -75,7 +77,8 @@ export default async function Requests({ searchParams }: { searchParams: Promise
                     <span className="admin-row__title label-md">{r.title}</span>
                     <span className="paragraph-xs muted">
                       {r.people} {r.people === 1 ? "person" : "people"}
-                      {r.threads > r.people ? ` · ${r.threads} threads` : ""} · updated {formatStamp(r.updated_at)}
+                      {r.threads > r.people ? ` · ${r.threads} threads` : ""}
+                      {voting?.shown.has(r.id) ? ` · in Updates, ${voting.votes.get(r.id) ?? 0} ${(voting.votes.get(r.id) ?? 0) === 1 ? "upvote" : "upvotes"}` : ""} · updated {formatStamp(r.updated_at)}
                     </span>
                   </span>
                   <span className="admin-row__end">

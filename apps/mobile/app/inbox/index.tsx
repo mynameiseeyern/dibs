@@ -9,9 +9,11 @@ import { isDone, KIND_LABEL, type FeedbackThreadSummary, type InboxResponse } fr
 import * as Button from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import { TopBar } from "@/components/dibby/top-bar";
+import { ReactionBar, RequestList } from "@/components/dibby/community";
 import { dayStamp, StatusChip, UpdateCard } from "@/components/dibby/inbox-bits";
 import { getInbox, INBOX_NAME, markUpdatesRead } from "@/lib/inbox";
 import { useSession } from "@/lib/session";
+import { runningVersion } from "@/lib/whats-new";
 
 type Load = { kind: "loading" } | { kind: "error"; message: string } | { kind: "ok"; inbox: InboxResponse };
 
@@ -88,8 +90,21 @@ export default function Inbox() {
                   What's new
                 </Text>
                 {inbox.updates.map((u) => (
-                  <UpdateCard key={u.id} update={u} onReply={() => router.push({ pathname: "/inbox/new", params: { update: u.id, title: u.title } })} />
+                  <UpdateCard key={u.id} update={u} onReply={() => router.push({ pathname: "/inbox/new", params: { update: u.id, title: u.title } })}>
+                    {u.reactions ? <ReactionBar updateId={u.id} reactions={u.reactions} /> : null}
+                  </UpdateCard>
                 ))}
+              </View>
+            ) : null}
+            {inbox.requests?.length ? (
+              <View className="gap-3">
+                <View className="gap-1">
+                  <Text accessibilityRole="header" className="text-title-h5 text-text-strong-950">
+                    Vote on what's next
+                  </Text>
+                  <Text className="text-paragraph-md text-text-sub-600">Tap the ones you want. It helps me pick what to build.</Text>
+                </View>
+                <RequestList requests={inbox.requests} />
               </View>
             ) : null}
             <View className="gap-3">
@@ -110,7 +125,7 @@ export default function Inbox() {
                 </>
               ) : null}
             </View>
-
+            <RunningVersion />
           </>
         ) : null}
       </ScrollView>
@@ -152,5 +167,19 @@ function ThreadRow({ t }: { t: FeedbackThreadSummary }) {
       </View>
       <Icon name="arrow-right-s-line" className="text-[20px] leading-[20px] text-text-soft-400" />
     </Pressable>
+  );
+}
+
+/** The version this phone is running, so a bug report or an update can be matched to exactly what's in. */
+function RunningVersion() {
+  const v = runningVersion();
+  if (!v) return null;
+  const update = v.update ? ` · update ${v.update.id}${v.update.at ? `, ${dayStamp(v.update.at.toISOString())}` : ""}` : "";
+  return (
+    <Text selectable className="text-center text-paragraph-xs text-text-soft-400">
+      You're on version {v.version}
+      {v.build ? ` (${v.build})` : ""}
+      {update}
+    </Text>
   );
 }

@@ -70,6 +70,10 @@ export default async function Release({ params, searchParams }: { params: Promis
               <input name="date" type="date" className="admin-input" defaultValue={r.date} style={{ maxWidth: 200 }} />
             </label>
             <label className="admin-field">
+              <span className="label-sm">App version it&rsquo;s about, shown on the card in Updates (e.g. 1.3.0)</span>
+              <input name="app_version" className="admin-input" defaultValue={r.app_version ?? ""} placeholder="1.3.0" inputMode="decimal" pattern="\d+(\.\d+){0,3}" maxLength={20} style={{ maxWidth: 200 }} />
+            </label>
+            <label className="admin-field">
               <span className="label-sm">Note, in markdown</span>
               <textarea name="markdown" className="admin-textarea" defaultValue={r.markdown} maxLength={20000} />
             </label>

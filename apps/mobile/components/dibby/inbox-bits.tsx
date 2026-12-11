@@ -4,12 +4,13 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Linking, Pressable, Text, View } from "react-native";
 import { Image } from "expo-image";
-import { STATUS_LABEL, type FeedbackStatus, type InboxUpdate } from "@dibs/shared/inbox";
+import { needsStoreUpdate, STATUS_LABEL, type FeedbackStatus, type InboxUpdate } from "@dibs/shared/inbox";
 import * as Badge from "@/components/ui/badge";
 import { Icon } from "@/components/ui/icon";
 import * as LinkButton from "@/components/ui/link-button";
 import { API_URL, authHeaders } from "@/lib/api";
 import { shotUrl } from "@/lib/inbox";
+import { installedVersion, openStore } from "@/lib/whats-new";
 import { cn } from "@/utils/cn";
 
 const STATUS_COLOUR: Record<FeedbackStatus, "faded" | "information" | "feature" | "success"> = {
@@ -110,14 +111,18 @@ export function Markdown({ source }: { source: string }) {
 }
 
 /** An update from the team, as a card: date, title, the note (folded when it's long), Reply. */
-export function UpdateCard({ update, onReply, startOpen = false }: { update: InboxUpdate; onReply?: () => void; startOpen?: boolean }) {
+export function UpdateCard({ update, onReply, startOpen = false, children }: { update: InboxUpdate; onReply?: () => void; startOpen?: boolean; children?: ReactNode }) {
   const long = update.markdown.length > 420;
+  const behind = needsStoreUpdate(installedVersion(), update.min_app_version);
   const [open, setOpen] = useState(startOpen || !long);
   return (
     <View className={cn("gap-3 rounded-lg border bg-bg-white-0 p-4", update.unread ? "border-primary-base" : "border-stroke-soft-200")}>
       <View className="flex-row items-center gap-2">
         {update.unread ? <View className="size-2 rounded-full bg-primary-base" accessibilityLabel="New" /> : null}
-        <Text className="text-label-xs uppercase text-text-soft-400">{dayStamp(update.posted_at)}</Text>
+        <Text className="text-label-xs uppercase text-text-soft-400">
+          {dayStamp(update.posted_at)}
+          {update.version ? ` · Version ${update.version}` : ""}
+        </Text>
       </View>
       <Text accessibilityRole="header" className="text-title-h5 text-text-strong-950">
         {update.title}
@@ -137,7 +142,14 @@ export function UpdateCard({ update, onReply, startOpen = false }: { update: Inb
             Reply
           </LinkButton.Root>
         ) : null}
+        {behind ? (
+          <LinkButton.Root variant="primary" onPress={openStore}>
+            <LinkButton.Icon name="app-store-line" />
+            Update to {update.min_app_version}
+          </LinkButton.Root>
+        ) : null}
       </View>
+      {children}
     </View>
   );
 }

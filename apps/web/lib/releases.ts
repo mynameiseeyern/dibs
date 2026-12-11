@@ -59,7 +59,7 @@ export function previewHtml(r: ReleaseRow): string {
 export async function postRelease(r: ReleaseRow): Promise<void> {
   if (!r.thread) throw new ReleaseError("This one is set to email only. Tick “In the app” first.");
   if (!r.markdown.trim()) throw new ReleaseError("Write something first.");
-  await inbox.postUpdate({ note_id: r.id, title: r.subject, markdown: r.markdown });
+  await inbox.postUpdate({ note_id: r.id, title: r.subject, markdown: r.markdown, ...(r.app_version ? { app_version: r.app_version } : {}) });
   if (!r.posted_at) await consoleStore.updateRelease(r.id, { posted_at: new Date().toISOString() });
 }
 

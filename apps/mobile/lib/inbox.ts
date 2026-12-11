@@ -3,6 +3,7 @@ import Constants from "expo-constants";
 import * as ImagePicker from "expo-image-picker";
 import { Platform } from "react-native";
 import type { FeedbackContext, FeedbackKind, FeedbackThread, InboxResponse } from "@dibs/shared/inbox";
+import type { Reaction, ReactResponse, VoteResponse } from "@dibs/shared/community";
 import { call, upload } from "./api";
 
 export const INBOX_NAME = "Updates";
@@ -46,3 +47,11 @@ export async function pickShots(left: number): Promise<Picked[]> {
   const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: "images", allowsMultipleSelection: true, selectionLimit: left, quality: 0.7, exif: false });
   return res.canceled ? [] : res.assets.slice(0, left).map((a) => ({ uri: a.uri, mimeType: a.mimeType, fileName: a.fileName }));
 }
+
+/** Your reaction on an update, or null to take it off (@dibs/shared/community). */
+export const reactToUpdate = (id: string, emoji: Reaction | null) =>
+  call<ReactResponse>(`/api/v1/inbox/updates/${encodeURIComponent(id)}/react`, { method: "POST", body: { emoji } });
+
+/** Upvotes a feature request, or takes the vote back. */
+export const voteOnRequest = (id: string, on: boolean) =>
+  call<VoteResponse>(`/api/v1/inbox/requests/${encodeURIComponent(id)}/vote`, { method: "POST", body: { on } });

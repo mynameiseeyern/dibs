@@ -14,6 +14,8 @@ export interface ReleaseNote {
   thread: boolean;
   /** Header `min_app_version: 1.1.0`: the App Store version the features need. The app's What's new says to update. */
   minAppVersion?: string;
+  /** Header `version: 1.3.0`: the app version this note is about, shown on its card in Updates. */
+  appVersion?: string;
   /** Header `features:` list: the app's What's new cards. Without it the app makes them from the ## sections. */
   features?: Feature[];
 }
@@ -64,7 +66,7 @@ function parseFeatures(id: string, header: string): Feature[] | undefined {
  *   ---
  *
  * Optional: `email: false` (only in the app's Updates) or `thread: false` (only emailed),
- * `min_app_version: 1.1.0` and a `features:` list for the app's What's new (see parseFeatures).
+ * `version: 1.3.0` (shown on the card), `min_app_version: 1.1.0` and a `features:` list for the app's What's new (see parseFeatures).
  */
 export function parseReleaseNote(id: string, source: string): ReleaseNote {
   const m = source.match(/^---\n([\s\S]*?)\n---\n?([\s\S]*)$/);
@@ -85,6 +87,8 @@ export function parseReleaseNote(id: string, source: string): ReleaseNote {
   if (!email && !thread) throw new Error(`${id}: email and thread can't both be false, or it goes nowhere.`);
   const minAppVersion = meta.min_app_version || undefined;
   if (minAppVersion && !/^\d+(\.\d+){0,3}$/.test(minAppVersion)) throw new Error(`${id}: min_app_version should look like 1.1.0.`);
+  const appVersion = meta.version || undefined;
+  if (appVersion && !/^\d+(\.\d+){0,3}$/.test(appVersion)) throw new Error(`${id}: version should look like 1.3.0.`);
   const features = parseFeatures(id, m[1]!);
   return {
     id,
@@ -95,6 +99,7 @@ export function parseReleaseNote(id: string, source: string): ReleaseNote {
     email,
     thread,
     ...(minAppVersion ? { minAppVersion } : {}),
+    ...(appVersion ? { appVersion } : {}),
     ...(features ? { features } : {}),
   };
 }

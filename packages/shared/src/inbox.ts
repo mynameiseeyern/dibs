@@ -7,6 +7,8 @@
  * Dibby (the AI) never reads or answers the inbox: nothing here goes to the AI.
  */
 
+import type { PublicRequest, UpdateReactions } from "./community";
+
 export const FEEDBACK_KINDS = ["bug", "idea", "other"] as const;
 export type FeedbackKind = (typeof FEEDBACK_KINDS)[number];
 
@@ -153,6 +155,10 @@ export interface InboxUpdate {
   features?: WhatsNewFeature[];
   /** The App Store version these features need, e.g. "1.1.0". Null when it all arrives over the air. */
   min_app_version?: string | null;
+  /** The app version this update is about ("1.3.0"), shown on its card. Null when it isn't set. */
+  version?: string | null;
+  /** Everyone's reactions and yours. Older servers leave it out: then there's no reaction bar. */
+  reactions?: UpdateReactions;
 }
 
 export interface FeedbackThreadSummary {
@@ -185,6 +191,8 @@ export interface InboxResponse {
   threads: FeedbackThreadSummary[];
   /** Unread updates plus unread threads: the dot on the pinned row. */
   unread: number;
+  /** Feature requests Ee has put up for votes, most votes first. Older servers leave it out. */
+  requests?: PublicRequest[];
 }
 
 /** `GET /api/v1/inbox/:id`, and the reply to sending feedback or a message. */

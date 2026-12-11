@@ -43,11 +43,12 @@ function fields(form: FormData): Omit<ReleaseInput, "id"> {
     email: flag("email"),
     thread: flag("thread"),
     changelog: flag("changelog"),
+    app_version: /^\d+(\.\d+){0,3}$/.test(text(form.get("app_version"), 20)) ? text(form.get("app_version"), 20) : null,
   };
   if (body.trimStart().startsWith("---")) {
     try {
       const note = parseReleaseNote("pasted", body.trimStart());
-      return { ...base, subject: note.subject, preheader: note.preheader, date: note.date, markdown: note.markdown, email: note.email, thread: note.thread };
+      return { ...base, subject: note.subject, preheader: note.preheader, date: note.date, markdown: note.markdown, email: note.email, thread: note.thread, app_version: note.appVersion ?? base.app_version };
     } catch {
       // Not a full header: keep it as typed.
     }
@@ -75,7 +76,7 @@ export async function saveRelease(id: string, form: FormData): Promise<void> {
   if (!f.subject) back(id, "It needs a subject.", "error");
   if (!f.email && !f.thread) back(id, "Pick at least one of In the app or Email, or it goes nowhere.", "error");
   await consoleStore.updateRelease(id, f);
-  if (r.posted_at) await consoleStore.syncPostedUpdate(id, f.subject, f.markdown);
+  if (r.posted_at) await consoleStore.syncPostedUpdate(id, f.subject, f.markdown, f.app_version ?? null);
   refresh(id);
   back(id, r.posted_at ? "Saved. The post in the app is updated too." : "Saved.");
 }
