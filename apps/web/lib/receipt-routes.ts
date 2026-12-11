@@ -4,7 +4,7 @@ import { extraOn } from "@dibs/shared/plans";
 import { personKey } from "@dibs/shared/moderation";
 import { BANNED_NOTE, isBanned } from "./moderation";
 import { readReceipt } from "./receipt-reader";
-import { missingPay, payFromForm } from "./pay";
+import { payForNew } from "./pay-save";
 import { receipts } from "./receipts";
 import { DEFAULT_CURRENCY, isCurrency, planCurrency } from "@dibs/shared/currencies";
 import { report } from "./report";
@@ -34,9 +34,6 @@ export async function uploadReceipt(slug: string, form: FormData | null): Promis
   if (await isBanned(personKey(me), plan.id)) return err(403, BANNED_NOTE);
 
   const title = clean(form?.get("title"), 80) || "Receipt";
-  const profile = me.user_id ? await store.getProfile(me.user_id) : null;
-  const payid = payFromForm(form?.get("pay_method"), form?.get("payid"));
-  if (!profile?.payid && !payid) return err(400, missingPay(form?.get("pay_method"), form?.get("payid")));
   const file = form?.get("photo");
   if (!(file instanceof Blob) || file.size === 0) return err(400, "No photo came through. Try again.");
   if (file.size > MAX_BYTES) return err(413, "That photo's too big. Try again.");
@@ -44,12 +41,15 @@ export async function uploadReceipt(slug: string, form: FormData | null): Promis
   // JPEG only: starts FF D8 FF.
   if (bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[2] !== 0xff) return err(415, "That doesn't look like a photo.");
   const aiOk = form?.get("ai_consent") === "1";
+  // After the photo checks, so a bad photo doesn't save new pay details on its own.
+  const pay = await payForNew(me, form?.get("pay_method"), form?.get("payid"));
+  if ("error" in pay) return err(400, pay.error);
 
   try {
     // One currency per plan: the bills' if there are any, else what they picked (ARV bills in other currencies).
     const picked = form?.get("currency");
     const currency = planCurrency(await store.listBills(plan.id)) ?? (isCurrency(picked) ? picked : DEFAULT_CURRENCY);
-    const r = await receipts.create({ plan_id: plan.id, payer_member_id: me.id, title, payid: profile?.payid ? null : payid, payid_name: profile?.payid ? null : me.display_name, ...(currency !== DEFAULT_CURRENCY ? { currency } : {}) });
+    const r = await receipts.create({ plan_id: plan.id, payer_member_id: me.id, title, ...pay, ...(currency !== DEFAULT_CURRENCY ? { currency } : {}) });
     const path = await receipts.savePhoto(plan.id, r.id, bytes);
     const read = aiOk ? await readReceipt(bytes) : null;
     if (read) await receipts.setItems(r.id, read.items);

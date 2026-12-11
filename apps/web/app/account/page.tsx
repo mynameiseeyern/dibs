@@ -19,6 +19,9 @@ import { feedPath } from "@/lib/calendar";
 import { siteUrl } from "@/lib/site";
 import * as Button from "@/components/ui/button";
 import { BlockedPeople } from "./BlockedPeople";
+import { PayDetails } from "./PayDetails";
+import { decodePay } from "@dibs/shared/pay-methods";
+import { requestRegion } from "@/lib/region";
 import { unblockPerson } from "@/app/p/[slug]/moderation-actions";
 
 export const metadata = { title: "You" };
@@ -34,6 +37,8 @@ export default async function Account() {
   // Accounts only: the link is made the first time they open this page. Fails soft if the
   // calendar_feeds migration hasn't run yet.
   const calendarToken = organiser ? await store.calendarFeedToken(organiser.id).catch(() => null) : null;
+  const profile = organiser ? await store.getProfile(organiser.id).catch(() => null) : null;
+  const region = organiser ? await requestRegion() : null;
 
   // Lifetime roulette record: every spun bill on every plan you're on, counted for your member id there.
   const memberships = [...(organiser ? await store.listPlansForUser(organiser.id) : []), ...(guest ? await store.listPlansForGuest(guest.id) : [])];
@@ -99,6 +104,13 @@ export default async function Account() {
       )}
 
       {guest && !organiser && <SaveSpot url={guestRejoinUrl(guest.id)} name={[guest.first_name, guest.last_name].filter(Boolean).join(" ")} always />}
+
+      {organiser && profile && (
+        <section id="pay" className="db-card section" aria-labelledby="pay-h">
+          <h2 id="pay-h" className="title-h5">Getting paid back</h2>
+          <PayDetails region={region} saved={decodePay(profile.payid)} />
+        </section>
+      )}
 
       {organiser && (
         <section id="email" className="db-card section" aria-labelledby="email-h">

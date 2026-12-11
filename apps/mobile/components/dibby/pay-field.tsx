@@ -23,12 +23,12 @@ export const emptyPay = (): PayValue => ({ method: defaultMethod(phoneRegion()),
  * How people pay you back (`@dibs/shared/pay-methods`): the phone region's usual ways first as a
  * row of chips (every way is still there, scroll along), then the field for that way.
  */
-export function PayField({ pay, setPay }: { pay: PayValue; setPay: (p: PayValue) => void }) {
+export function PayField({ pay, setPay, hint = "Only people on the bill see it. The app never touches the money.", label = "How people pay you back" }: { pay: PayValue; setPay: (p: PayValue) => void; hint?: string; label?: string }) {
   const methods = methodsFor(phoneRegion());
   const info = METHOD[pay.method];
   return (
     <View className="gap-2">
-      <Label.Root>How people pay you back</Label.Root>
+      <Label.Root>{label}</Label.Root>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerClassName="gap-2" accessibilityRole="radiogroup">
         {methods.map((m) => {
           const on = m === pay.method;
@@ -58,9 +58,9 @@ export function PayField({ pay, setPay }: { pay: PayValue; setPay: (p: PayValue)
           />
         </Input.Wrapper>
       </Input.Root>
-      <View className="flex-row items-center gap-1.5">
+      <View className="flex-row items-start gap-1.5">
         <Icon name="eye-off-line" className="text-[14px] leading-[14px] text-text-soft-400" />
-        <Text className="text-paragraph-xs text-text-sub-600">Only people on the bill see it. The app never touches the money.</Text>
+        <Text className="flex-1 text-paragraph-xs text-text-sub-600">{hint}</Text>
       </View>
     </View>
   );

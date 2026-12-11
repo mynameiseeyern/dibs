@@ -36,6 +36,7 @@ import {
 import { useSession } from "@/lib/session";
 import { getThemeChoice, setThemeChoice, type ThemeChoice } from "@/lib/theme";
 import { cn } from "@/utils/cn";
+import { isPayMethod, METHOD } from "@dibs/shared/pay-methods";
 
 /**
  * Your account, laid out like iOS Settings: who you are at the top, then short grouped rows.
@@ -178,6 +179,18 @@ export default function Account() {
                     ? "Not a cent from a spin. Charmed."
                     : `${record.paid} paid from losing spins. ${record.lost === record.played && record.played >= 2 ? "Cursed." : "Could be worse."}`
                 }
+              />
+            </Group>
+          ) : null}
+
+          {name && kind === "account" ? (
+            <Group label="Bills">
+              <Row
+                icon="bank-line"
+                label="Getting paid back"
+                detail={state.status === "signedIn" && state.me?.pay ? `${METHOD[isPayMethod(state.me.pay.method) ? state.me.pay.method : "payid"].label} · ${state.me.pay.value}` : "Add it once and it's filled in on every bill"}
+                chevron
+                onPress={() => router.push("/pay")}
               />
             </Group>
           ) : null}

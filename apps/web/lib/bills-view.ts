@@ -9,6 +9,7 @@ import type { Bill } from "@dibs/shared/types";
 import { allSquare, oweReminder, owedToYou, tellPayer, youOwe } from "./copy";
 import { OWE_REMIND_AFTER_MS, OWE_REMIND_AGAIN_MS, TELL_PAYER_AFTER_MS } from "./nudges";
 import { payTo } from "./pay";
+import { savedPay } from "./pay-save";
 import { receipts as receiptStore } from "./receipts";
 import { store } from "./store";
 import { formatWhen } from "./time";
@@ -56,7 +57,7 @@ export async function billsDetail(slug: string): Promise<BillsDetail | null> {
   const base: BillsDetail = {
     plan: { slug: plan.slug, title: plan.title, status: plan.status, bills_on: billsOn },
     me: me
-      ? { id: me.id, host: isHost, organiser: me.role === "organiser", attended: Boolean(me.attended), needs_payid: !profile?.payid }
+      ? { id: me.id, host: isHost, organiser: me.role === "organiser", attended: Boolean(me.attended), needs_payid: !profile?.payid, pay: savedPay(profile) }
       : null,
     wrap,
     came: [],

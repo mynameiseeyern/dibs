@@ -20,6 +20,7 @@ export function PayField({
   optional,
   value,
   onChange,
+  initial,
 }: {
   /** Two-letter region, from the request (x-vercel-ip-country). */
   region: string | null;
@@ -30,9 +31,11 @@ export function PayField({
   /** Controlled: the method and what's typed. */
   value?: { method: PayMethod; value: string };
   onChange?: (v: { method: PayMethod; value: string }) => void;
+  /** Uncontrolled: what's already saved, to start from. */
+  initial?: { method: PayMethod; value: string } | null;
 }) {
   const methods = methodsFor(region);
-  const [own, setOwn] = useState<{ method: PayMethod; value: string }>({ method: defaultMethod(region), value: "" });
+  const [own, setOwn] = useState<{ method: PayMethod; value: string }>(initial ?? { method: defaultMethod(region), value: "" });
   const v = value ?? own;
   const set = (next: { method: PayMethod; value: string }) => (onChange ? onChange(next) : setOwn(next));
   const info = METHOD[v.method];
