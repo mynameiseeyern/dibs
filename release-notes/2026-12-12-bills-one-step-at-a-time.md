@@ -12,7 +12,7 @@ features:
     body: Tap a PayID, amount or reference to copy it, then paste it straight into your banking app.
     icon: file-copy-line
   - title: Your own kind of plan
-    body: Pick a kind of plan, now with Clubbing, or make up your own.
+    body: Pick a kind of plan or make up your own. Clubbing's in now, by request of the degens.
     icon: sparkling-line
   - title: React and upvote
     body: React to updates and vote on what gets built next.
@@ -40,7 +40,7 @@ On a bill, tap the PayID, amount or reference and it's copied. Flick to your ban
 ## Making a plan
 
 - **Suggestions sit right under the box.** Tap one to fill it in.
-- **What kind of plan?** Pick one (Clubbing's new) or add your own. It remembers the ones you make.
+- **What kind of plan?** Pick one (Clubbing's in now, by request of the degens) or add your own. It remembers the ones you make.
 - **Pick an exact time on a big clock.** Tap the hour, then the minutes, or drag round. Editing a plan's time has it too.
 
 ## Picked by Dibby
