@@ -17,6 +17,7 @@ import * as Textarea from "@/components/ui/textarea";
 import { toast } from "@/components/ui/toast";
 import { Choice } from "@/components/dibby/flow";
 import { DayStrip } from "@/components/dibby/day-strip";
+import { BigTime } from "@/components/dibby/big-time";
 import { PlacePicker } from "@/components/dibby/place";
 import { TypeRow } from "@/components/dibby/type-row";
 import { RepeatRow } from "@/components/dibby/repeat-row";
@@ -387,12 +388,14 @@ function WhenSheet({ open, title, hint, initial, clearable, busy, onClose, onSav
   const start = sydneyParts(initial);
   const [ymd, setYmd] = useState<string | null>(start.ymd);
   const [hhmm, setHhmm] = useState<string | null>(start.hhmm);
+  const [exact, setExact] = useState(false);
   const [was, setWas] = useState(open);
   if (open !== was) {
     setWas(open);
     if (open) {
       setYmd(start.ymd);
       setHhmm(start.hhmm);
+      setExact(false);
     }
   }
   return (
@@ -416,12 +419,33 @@ function WhenSheet({ open, title, hint, initial, clearable, busy, onClose, onSav
     >
       <View className="gap-4">
         <DayStrip value={ymd} onChange={setYmd} />
-        <View className="flex-row flex-wrap gap-2">
-          {TIME_PRESETS.map((t) => (
-            <Choice key={t.at} label={t.label} sub={timeLabel(t.at)} selected={hhmm === t.at} onPress={() => setHhmm(t.at)} />
-          ))}
-          {hhmm && !TIME_PRESETS.some((t) => t.at === hhmm) ? <Choice label={timeLabel(hhmm)} selected onPress={() => setHhmm(null)} /> : null}
-        </View>
+        {exact ? (
+          <View className="gap-3">
+            <BigTime value={hhmm ?? "19:00"} onChange={setHhmm} />
+            <LinkButton.Root variant="primary" className="self-start" onPress={() => setExact(false)}>
+              Back to quick picks
+            </LinkButton.Root>
+          </View>
+        ) : (
+          <View className="gap-3">
+            <View className="flex-row flex-wrap gap-2">
+              {TIME_PRESETS.map((t) => (
+                <Choice key={t.at} label={t.label} sub={timeLabel(t.at)} selected={hhmm === t.at} onPress={() => setHhmm(t.at)} />
+              ))}
+              {hhmm && !TIME_PRESETS.some((t) => t.at === hhmm) ? <Choice label={timeLabel(hhmm)} selected onPress={() => setHhmm(null)} /> : null}
+            </View>
+            <LinkButton.Root
+              variant="primary"
+              className="self-start"
+              onPress={() => {
+                if (!hhmm) setHhmm("19:00");
+                setExact(true);
+              }}
+            >
+              Pick an exact time
+            </LinkButton.Root>
+          </View>
+        )}
       </View>
     </SheetShell>
   );
