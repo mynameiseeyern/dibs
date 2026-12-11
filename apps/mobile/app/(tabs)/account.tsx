@@ -184,7 +184,7 @@ export default function Account() {
 
           {name && kind === "account" ? (
             <Group>
-              <Row icon="megaphone-line" label="Updates and announcements" chevron onPress={() => router.push("/inbox")} />
+              <Row icon="megaphone-line" label="Updates" chevron onPress={() => router.push("/inbox")} />
               <Row icon="feedback-line" label="Send feedback" chevron onPress={() => router.push("/inbox/new")} />
             </Group>
           ) : null}

@@ -9,7 +9,7 @@ export function SignedOut({ next }: { next: string }) {
         <Wordmark href="/home" />
       </header>
       <section className="section db-stack">
-        <h1 className="title-h3">Updates and announcements</h1>
+        <h1 className="title-h3">Updates</h1>
         <p className="muted">
           Sign in to see what&rsquo;s new, send us a bug or an idea, and follow
           along as we sort it.

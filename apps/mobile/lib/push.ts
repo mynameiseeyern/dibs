@@ -122,7 +122,7 @@ export function usePushSetup(who: string) {
   useEffect(() => {
     if (!last || last.actionIdentifier !== Notifications.DEFAULT_ACTION_IDENTIFIER) return;
     const url = last.notification.request.content.data?.url;
-    // Plans, crews (a join request, or your answer), personal crew invites (/c/<token>), and replies in Updates and announcements.
+    // Plans, crews (a join request, or your answer), personal crew invites (/c/<token>), and replies in Updates.
     if (typeof url === "string" && (url.startsWith("/p/") || url.startsWith("/crews/") || url.startsWith("/c/") || url.startsWith("/inbox"))) {
       router.push(url as `/p/${string}`);
       Notifications.clearLastNotificationResponse();

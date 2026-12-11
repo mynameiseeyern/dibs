@@ -252,7 +252,7 @@ export function whatsNewCards(u: Pick<InboxUpdate, "title" | "markdown" | "featu
   }
   if (cards.length) return cards;
   const first = u.markdown.split(/\n{2,}/).map((b) => plain(b.replace(/^#+\s+.*$/m, "").replace(/\n/g, " "))).find(Boolean);
-  return [{ title: u.title.slice(0, 60), body: (first ?? "").slice(0, 240) || "Have a look in Updates and announcements." }];
+  return [{ title: u.title.slice(0, 60), body: (first ?? "").slice(0, 240) || "Have a look in Updates." }];
 }
 
 /** Compares "1.10.0" and "1.9.2" by number. Missing parts count as 0; anything odd compares equal. */

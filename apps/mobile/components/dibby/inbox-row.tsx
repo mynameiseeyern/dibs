@@ -1,4 +1,4 @@
-// The pinned row on My plans (P-ARV-4): Updates and announcements, with a dot when there's an update
+// The pinned row on My plans (P-ARV-4): Updates, with a dot when there's an update
 // you haven't read or a reply you haven't seen. Accounts only.
 
 import { useCallback, useState } from "react";

@@ -17,7 +17,7 @@ export default function Support() {
       </p>
       <p>
         Signed in? You can also <a href="/inbox/new?from=support">send feedback here</a>, add screenshots, and follow along in{" "}
-        <a href="/inbox">Updates and announcements</a> as we sort it.
+        <a href="/inbox">Updates</a> as we sort it.
       </p>
 
       <h2>Signing in</h2>

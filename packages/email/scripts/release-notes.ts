@@ -182,7 +182,7 @@ async function post() {
     console.log(`"${note.subject}" was already posted on ${already.posted_at}. Refreshed its What's new cards, nothing else.`);
     return;
   }
-  console.log(`"${note.subject}"\nEveryone with an account will see it in Updates and announcements (no push).`);
+  console.log(`"${note.subject}"\nEveryone with an account will see it in Updates (no push).`);
   if (flag("yes") === undefined) {
     const rl = createInterface({ input: process.stdin, output: process.stdout });
     const answer = await rl.question(`Type "post" to post it: `);
