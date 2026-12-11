@@ -1,6 +1,6 @@
 import { INBOX_NAME, loadInbox } from "@/lib/inbox-ops";
 
-/** The pinned row on /home: what's newest in Updates and feedback, with a count when something's unread. */
+/** The pinned row on /home: what's newest in Updates, with a count when something's unread. */
 export async function InboxRow({ userId }: { userId: string }) {
   const inbox = await loadInbox(userId).catch(() => null);
   if (!inbox) return null;

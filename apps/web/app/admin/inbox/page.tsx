@@ -19,7 +19,7 @@ const FILTERS: { key: string; label: string; needsReply?: boolean; kind?: Feedba
   { key: "planned", label: "Planned", status: "planned" },
 ];
 
-/** Updates and feedback (P-ARV-4): everyone's threads, the ones waiting on a reply first. Same access as /admin/reports. */
+/** Updates (P-ARV-4): everyone's threads, the ones waiting on a reply first. Same access as /admin/reports. */
 export default async function Inbox({ searchParams }: { searchParams: Promise<{ show?: string; kind?: string; status?: string }> }) {
   if (!(await isAdmin())) notFound();
   const sp = await searchParams;
@@ -39,7 +39,7 @@ export default async function Inbox({ searchParams }: { searchParams: Promise<{ 
       <header className="topbar">
         <Wordmark />
       </header>
-      <h1 className="title-h3">Updates and feedback</h1>
+      <h1 className="title-h3">Updates</h1>
       <nav className="flex flex-wrap gap-2" aria-label="Show">
         {FILTERS.map((f) => (
           <Link key={f.key} href={f.key ? `/admin/inbox?show=${f.key}` : "/admin/inbox"} className={f === filter ? "label-sm" : "paragraph-sm muted"} aria-current={f === filter ? "page" : undefined}>

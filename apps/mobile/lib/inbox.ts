@@ -1,11 +1,11 @@
-// Updates and feedback (P-ARV-4): the app's calls. Shapes and rules are in @dibs/shared/inbox.
+// Updates (P-ARV-4): the app's calls. Shapes and rules are in @dibs/shared/inbox.
 import Constants from "expo-constants";
 import * as ImagePicker from "expo-image-picker";
 import { Platform } from "react-native";
 import type { FeedbackContext, FeedbackKind, FeedbackThread, InboxResponse } from "@dibs/shared/inbox";
 import { call, upload } from "./api";
 
-export const INBOX_NAME = "Updates and feedback";
+export const INBOX_NAME = "Updates";
 
 /** What Ee sees with each message, so a bug can be matched to a build. Nothing personal: no device name. */
 export function context(screen: string): FeedbackContext {

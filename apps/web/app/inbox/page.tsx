@@ -1,4 +1,4 @@
-// Updates and feedback (P-ARV-4), the web side of the app's inbox: posts from the team, then your
+// Updates (P-ARV-4), the web side of the app's inbox: posts from the team, then your
 // own threads, open ones first. Accounts only.
 
 import { isDone } from "@dibs/shared/inbox";
@@ -49,7 +49,7 @@ export default async function Inbox() {
 
       <section className="section db-stack" aria-labelledby="updates-h">
         <h2 id="updates-h" className="label-lg">
-          Updates
+          What&rsquo;s new
         </h2>
         {inbox.updates.length ? (
           inbox.updates.map((u) => <UpdateCard key={u.id} update={u} />)

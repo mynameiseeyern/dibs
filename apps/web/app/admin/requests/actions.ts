@@ -93,7 +93,7 @@ export async function makeLinearIssue(id: string): Promise<void> {
   const description = [
     r.notes || "",
     "",
-    `**Asked for by ${people} ${people === 1 ? "person" : "people"}** in Updates and feedback (status: ${REQUEST_STATUS_LABEL[r.status]}).`,
+    `**Asked for by ${people} ${people === 1 ? "person" : "people"}** through feedback (status: ${REQUEST_STATUS_LABEL[r.status]}).`,
     "",
     ...threads.map((t) => `- ${t.title}`),
     "",

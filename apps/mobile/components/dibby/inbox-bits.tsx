@@ -1,4 +1,4 @@
-// Pieces for Updates and feedback (P-ARV-4): the status chip, update posts as simple markdown,
+// Pieces for Updates (P-ARV-4): the status chip, update posts as simple markdown,
 // and a screenshot that loads as you.
 
 import { useEffect, useState, type ReactNode } from "react";

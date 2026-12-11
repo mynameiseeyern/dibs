@@ -1,4 +1,4 @@
-// Updates and feedback (P-ARV-4): updates from the team at the top, then your feedback threads,
+// Updates (P-ARV-4): updates from the team at the top, then your feedback threads,
 // each with a status you can follow. Accounts only.
 
 import { useCallback, useState } from "react";
@@ -85,7 +85,7 @@ export default function Inbox() {
             {inbox.updates.length ? (
               <View className="gap-3">
                 <Text accessibilityRole="header" className="text-title-h5 text-text-strong-950">
-                  Updates
+                  What's new
                 </Text>
                 {inbox.updates.map((u) => (
                   <UpdateCard key={u.id} update={u} onReply={() => router.push({ pathname: "/inbox/new", params: { update: u.id, title: u.title } })} />
