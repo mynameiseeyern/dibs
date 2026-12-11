@@ -49,7 +49,7 @@ export default async function Inbox() {
 
       <section className="section db-stack" aria-labelledby="updates-h">
         <h2 id="updates-h" className="label-lg">
-          Updates
+          What&rsquo;s new
         </h2>
         {inbox.updates.length ? (
           inbox.updates.map((u) => <UpdateCard key={u.id} update={u} />)
