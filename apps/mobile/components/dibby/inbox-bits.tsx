@@ -4,7 +4,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Linking, Pressable, Text, View } from "react-native";
 import { Image } from "expo-image";
-import { needsStoreUpdate, STATUS_LABEL, type FeedbackStatus, type InboxUpdate } from "@dibs/shared/inbox";
+import { needsStoreUpdate, STATUS_LABEL, updateImage, type FeedbackStatus, type InboxUpdate } from "@dibs/shared/inbox";
 import * as Badge from "@/components/ui/badge";
 import { Icon } from "@/components/ui/icon";
 import * as LinkButton from "@/components/ui/link-button";
@@ -69,13 +69,33 @@ function inline(text: string, key: string): ReactNode[] {
   return out;
 }
 
-/** Headings, paragraphs, bullet and numbered lists, bold and links. Images and anything fancier are skipped. */
+/** A picture or clip in an update (`updateImage`), full width at its own shape. GIFs play. */
+function UpdateImage({ url, alt }: { url: string; alt: string }) {
+  const [ratio, setRatio] = useState(4 / 5);
+  return (
+    <Image
+      source={{ uri: url }}
+      accessible={Boolean(alt)}
+      accessibilityLabel={alt || undefined}
+      contentFit="cover"
+      transition={150}
+      onLoad={(e) => e.source.width && e.source.height && setRatio(e.source.width / e.source.height)}
+      style={{ width: "100%", aspectRatio: ratio, borderRadius: 16 }}
+      className="bg-bg-soft-200"
+    />
+  );
+}
+
+/** Headings, paragraphs, bullet and numbered lists, bold, links, and pictures from our own site. */
 export function Markdown({ source }: { source: string }) {
   const blocks = source.replace(/\r\n?/g, "\n").split(/\n{2,}/);
   return (
     <View className="gap-3">
       {blocks.map((block, b) => {
-        const lines = block.split("\n").filter((l) => l.trim() && !/^!\[/.test(l.trim()));
+        const all = block.split("\n").filter((l) => l.trim());
+        const pic = all.length === 1 ? updateImage(all[0]!) : null;
+        if (pic) return <UpdateImage key={b} url={pic.url} alt={pic.alt} />;
+        const lines = all.filter((l) => !/^!\[/.test(l.trim()));
         if (!lines.length) return null;
         const heading = lines[0]!.match(/^(#{1,3})\s+(.*)$/);
         if (heading && lines.length === 1) {

@@ -4,6 +4,7 @@
 import type { ReactNode } from "react";
 import {
   STATUS_LABEL,
+  updateImage,
   type FeedbackStatus,
   type InboxUpdate,
 } from "@dibs/shared/inbox";
@@ -74,15 +75,20 @@ function inline(text: string): ReactNode[] {
   return out;
 }
 
-/** The subset of markdown release notes use: headings, paragraphs, lists, bold, links. Images are skipped. */
+/** The subset of markdown release notes use: headings, paragraphs, lists, bold, links, and pictures from our own site. */
 export function Markdown({ source }: { source: string }) {
   const blocks = source.replace(/\r\n?/g, "\n").split(/\n{2,}/);
   return (
     <div className="flex flex-col gap-3">
       {blocks.map((block, b) => {
-        const lines = block
-          .split("\n")
-          .filter((l) => l.trim() && !/^!\[/.test(l.trim()));
+        const all = block.split("\n").filter((l) => l.trim());
+        const pic = all.length === 1 ? updateImage(all[0]!) : null;
+        if (pic)
+          return (
+            // eslint-disable-next-line @next/next/no-img-element -- a GIF that plays, at its own size
+            <img key={b} src={pic.url} alt={pic.alt} loading="lazy" className="block h-auto w-full rounded-2xl bg-bg-soft-200" />
+          );
+        const lines = all.filter((l) => !/^!\[/.test(l.trim()));
         if (!lines.length) return null;
         const heading = lines[0]!.match(/^(#{1,3})\s+(.*)$/);
         if (heading && lines.length === 1)
