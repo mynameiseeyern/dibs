@@ -1,18 +1,20 @@
 import type { Metadata } from "next";
 import { LegalPage } from "@/components/LegalPage";
+import { EU_REPRESENTATIVE, LEGAL_UPDATED, UK_REPRESENTATIVE } from "@/lib/legal";
 
 export const metadata: Metadata = { title: "Privacy", robots: { index: true, follow: true } };
 
 export default function Privacy() {
   return (
-    <LegalPage title="Privacy" updated="9 December 2026">
+    <LegalPage title="Privacy" updated={LEGAL_UPDATED}>
       <p>
         Dibby helps a group make a plan, decide where to go and square up after. This is what we keep, why, and how to get rid of it. If
         anything here is unclear, email <a href="mailto:hello@dibby.social">hello@dibby.social</a>.
       </p>
 
       <p>
-        Dibby is run by Ee Yern Ng, a sole trader in Sydney (ABN 97 837 335 531).
+        Dibby is run by Ee Yern Ng, a sole trader in Sydney (ABN 97 837 335 531), who decides what happens to your data (the
+        &ldquo;controller&rdquo;, in EU and UK terms).
       </p>
 
       <h2>What we keep</h2>
@@ -65,7 +67,7 @@ export default function Privacy() {
 
       <h2>The AI in your chat</h2>
       <p>
-        Dibby has an AI member in every plan&rsquo;s chat. It only works when someone tags @dibby or types in &ldquo;Ask Dibby&rdquo;. Then what they typed, the plan&rsquo;s
+        Dibby has an AI member in every plan&rsquo;s chat, marked &ldquo;AI&rdquo; next to its name so it&rsquo;s never mistaken for a person. It only works when someone tags @dibby or types in &ldquo;Ask Dibby&rdquo;. Then what they typed, the plan&rsquo;s
         details, the names of the people on it and the last 20 messages in that plan&rsquo;s chat go to our AI provider, Anthropic, so it can reply. Your email and payment details never do. Anthropic
         handles this on our behalf and doesn&rsquo;t train its models on it. The app asks for your OK the first time. It doesn&rsquo;t remember anything between plans and never mentions money or anything
         personal. The one exception is crews, below.
@@ -107,7 +109,9 @@ export default function Privacy() {
       </ul>
       <p>
         Some of these companies store or process data outside Australia, mostly in the United States. We only share what each one needs to do
-        its job.
+        its job. For people in the EU or UK, these transfers rely on the safeguards the law allows, such as the European Commission&rsquo;s
+        standard contractual clauses or the EU&ndash;US Data Privacy Framework (and the UK equivalents). Email us for a copy of the safeguards
+        that apply.
       </p>
       <p>
         We don&rsquo;t sell your data or use it for ads. If places ever pay to show up as a suggestion, they&rsquo;ll be marked Sponsored, and we
@@ -128,9 +132,24 @@ export default function Privacy() {
         <li>
           <strong>Accounts:</strong> go to the <a href="/account">You</a> tab and tap &ldquo;Delete my account&rdquo;. Your sign-in, email, payment details, calendar link and any date of
           birth you gave in the early beta are deleted. On plans you were part of, you show as &ldquo;Former member&rdquo;, so everyone else&rsquo;s bills still add up.
-          Messages you sent in a plan&rsquo;s chat stay there for the group, under that name.
+          Messages you sent in a plan&rsquo;s chat stay there for the group, under that name. If you&rsquo;d rather they went too, email us and
+          we&rsquo;ll delete them.
         </li>
       </ul>
+
+      <h2>How long we keep it</h2>
+      <p>
+        Your account and what&rsquo;s on your plans stay until you delete them, or until the plan is deleted. Reports and blocks are kept while
+        they&rsquo;re needed to keep people safe and deal with complaints. Crash reports are deleted by Sentry after its standard retention
+        period, and usage counts only ever hold IDs.
+      </p>
+
+      <h2>Automated decisions</h2>
+      <p>
+        Dibby doesn&rsquo;t use automated decisions that have legal or similarly significant effects on you. The AI suggests places and reads
+        receipts, but people decide what happens. A filter stops a short list of slurs from being posted; everything else that gets reported is
+        checked by a person.
+      </p>
 
       <h2>Under 16s</h2>
       <p>
@@ -144,6 +163,45 @@ export default function Privacy() {
         <a href="mailto:hello@dibby.social">hello@dibby.social</a>. If you&rsquo;re not happy with our answer, you can go to the Office of the
         Australian Information Commissioner (OAIC).
       </p>
+
+      <h2>If you&rsquo;re in the EU or UK</h2>
+      <p>The GDPR and UK GDPR give you more rights, and we&rsquo;re glad to honour them wherever you are.</p>
+      <p>
+        <strong>Why we use your data (our legal bases):</strong>
+      </p>
+      <ul>
+        <li>
+          <strong>To run the service you asked for:</strong> your name, email, plans, votes, chat, photos, bills and payment details, place search,
+          sign-in emails and crash reports.
+        </li>
+        <li>
+          <strong>Your consent:</strong> sending messages to the AI and reading receipts (asked the first time), crew food likes, your calendar
+          link, location for &ldquo;near me&rdquo; and beta update emails. You can take consent back at any time; it doesn&rsquo;t undo what was
+          done before.
+        </li>
+        <li>
+          <strong>Our legitimate interests:</strong> usage counts to see if the app works, keeping reports and blocks to keep people safe, and
+          what the crew&rsquo;s own plans say about where and when it usually goes. You can object to any of these.
+        </li>
+        <li>
+          <strong>The law:</strong> keeping what we must, for example to deal with illegal content.
+        </li>
+      </ul>
+      <p>
+        <strong>Your rights:</strong> to see your data and get a copy you can take elsewhere, to correct it, to have it deleted, to limit how we
+        use it, to object, and to take back consent. Email <a href="mailto:hello@dibby.social">hello@dibby.social</a> and we&rsquo;ll answer
+        within a month. You can also complain to the data protection authority where you live or work (in the UK, the ICO).
+      </p>
+      {EU_REPRESENTATIVE && (
+        <p>
+          <strong>Our representative in the EU:</strong> {EU_REPRESENTATIVE}
+        </p>
+      )}
+      {UK_REPRESENTATIVE && (
+        <p>
+          <strong>Our representative in the UK:</strong> {UK_REPRESENTATIVE}
+        </p>
+      )}
     </LegalPage>
   );
 }

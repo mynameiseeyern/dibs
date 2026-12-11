@@ -7,6 +7,8 @@ export const REPORT_REASONS = [
   { id: "spam", label: "Spam or a scam" },
   { id: "copyright", label: "Copyright" },
   { id: "underage", label: "Someone under 16" },
+  // EU DSA Art 16: a way to flag content as illegal, with room to say which law (the note).
+  { id: "illegal", label: "Breaks the law" },
   { id: "other", label: "Something else" },
 ] as const;
 export type ReportReason = (typeof REPORT_REASONS)[number]["id"];

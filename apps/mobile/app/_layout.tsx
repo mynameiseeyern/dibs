@@ -4,6 +4,7 @@ import { Stack } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import * as SplashScreen from "expo-splash-screen";
 import { useEffect } from "react";
+import { useAgeCheck } from "@/lib/age-check";
 import { useDibbyFonts } from "@/lib/fonts";
 import { usePushSetup } from "@/lib/push";
 import { useLatestVersion } from "@/lib/updates";
@@ -37,6 +38,8 @@ function Screens() {
       >
         {/* Making a plan: no slide, Dibby hops on from the hello moment (components/dibby/hello.tsx). */}
         <Stack.Screen name="new" options={{ headerShown: false, animation: "none" }} />
+        {/* Under 16 by the app store's age signal: no swiping back into the app. */}
+        <Stack.Screen name="too-young" options={{ gestureEnabled: false, animation: "fade" }} />
       </Stack>
       <Toaster />
     </>
@@ -56,6 +59,7 @@ export default function RootLayout() {
     <ThemeRoot>
       <SessionProvider>
         <PushSetup />
+        <AgeCheck />
         <Screens />
       </SessionProvider>
     </ThemeRoot>
@@ -66,5 +70,11 @@ export default function RootLayout() {
 function PushSetup() {
   const { state, hasGuestPass } = useSession();
   usePushSetup(state.status === "signedIn" ? `user:${state.me?.id ?? ""}` : hasGuestPass ? "guest" : state.status);
+  return null;
+}
+
+/** The app store's age signal, where the law asks for it (lib/age-check.ts). */
+function AgeCheck() {
+  useAgeCheck();
   return null;
 }

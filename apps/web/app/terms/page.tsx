@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import { LegalPage } from "@/components/LegalPage";
+import { EU_REPRESENTATIVE, LEGAL_UPDATED } from "@/lib/legal";
 
 export const metadata: Metadata = { title: "Terms", robots: { index: true, follow: true } };
 
 export default function Terms() {
   return (
-    <LegalPage title="Terms" updated="9 December 2026">
+    <LegalPage title="Terms" updated={LEGAL_UPDATED}>
       <p>The short version: Dibby is a free beta for planning things with your mates. Be decent, and know what it does and doesn&rsquo;t do.</p>
 
       <h2>Who can use it</h2>
@@ -32,11 +33,11 @@ export default function Terms() {
 
       <h2>The AI and places</h2>
       <p>
-        The AI in your chat can get things wrong, so check a place&rsquo;s details before you go. Place details come from Google Maps and may be
+        Dibby, the helper in your chat, is an AI, and it&rsquo;s marked &ldquo;AI&rdquo; wherever it talks. It can get things wrong, so check a place&rsquo;s details before you go. Place details come from Google Maps and may be
         out of date. Dibby isn&rsquo;t responsible for venues, bookings or what happens on the day.
       </p>
 
-      <h2>Be decent</h2>
+      <h2 id="rules">Be decent</h2>
       <p>
         <strong>There&rsquo;s zero tolerance here for objectionable content or abusive users.</strong> That covers bullying, harassment, hate, threats, sexual content,
         scams and anything illegal. Break it and we&rsquo;ll remove the content and can remove you from Dibby for good.
@@ -47,12 +48,37 @@ export default function Terms() {
         <li>Hosts can take places off a vote, delete messages, take down photos, remove people and call plans off. We can remove content or accounts that break these terms.</li>
       </ul>
 
-      <h2>Reporting and blocking</h2>
+      <h2 id="reporting">Reporting and blocking</h2>
       <p>
-        Tap the three dots on a message or a person, or &ldquo;Report this plan&rdquo;, to report something. It&rsquo;s hidden for you straight away and we look at every report within
-        24 hours. You can block someone the same way, and you won&rsquo;t see their messages or photos on any plan. Filters stop some words from being posted at all. Or email{" "}
+        Tap the three dots on a message or a person, or &ldquo;Report this plan&rdquo;, to report something. If you think it breaks the law, pick
+        &ldquo;Breaks the law&rdquo; and tell us which law and why. It&rsquo;s hidden for you straight away and we look at every report within 24
+        hours. You can block someone the same way, and you won&rsquo;t see their messages or photos on any plan. Or email{" "}
         <a href="mailto:hello@dibby.social">hello@dibby.social</a>.
       </p>
+
+      <h2 id="moderation">How we moderate</h2>
+      <ul>
+        <li>
+          <strong>Before posting:</strong> a filter stops a short list of slurs and words about sexual violence from being posted. That&rsquo;s the
+          only automatic step.
+        </li>
+        <li>
+          <strong>After a report:</strong> a person checks it against these terms and the law. We can leave it up, take it down, call a plan off,
+          or remove someone from Dibby. Hosts can also tidy up their own plans.
+        </li>
+        <li>
+          <strong>What we tell you:</strong> if you have an account and we take down something of yours, you get a message in Updates saying what
+          came down, why, and which rule it broke. If you reported something, you hear what we decided.
+        </li>
+        <li>
+          <strong>If you disagree:</strong> reply to that message, or email <a href="mailto:hello@dibby.social">hello@dibby.social</a>, and a
+          person will look again. If you&rsquo;re in the EU you can also go to a certified out-of-court dispute settlement body, or to court.
+        </li>
+        <li>
+          <strong>Repeat offenders:</strong> people who keep posting things that break these terms, or keep sending reports that are clearly
+          baseless, can be suspended.
+        </li>
+      </ul>
 
       <h2>Copyright</h2>
       <p>
@@ -84,6 +110,11 @@ export default function Terms() {
       <p>
         Dibby is run by Ee Yern Ng, a sole trader in Sydney (ABN 97 837 335 531). Questions or problems:{" "}
         <a href="mailto:hello@dibby.social">hello@dibby.social</a>.
+      </p>
+      <p>
+        <strong>For people and authorities in the EU</strong> (the Digital Services Act&rsquo;s single point of contact):{" "}
+        <a href="mailto:hello@dibby.social">hello@dibby.social</a>, in English.
+        {EU_REPRESENTATIVE && <> Our legal representative in the EU is {EU_REPRESENTATIVE}.</>}
       </p>
     </LegalPage>
   );
