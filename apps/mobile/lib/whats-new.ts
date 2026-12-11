@@ -3,6 +3,7 @@
 
 import * as Application from "expo-application";
 import * as SecureStore from "expo-secure-store";
+import * as Updates from "expo-updates";
 import { Linking, Platform } from "react-native";
 
 const KEY = "dibs.whatsNewSeen";
@@ -41,4 +42,16 @@ export function openStore() {
         : "https://apps.apple.com/app/id6838720766",
     ),
   );
+}
+
+/**
+ * Exactly what this phone is running, for the foot of Updates and for matching a bug to a build:
+ * "1.3.0 (42)", plus the over-the-air update and its day when one has been downloaded on top.
+ * Null in the web preview.
+ */
+export function runningVersion(): { version: string; build: string | null; update: { id: string; at: Date | null } | null } | null {
+  const version = Application.nativeApplicationVersion;
+  if (!version) return null;
+  const ota = Updates.isEnabled && !Updates.isEmbeddedLaunch && Updates.updateId ? { id: Updates.updateId.slice(0, 7), at: Updates.createdAt } : null;
+  return { version, build: Application.nativeBuildVersion, update: ota };
 }

@@ -20,6 +20,8 @@ export interface UpdateRow {
   features?: unknown;
   /** The App Store version the features need (0036). */
   min_app_version?: string | null;
+  /** The app version this update is about (0043). */
+  app_version?: string | null;
 }
 export interface PersonRow {
   user_id: string;

@@ -8,6 +8,7 @@ import { currentOrganiser } from "@/lib/auth";
 import { INBOX_NAME, loadInbox, markUpdatesRead } from "@/lib/inbox-ops";
 import { SignedOut } from "./SignedOut";
 import { StatusChip, UpdateCard, dayStamp } from "./bits";
+import { ReactionBar, RequestList } from "./Community";
 
 export const metadata = { title: INBOX_NAME };
 export const dynamic = "force-dynamic";
@@ -52,13 +53,27 @@ export default async function Inbox() {
           What&rsquo;s new
         </h2>
         {inbox.updates.length ? (
-          inbox.updates.map((u) => <UpdateCard key={u.id} update={u} />)
+          inbox.updates.map((u) => (
+            <UpdateCard key={u.id} update={u}>
+              {u.reactions && <ReactionBar updateId={u.id} reactions={u.reactions} />}
+            </UpdateCard>
+          ))
         ) : (
           <p className="paragraph-sm muted">
             Nothing yet. New features and fixes will show up here.
           </p>
         )}
       </section>
+
+      {inbox.requests?.length ? (
+        <section className="section db-stack" aria-labelledby="vote-h">
+          <h2 id="vote-h" className="label-lg">
+            Vote on what&rsquo;s next
+          </h2>
+          <p className="paragraph-sm muted">Tap the ones you want. It helps me pick what to build.</p>
+          <RequestList requests={inbox.requests} />
+        </section>
+      ) : null}
 
       {done.length > 0 && <Threads title="Done" threads={done} />}
 

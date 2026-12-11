@@ -119,7 +119,7 @@ export function Markdown({ source }: { source: string }) {
 }
 
 /** An update from the team: date, title, the note (folded when long), Reply. */
-export function UpdateCard({ update }: { update: InboxUpdate }) {
+export function UpdateCard({ update, children }: { update: InboxUpdate; children?: ReactNode }) {
   const long = update.markdown.length > 420;
   const body = <Markdown source={update.markdown} />;
   return (
@@ -135,6 +135,7 @@ export function UpdateCard({ update }: { update: InboxUpdate }) {
           />
         )}
         {dayStamp(update.posted_at)}
+        {update.version ? ` · Version ${update.version}` : ""}
       </p>
       <h3 className="title-h5">{update.title}</h3>
       {long ? (
@@ -153,6 +154,7 @@ export function UpdateCard({ update }: { update: InboxUpdate }) {
       >
         <i className="ri-reply-line db-icon" aria-hidden="true" /> Reply
       </a>
+      {children}
     </article>
   );
 }

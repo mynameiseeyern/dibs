@@ -53,12 +53,14 @@ export interface ReleaseRow {
   email: boolean;
   thread: boolean;
   changelog: boolean;
+  /** The app version it's about, shown on its card in Updates (0043). */
+  app_version?: string | null;
   posted_at: string | null;
   emailed_at: string | null;
   created_at: string;
   updated_at: string;
 }
-export type ReleaseInput = Pick<ReleaseRow, "id" | "subject" | "preheader" | "date" | "markdown" | "email" | "thread" | "changelog">;
+export type ReleaseInput = Pick<ReleaseRow, "id" | "subject" | "preheader" | "date" | "markdown" | "email" | "thread" | "changelog" | "app_version">;
 export type ReleasePatch = Partial<Omit<ReleaseRow, "id" | "created_at" | "updated_at">>;
 
 export interface ConsoleStore {
@@ -84,7 +86,7 @@ export interface ConsoleStore {
   /** Published releases marked for the changelog: posted in the app or emailed. Newest first. */
   listChangelog(): Promise<ReleaseRow[]>;
   /** Keeps an already-posted update in the app in step when its release is edited (a typo fix). */
-  syncPostedUpdate(id: string, title: string, markdown: string): Promise<void>;
+  syncPostedUpdate(id: string, title: string, markdown: string, appVersion?: string | null): Promise<void>;
 }
 
 const isUuid = (s: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
@@ -178,8 +180,8 @@ const supabaseConsole: ConsoleStore = {
         .limit(100),
     ) as ReleaseRow[];
   },
-  async syncPostedUpdate(id, title, markdown) {
-    must(await admin().from("inbox_updates").update({ title, markdown }).eq("note_id", id));
+  async syncPostedUpdate(id, title, markdown, appVersion) {
+    must(await admin().from("inbox_updates").update({ title, markdown, ...(appVersion === undefined ? {} : { app_version: appVersion }) }).eq("note_id", id));
   },
 };
 
@@ -206,7 +208,7 @@ interface MemDb {
 }
 const g = globalThis as unknown as {
   __dibsConsole?: MemDb;
-  __dibsInbox?: { threads: Map<string, Omit<AskingThread, "request_id">>; updates: { note_id: string; title: string; markdown: string }[] };
+  __dibsInbox?: { threads: Map<string, Omit<AskingThread, "request_id">>; updates: { note_id: string; title: string; markdown: string; app_version?: string | null }[] };
 };
 const mem: MemDb = (g.__dibsConsole ??= { requests: new Map(), links: new Map(), releases: new Map() });
 const memThreads = (): AskingThread[] =>
@@ -276,9 +278,9 @@ const memoryConsole: ConsoleStore = {
   async listChangelog() {
     return [...mem.releases.values()].filter(published).sort(byDate);
   },
-  async syncPostedUpdate(id, title, markdown) {
+  async syncPostedUpdate(id, title, markdown, appVersion) {
     const u = g.__dibsInbox?.updates.find((x) => x.note_id === id);
-    if (u) Object.assign(u, { title, markdown });
+    if (u) Object.assign(u, { title, markdown, ...(appVersion === undefined ? {} : { app_version: appVersion }) });
   },
 };
 

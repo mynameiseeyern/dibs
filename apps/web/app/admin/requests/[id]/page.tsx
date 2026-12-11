@@ -8,6 +8,8 @@ import { inbox } from "@/lib/inbox";
 import { linearReady } from "@/lib/linear";
 import { store } from "@/lib/store";
 import { formatStamp } from "@/lib/time";
+import { requestVotes } from "@/lib/community";
+import { showForVotes } from "../vote-actions";
 import { deleteRequest, linkLinear, linkThread, makeLinearIssue, moveRequest, saveRequest } from "../actions";
 
 export const metadata = { title: "Feature request" };
@@ -19,7 +21,14 @@ export default async function Request({ params }: { params: Promise<{ id: string
   const { id } = await params;
   const r = await consoleStore.getRequest(id);
   if (!r) notFound();
-  const [threads, updates] = await Promise.all([consoleStore.threadsFor(r.id), inbox.listUpdates().catch(() => [])]);
+  const [threads, updates, voting] = await Promise.all([
+    consoleStore.threadsFor(r.id),
+    inbox.listUpdates().catch(() => []),
+    requestVotes([r.id]).catch(() => null),
+  ]);
+  const shown = voting?.shown.has(r.id) ?? false;
+  const votes = voting?.votes.get(r.id) ?? 0;
+  const votable = r.status === "open" || r.status === "planned" || r.status === "building";
   const names = new Map(
     await Promise.all(
       [...new Set(threads.map((t) => t.user_id))].map(async (u) => {
@@ -95,6 +104,26 @@ export default async function Request({ params }: { params: Promise<{ id: string
         </div>
 
         <div className="flex flex-col gap-6">
+          <section className="admin-card" aria-labelledby="vote-h">
+            <h2 id="vote-h" className="label-lg">Votes in Updates</h2>
+            {voting === null ? (
+              <p className="paragraph-sm muted">Couldn&rsquo;t read votes. Has migration 0043 been run?</p>
+            ) : (
+              <>
+                <p className="paragraph-sm">
+                  {votes} {votes === 1 ? "upvote" : "upvotes"}
+                  {shown ? (votable ? " · showing in everyone’s Updates" : " · hidden while it’s " + REQUEST_STATUS_LABEL[r.status]) : " · not shown"}
+                </p>
+                <p className="paragraph-xs muted">Shown with its title and status only, never your notes or who asked. Shipped and Not doing drop off by themselves.</p>
+                <form action={showForVotes.bind(null, r.id, !shown)}>
+                  <Button.Root type="submit" variant={shown ? "neutral" : "primary"} mode={shown ? "stroke" : "filled"} size="small">
+                    {shown ? "Take it down" : "Put it up for votes"}
+                  </Button.Root>
+                </form>
+              </>
+            )}
+          </section>
+
           <section className="admin-card" aria-labelledby="st-h">
             <h2 id="st-h" className="label-lg">Status</h2>
             <form action={moveRequest.bind(null, r.id)} className="admin-form">

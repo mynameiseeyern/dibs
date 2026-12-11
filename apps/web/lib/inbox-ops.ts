@@ -24,6 +24,7 @@ import {
   type InboxResponse,
   type InboxUpdate,
 } from "@dibs/shared/inbox";
+import { publicRequests, reactionsFor } from "./community";
 import { inbox, type MessageRow, type ThreadRow } from "./inbox";
 import { pushToUsers } from "./push";
 import { store } from "./store";
@@ -90,6 +91,11 @@ export async function loadInbox(userId: string): Promise<InboxResponse> {
   const visible = visibleUpdates(updates, person.first_seen_at);
   const last = await inbox.lastMessages(threads.map((t) => t.id));
   const list = sortThreads(threads).map((t) => summary(t, last.get(t.id)));
+  // Reactions and requests are extras (0043): if they can't load, Updates still does.
+  const [reactions, requests] = await Promise.all([
+    reactionsFor(userId, visible.map((u) => u.note_id)).catch((e) => (console.error("[inbox] reactions", e), null)),
+    publicRequests(userId).catch((e) => (console.error("[inbox] requests", e), null)),
+  ]);
   return {
     updates: visible.map((u) => ({
       id: u.note_id,
@@ -99,8 +105,11 @@ export async function loadInbox(userId: string): Promise<InboxResponse> {
       unread: !person.updates_read_at || u.posted_at > person.updates_read_at,
       features: whatsNewCards({ title: u.title, markdown: u.markdown, features: u.features as InboxUpdate["features"] }),
       min_app_version: u.min_app_version ?? null,
+      version: u.app_version ?? u.min_app_version ?? null,
+      ...(reactions ? { reactions: reactions.get(u.note_id) } : {}),
     })),
     threads: list,
+    ...(requests ? { requests } : {}),
     unread: updatesUnread(visible, person.updates_read_at) + list.filter((t) => t.unread).length,
   };
 }
