@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   cleanFeatures,
+  updateImage,
   compareVersions,
   needsStoreUpdate,
   whatsNewCards,
@@ -163,5 +164,19 @@ describe("what's new", () => {
     expect(whatsNewToShow([b, a], ["a"], now)).toBeNull();
     expect(whatsNewToShow([{ ...a, unread: false }, b], [], now)).toBeNull();
     expect(whatsNewToShow([{ ...a, posted_at: "2026-10-01T00:00:00Z" }], [], now)).toBeNull();
+  });
+});
+
+describe("updateImage", () => {
+  it("reads a line that's only an image on our own site", () => {
+    expect(updateImage("![Adding a bill](https://dibby.social/updates/add-bill.gif)")).toEqual({ alt: "Adding a bill", url: "https://dibby.social/updates/add-bill.gif" });
+    expect(updateImage("  ![](https://www.dibby.social/updates/x.gif)  ")?.alt).toBe("");
+  });
+  it("leaves out anything else", () => {
+    expect(updateImage("![x](https://example.com/x.gif)")).toBeNull();
+    expect(updateImage("![x](http://dibby.social/x.gif)")).toBeNull();
+    expect(updateImage("![x](/updates/x.gif)")).toBeNull();
+    expect(updateImage("![x](https://dibby.social.evil.com/x.gif)")).toBeNull();
+    expect(updateImage("Look: ![x](https://dibby.social/x.gif)")).toBeNull();
   });
 });

@@ -291,3 +291,21 @@ export function whatsNewToShow<T extends Pick<InboxUpdate, "id" | "posted_at" | 
   const newest = [...updates].sort((a, b) => b.posted_at.localeCompare(a.posted_at))[0];
   return newest && newest.unread && fresh(newest) && !seen.includes(newest.id) ? newest : null;
 }
+
+/**
+ * A picture or short clip in an update: a line that's only `![alt](url)`. Only our own site's
+ * files show (`https://dibby.social/…`), so a note can never pull in an image from elsewhere.
+ * Put them in `apps/web/public/updates/`. GIFs play in the app, on the web and in email.
+ */
+export function updateImage(line: string): { alt: string; url: string } | null {
+  const m = line.trim().match(/^!\[([^\]]*)\]\((\S+?)\)$/);
+  if (!m) return null;
+  let url: URL;
+  try {
+    url = new URL(m[2]!);
+  } catch {
+    return null;
+  }
+  if (url.protocol !== "https:" || !/^(www\.)?dibby\.social$/.test(url.hostname)) return null;
+  return { alt: m[1]!.trim(), url: url.toString() };
+}
