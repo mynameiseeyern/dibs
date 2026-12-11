@@ -56,7 +56,7 @@ When Dibby puts a place up for the vote, it says so under the place. Same on the
 ## Also
 
 - **My plans is easier to scan.** The date's up top, and pills show what's taking shape, votes still open, and what needs you.
-- **Signing in is smoother.** Paste the code from your email and it checks itself.
+- **Signing in is quicker.** Enter the 6-digit code from your email and you're in, no extra tap.
 - **Report something that breaks the law**, with a note on why. Every report is looked at within 24 hours.
 
 Cheers for being here early. Keep it coming.
