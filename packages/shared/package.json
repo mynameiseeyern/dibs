@@ -33,7 +33,8 @@
     "./inbox": "./src/inbox.ts",
     "./community": "./src/community.ts",
     "./freebusy": "./src/freebusy.ts",
-    "./place-search": "./src/place-search.ts"
+    "./place-search": "./src/place-search.ts",
+    "./social": "./src/social.ts"
   },
   "scripts": {
     "test": "vitest run",
