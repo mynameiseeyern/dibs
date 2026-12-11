@@ -107,7 +107,7 @@ export default async function Account() {
 
       {organiser && profile && (
         <section id="pay" className="db-card section" aria-labelledby="pay-h">
-          <h2 id="pay-h" className="title-h5">Getting paid back</h2>
+          <h2 id="pay-h" className="title-h5">Payment details</h2>
           <PayDetails region={region} saved={decodePay(profile.payid)} />
         </section>
       )}

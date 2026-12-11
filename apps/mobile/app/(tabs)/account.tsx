@@ -187,7 +187,7 @@ export default function Account() {
             <Group label="Bills">
               <Row
                 icon="bank-line"
-                label="Getting paid back"
+                label="Payment details"
                 detail={state.status === "signedIn" && state.me?.pay ? `${METHOD[isPayMethod(state.me.pay.method) ? state.me.pay.method : "payid"].label} · ${state.me.pay.value}` : "Add it once and it's filled in on every bill"}
                 chevron
                 onPress={() => router.push("/pay")}
