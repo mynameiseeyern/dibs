@@ -13,7 +13,7 @@ import { CATEGORY_MAX, PLAN_CATEGORIES, cleanCategory, shareText } from "@dibs/s
 import { PlanCard, type PlanFact } from "@/components/dibby/plan-card";
 import { Choice, DIBBY, Option, usePace, type Pose } from "@/components/dibby/flow";
 import { DayStrip } from "@/components/dibby/day-strip";
-import * as Datepicker from "@/components/ui/datepicker";
+import { BigTime } from "@/components/dibby/big-time";
 import { PushAsk } from "@/components/dibby/push-ask";
 import { DibbyHero, HERO_SIZE, StepBar } from "@/components/dibby/hero";
 import { RepeatRow } from "@/components/dibby/repeat-row";
@@ -36,7 +36,7 @@ import { Placeholder } from "@/components/ui/placeholder";
 import { PlacePicker } from "@/components/dibby/place";
 import { API_URL, ApiError, createPlan, editPlan, getPlan } from "@/lib/api";
 import { sydneyToday, whenLong } from "@/lib/dates";
-import { lc, sydneyHhmm, sydneyInstant, timeLabel, whenLine } from "@/lib/when-words";
+import { lc, timeLabel, whenLine } from "@/lib/when-words";
 import { useSession } from "@/lib/session";
 import { useFocusOnOpen } from "@/lib/use-focus-on-open";
 import { locate, type Coords } from "@/lib/locate";
@@ -498,12 +498,7 @@ function PlanFlow() {
               <DayStrip value={date} onChange={setDate} />
               {exact ? (
                 <View className="gap-3">
-                  <Datepicker.Root
-                    mode="time"
-                    value={sydneyInstant(date ?? today, time ?? "19:00")}
-                    onChange={(d) => setTime(sydneyHhmm(d))}
-                    accessibilityLabel="Time"
-                  />
+                  <BigTime value={time ?? "19:00"} onChange={setTime} />
                   <LinkButton.Root variant="primary" className="self-start" onPress={() => setExact(false)}>
                     Back to quick picks
                   </LinkButton.Root>

@@ -10,6 +10,7 @@ import * as Slider from "@/components/ui/slider";
 import * as Switch from "@/components/ui/switch";
 import * as TabMenuHorizontal from "@/components/ui/tab-menu-horizontal";
 import * as Textarea from "@/components/ui/textarea";
+import { BigTime } from "@/components/dibby/big-time";
 import { Section } from "./section";
 
 function Row({ children }: { children: React.ReactNode }) {
@@ -26,6 +27,7 @@ export function FormsGallery() {
   const [note, setNote] = useState("");
   const [code, setCode] = useState("4821");
   const [start, setStart] = useState<Date | null>(null);
+  const [bigTime, setBigTime] = useState("19:00");
 
   return (
     <>
@@ -125,6 +127,10 @@ export function FormsGallery() {
       <Section title="Datepicker">
         <Datepicker.Root mode="datetime" value={start} onChange={setStart} placeholder="Pick a day and time" minimumDate={new Date()} accessibilityLabel="When" />
         <Datepicker.Root mode="time" value={start} onChange={setStart} placeholder="Pick a time" accessibilityLabel="Time" />
+      </Section>
+
+      <Section title="Big time">
+        <BigTime value={bigTime} onChange={setBigTime} />
       </Section>
     </>
   );
