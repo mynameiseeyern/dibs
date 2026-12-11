@@ -12,6 +12,8 @@ const join = (h: number, m: number, pm: boolean) => `${String((h % 12) + (pm ? 1
 
 /** How far round the dial the marks sit, as a share of its radius (the web's 38% of the box). */
 const RING = 0.76;
+/** The dial at its biggest, in points. */
+const DIAL = 248;
 
 /**
  * A big, Android-style time, like the web's BigTime (apps/web/app/new/BigTime.tsx): big hour and
@@ -69,7 +71,7 @@ export function BigTime({ value, onChange }: { value: string; onChange: (hhmm: s
   };
 
   return (
-    <View className="items-center gap-6">
+    <View className="items-center gap-5">
       <View className="flex-row items-center gap-1">
         <TimeBox label="Hour" text={String(h)} on={mode === "h"} onPress={() => setMode("h")} onStep={(by) => step("h", by)} />
         <Text className="w-5 pb-2 text-center text-title-display text-text-strong-950" accessible={false}>
@@ -94,9 +96,12 @@ export function BigTime({ value, onChange }: { value: string; onChange: (hhmm: s
         </View>
       </View>
 
+      {/* The dial is a circle the width of the screen, up to DIAL: sized in points, since a
+          percentage or aspect-ratio box stretches to the screen's height inside a flex column. */}
+      <View className="w-full items-center" onLayout={(e: LayoutChangeEvent) => setSize(Math.min(e.nativeEvent.layout.width, DIAL))}>
       <View
-        onLayout={(e: LayoutChangeEvent) => setSize(e.nativeEvent.layout.width)}
-        className="aspect-square w-full max-w-[280px] rounded-full bg-bg-soft-200"
+        className="rounded-full bg-bg-soft-200"
+        style={{ width: size, height: size }}
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
         onStartShouldSetResponder={() => true}
@@ -140,6 +145,7 @@ export function BigTime({ value, onChange }: { value: string; onChange: (hhmm: s
             ))}
           </View>
         ) : null}
+      </View>
       </View>
     </View>
   );
