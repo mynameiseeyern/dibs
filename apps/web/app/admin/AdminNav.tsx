@@ -28,6 +28,7 @@ const GROUPS: { label: string; links: { href: string; label: string; icon: strin
     label: "In public",
     links: [
       { href: "/admin/releases", label: "Releases", icon: "ri-megaphone-line", count: (c) => [c.drafts, false] },
+      { href: "/admin/social", label: "Instagram", icon: "ri-instagram-line" },
       { href: "/changelog", label: "Changelog", icon: "ri-external-link-line" },
     ],
   },
