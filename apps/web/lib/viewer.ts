@@ -45,9 +45,9 @@ export async function whoIsHere(): Promise<Here> {
   }
   const profile = organiser ? await store.getProfile(organiser.id) : null;
   const name = profile
-    ? `${profile.first_name} ${profile.last_name}`
+    ? `${profile.first_name} ${profile.last_name}`.trim()
     : guest
-      ? `${guest.first_name} ${guest.last_name}`
+      ? `${guest.first_name} ${guest.last_name}`.trim()
       : organiser
         ? (organiser.email ?? "You")
         : null;

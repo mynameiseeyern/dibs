@@ -39,19 +39,18 @@ export async function POST(req: Request) {
     if (await isBanned(`u:${me.id}`, null)) return apiError(BANNED_NOTE, 403);
     const profile = await store.getProfile(me.id).catch(() => null);
     if (!profile) return apiJson({ error: "Add your name first.", field: "first" }, 400);
-    host = { organiserName: `${profile.first_name} ${profile.last_name}`, organiserUserId: me.id, organiserGuestId: null };
+    host = { organiserName: `${profile.first_name} ${profile.last_name}`.trim(), organiserUserId: me.id, organiserGuestId: null };
   } else {
     const guest = await apiGuest(req);
     if (guest && (await isBanned(`g:${guest.id}`, null))) return apiError(BANNED_NOTE, 403);
-    if (guest) host = { organiserName: `${guest.first_name} ${guest.last_name}`, organiserUserId: null, organiserGuestId: guest.id };
+    if (guest) host = { organiserName: `${guest.first_name} ${guest.last_name}`.trim(), organiserUserId: null, organiserGuestId: guest.id };
     else {
       const first = text(body.first, 40);
       const last = text(body.last, 40);
       if (!first) return apiJson({ error: "Add your first name.", field: "first" }, 400);
-      if (!last) return apiJson({ error: "Add your last name.", field: "last" }, 400);
       const made = await newApiGuest(first, last);
       guestToken = made.token;
-      host = { organiserName: `${first} ${last}`, organiserUserId: null, organiserGuestId: made.guest.id };
+      host = { organiserName: `${first} ${last}`.trim(), organiserUserId: null, organiserGuestId: made.guest.id };
     }
   }
 

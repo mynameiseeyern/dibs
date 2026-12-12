@@ -111,7 +111,7 @@ export default async function Bills({ params, searchParams }: Props) {
     if (bill.payid) return payTo(bill.payid_name ?? first(bill.payer_member_id), bill.payid);
     const payer = byId.get(bill.payer_member_id);
     const profile = payer?.user_id ? await store.getProfile(payer.user_id) : null;
-    return profile?.payid ? payTo(`${profile.first_name} ${profile.last_name}`, profile.payid) : null;
+    return profile?.payid ? payTo(`${profile.first_name} ${profile.last_name}`.trim(), profile.payid) : null;
   };
   // Netting (ARV-25): when I owe someone and they owe me on different bills, it's one payment.
   const payerOfBill = new Map(bills.map((b) => [b.id, b.payer_member_id]));

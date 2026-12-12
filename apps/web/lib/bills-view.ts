@@ -88,7 +88,7 @@ export async function billsDetail(slug: string): Promise<BillsDetail | null> {
     if (bill.payid) return payTo(bill.payid_name ?? first(bill.payer_member_id), bill.payid);
     const payer = byId.get(bill.payer_member_id);
     const p = payer?.user_id ? await store.getProfile(payer.user_id) : null;
-    return p?.payid ? payTo(`${p.first_name} ${p.last_name}`, p.payid) : null;
+    return p?.payid ? payTo(`${p.first_name} ${p.last_name}`.trim(), p.payid) : null;
   };
   const billOf = (id: string) => bills.find((b) => b.id === id)!;
 
