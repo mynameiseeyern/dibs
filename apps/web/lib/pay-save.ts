@@ -28,7 +28,7 @@ export async function payForNew(
 
 /** Saves (or with null, clears) an account's pay details. The name on it is the account's name. */
 export async function rememberPay(profile: Profile, pay: string | null): Promise<void> {
-  await store.upsertProfile({ ...profile, payid: pay, payid_name: pay ? `${profile.first_name} ${profile.last_name}` : null });
+  await store.upsertProfile({ ...profile, payid: pay, payid_name: pay ? `${profile.first_name} ${profile.last_name}`.trim() : null });
 }
 
 /** Their own saved pay details, to fill in the field. Only ever sent to the person themselves. */

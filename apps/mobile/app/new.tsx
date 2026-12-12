@@ -257,7 +257,6 @@ function PlanFlow() {
     }
     if (step === "who") {
       if (!first.trim()) return setError({ step, msg: "Add your first name." });
-      if (!last.trim()) return setError({ step, msg: "Add your last name." });
       return submit();
     }
   }
@@ -577,7 +576,7 @@ function PlanFlow() {
           {step === "who" ? (
             <>
               <BigField label="First name" value={first} onChangeText={setFirst} autoComplete="given-name" textContentType="givenName" caret={caret} autoFocus />
-              <BigField label="Last name" value={last} onChangeText={setLast} autoComplete="family-name" textContentType="familyName" caret={caret} />
+              <BigField label="Last name (optional)" value={last} onChangeText={setLast} autoComplete="family-name" textContentType="familyName" caret={caret} />
               <View className="flex-row flex-wrap items-center">
                 <Text className="text-paragraph-sm text-text-sub-600">Got an account? </Text>
                 <LinkButton.Root variant="primary" onPress={() => router.push({ pathname: "/sign-in", params: { next: "/new" } })}>

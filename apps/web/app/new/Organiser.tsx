@@ -24,7 +24,7 @@ export function Organiser({ who, errorFor = () => undefined }: { who: Organising
           </div>
           <div className="grid grid-cols-2 gap-3">
             <Field label="First name" name="first_name" autoComplete="given-name" maxLength={40} required error={errorFor("first_name")} />
-            <Field label="Last name" name="last_name" autoComplete="family-name" maxLength={40} required error={errorFor("last_name")} />
+            <Field label="Last name" optional name="last_name" autoComplete="family-name" maxLength={40} error={errorFor("last_name")} />
           </div>
           <div className="flex flex-col gap-1">
             <label className="flex min-h-11 cursor-pointer items-center gap-3">
