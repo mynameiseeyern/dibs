@@ -225,6 +225,8 @@ export interface PlanDetail {
     can_set_hosts?: boolean;
     /** You're a co-host, and the plan's still on: you can say you can't go, which ends co-hosting. Missing on older servers. */
     can_step_down?: boolean;
+    /** You answer going, maybe or can't go: everyone but co-hosts, the organiser included. Missing on older servers, where hosts didn't. */
+    can_rsvp?: boolean;
   } | null;
   /** The organiser can delete it for good: it's theirs alone, no bills (`DELETE /api/v1/plans/:slug`). Otherwise they call it off. */
   can_delete?: boolean;

@@ -93,8 +93,8 @@ export async function joinPlan(slug: string, _prev: FormState, form: FormData): 
 export async function setRsvp(slug: string, rsvp: Rsvp, _form?: FormData): Promise<void> {
   const view = await loadPlan(slug);
   if (!view?.me || view.plan.status === "cancelled" || view.plan.status === "wrapped") return;
-  // Hosts are always going: changing that is a change to the plan (manage), not an RSVP.
-  if (view.me.role === "organiser") return;
+  // The organiser answers like anyone else (they might be running it without coming); they stay
+  // the organiser either way. Co-hosts go through here too, and saying they can't go ends co-hosting.
   await changeRsvp(view.plan, view.members, view.me, rsvp);
   revalidatePlan(slug);
 }

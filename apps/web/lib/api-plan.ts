@@ -118,11 +118,13 @@ export async function planDetail(slug: string): Promise<PlanDetail | null> {
             canPost: Boolean(me.user_id) && extraOn(plan, "chat"),
             can_set_hosts: canSetHosts,
             can_step_down: me.role === "cohost" && plan.status !== "cancelled" && plan.status !== "wrapped",
+            // Everyone but co-hosts (who have can_step_down) answers going, maybe or can't go, the organiser too.
+            can_rsvp: me.role !== "cohost",
           }
         : null,
     going: sees
       ? members
-          .filter((m) => m.rsvp === "in" || m.role === "organiser" || m.role === "cohost")
+          .filter((m) => m.rsvp === "in" || m.role === "cohost")
           .map(person)
       : null,
     ...(canSetHosts
