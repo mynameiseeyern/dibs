@@ -166,7 +166,7 @@ function blocked(view: NonNullable<Awaited<ReturnType<typeof loadPlan>>>): strin
   if (!view.me) return "Join the plan first.";
   const a = planAccess(view.me);
   if (a.level === "full") return null;
-  return a.level === "hidden" ? "You said you can't go. Tap I'm in to take part." : READ_ONLY_NOTE[a.why];
+  return a.level === "hidden" ? "You're down as can't go. Tap I'm in to take part." : READ_ONLY_NOTE[a.why];
 }
 
 // ---------- Thread ----------
