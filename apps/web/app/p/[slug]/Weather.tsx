@@ -1,11 +1,11 @@
-import { forecastFor } from "@/lib/weather";
+import { forecastFor, isWet } from "@/lib/weather";
 import type { Plan } from "@/lib/store";
 
 /** The Weather cell in a locked-in plan's facts grid. Nothing until there's a forecast. Streams in. */
 export async function WeatherFact({ plan }: { plan: Plan }) {
   const f = await forecastFor(plan);
   if (!f || f.kind === "too-far") return null;
-  const wet = /rain|drizzle|shower|storm/i.test(f.label) || (f.rainChance ?? 0) >= 50;
+  const wet = isWet(f);
   const hint = wet ? "Bring a brolly" : f.rainChance !== null && f.rainChance >= 20 ? `${f.rainChance}% chance of rain` : "Forecast, may change";
   return (
     <div className="plan-fact">

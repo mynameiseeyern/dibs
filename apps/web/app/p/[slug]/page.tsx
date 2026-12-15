@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { addPlaceNote, categoryIcon, countIn, extraOn, FORMER_MEMBER, planAccess, READ_ONLY_NOTE, shareText, unreadCount, wrapState } from "@dibs/shared/plans";
+import { addPlaceNote, categoryIcon, countIn, extraOn, FORMER_MEMBER, planAccess, READ_ONLY_NOTE, unreadCount, wrapState } from "@dibs/shared/plans";
 import { likelyDuplicates } from "@dibs/shared/merge";
 import { formatAud } from "@dibs/shared/bills";
 import { planCurrency } from "@dibs/shared/currencies";
@@ -29,6 +29,7 @@ import { nudgeIfDue } from "@/lib/nudges";
 import { owedToYou, youOwe } from "@/lib/copy";
 import { store } from "@/lib/store";
 import { countdown, formatDay, formatShort, formatWhen, isoToLocal } from "@/lib/time";
+import { shareTextFor } from "@/lib/share-text";
 import { loadPlan } from "@/lib/viewer";
 import { dibbyPlaces, optionByDibby, venueByDibby } from "@/lib/dibby-places";
 import { removeMyPhoto, setPlusOne, removePlusOne, addTime, goWithTime, markFree, removeTime, appInterest, trackShare, addOption, askDibbyMore, joinPlan, lockPlan, removeMe, removeOption, setRsvp, vote } from "./actions";
@@ -195,22 +196,14 @@ export default async function PlanPage({ params, searchParams }: Props) {
   const spotsLeft = plan.capacity !== null ? Math.max(plan.capacity - inCount, 0) : null;
 
   // Share: pinned while the plan is still coming together; once it's locked it's one of the actions.
+  const shareWords = await shareTextFor(plan, members, me, url);
   const shareProps = {
     tone: isHost ? ("dibs" as const) : ("primary" as const),
     onShare: trackShare.bind(null, slug, isHost ? "invite" : "im_in"),
     title: plan.title,
     url,
-    text:
-      !isHost && iAmIn
-        ? `I'm in for ${[plan.title, formatShort(plan.starts_at), plan.venue_name].filter(Boolean).join(" · ")}. ${inCount} going so far, you coming? 👉 ${url}`
-        : shareText({
-            title: plan.title,
-            when: formatShort(plan.starts_at),
-            place: plan.venue_name ?? plan.area,
-            voting: voteOpen,
-            deadline: formatShort(plan.vote_deadline),
-            url,
-          }),
+    text: shareWords.text,
+    better: shareWords.withWeather,
   };
 
   const shareInStrip = Boolean(me) && lockedView;

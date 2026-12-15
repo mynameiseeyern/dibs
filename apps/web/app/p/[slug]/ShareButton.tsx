@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import * as Button from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { CircleAction } from "@/components/CircleAction";
@@ -7,7 +8,8 @@ import { play } from "@/lib/feedback";
 
 /** Opens the share sheet (WhatsApp on most phones); falls back to a WhatsApp link, then copy. */
 export function ShareButton({
-  text,
+  text: plain,
+  better,
   url,
   title,
   label = "Share to the group chat",
@@ -17,6 +19,8 @@ export function ShareButton({
   onShare,
 }: {
   text: string;
+  /** The same words plus the forecast, once it's in. Never waited on: a tap before then shares `text`. */
+  better?: Promise<string>;
   url: string;
   title: string;
   label?: string;
@@ -29,6 +33,21 @@ export function ShareButton({
   /** Counts the tap (a server action). Fire and forget: sharing never waits on it. */
   onShare?: () => Promise<void>;
 }) {
+  const [landed, setLanded] = useState<{ from: Promise<string>; text: string } | null>(null);
+  useEffect(() => {
+    let gone = false;
+    // Streamed from the server it's only a thenable (its then() returns nothing), so wrap it.
+    if (better)
+      Promise.resolve(better)
+        .then((t) => !gone && setLanded({ from: better, text: t }))
+        .catch(() => {});
+    return () => {
+      gone = true;
+    };
+  }, [better]);
+  // Words from an older render (someone's since joined) don't count.
+  const text = landed && landed.from === better ? landed.text : plain;
+
   async function share() {
     onShare?.().catch(() => {});
     if (navigator.share) {

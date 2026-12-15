@@ -4,6 +4,8 @@ import { personKey } from "@dibs/shared/moderation";
 import { apiGuest, apiOrganiser } from "@/lib/api-auth";
 import { crewGate } from "@/lib/crew-plans";
 import { screenFor } from "@/lib/moderation";
+import { quickShareText } from "@/lib/share-text";
+import { siteUrl } from "@/lib/site";
 import { store } from "@/lib/store";
 import { formatShort } from "@/lib/time";
 import { apiError, apiJson } from "@/lib/api-auth";
@@ -34,7 +36,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
   // Crew-only plans: the same 404 as a wrong link for anyone outside the crew.
   const onPlan = Boolean(me && members.some((m) => m.user_id === me.id));
   if (!(await crewGate(plan, { userId: me?.id ?? null, onPlan })).see) return NextResponse.json({ error: "Plan not found." }, { status: 404 });
-  return NextResponse.json(toPlanSummary(plan, members, formatShort(plan.starts_at)), { headers: { "Cache-Control": "no-store" } });
+  const mine = members.find((m) => (me && m.user_id === me.id) || (guest && m.guest_id === guest.id)) ?? null;
+  const share_text = await quickShareText(plan, members, mine, `${siteUrl()}/p/${plan.slug}`);
+  return NextResponse.json({ ...toPlanSummary(plan, members, formatShort(plan.starts_at)), share_text }, { headers: { "Cache-Control": "no-store" } });
 }
 
 /**

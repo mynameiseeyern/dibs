@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import { Dibby } from "@/components/Dibby";
 import { notFound, redirect } from "next/navigation";
-import { shareText } from "@dibs/shared/plans";
 import { Wordmark } from "@/components/Logo";
 import { CopyButton } from "@/components/CopyButton";
 import * as Alert from "@/components/ui/alert";
 import * as Button from "@/components/ui/button";
 import { formatShort, formatWhen, isoToLocal } from "@/lib/time";
+import { shareTextFor } from "@/lib/share-text";
 import { loadPlan } from "@/lib/viewer";
 import { siteUrl } from "@/lib/site";
 import { ShareButton } from "../ShareButton";
@@ -33,14 +33,7 @@ export default async function Made({ params, searchParams }: { params: Promise<{
   const url = `${siteUrl()}/p/${plan.slug}?v=${plan.version}`;
   const voting = plan.status === "voting";
   const where = plan.venue_name ?? (voting ? `Up for a vote${plan.area ? ` around ${plan.area}` : ""}` : plan.area);
-  const text = shareText({
-    title: plan.title,
-    when: formatShort(plan.starts_at),
-    place: plan.venue_name ?? plan.area,
-    voting,
-    deadline: formatShort(plan.vote_deadline),
-    url,
-  });
+  const words = await shareTextFor(plan, view.members, view.me, url);
 
   return (
     <main className="page made">
@@ -90,7 +83,7 @@ export default async function Made({ params, searchParams }: { params: Promise<{
 
       <div className="dock">
         <div className="dock__inner">
-          <ShareButton label="Share to the group chat" tone="dibs" title={plan.title} url={url} text={text} onShare={trackShare.bind(null, slug, "invite")} />
+          <ShareButton label="Share to the group chat" tone="dibs" title={plan.title} url={url} text={words.text} better={words.withWeather} onShare={trackShare.bind(null, slug, "invite")} />
           <Button.Root asChild variant="neutral" mode="lighter" size="large" block>
             <a href={`/p/${slug}`}>Done</a>
           </Button.Root>
