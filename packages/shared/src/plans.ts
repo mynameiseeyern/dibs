@@ -106,6 +106,18 @@ export function planAccess(me: Pick<PlanMember, "rsvp" | "waitlisted" | "role">)
   return { level: "read", why: me.rsvp === "maybe" ? "maybe" : "unreplied" };
 }
 
+/**
+ * Why someone can't be made a co-host or handed the plan, or null when they can. They have to be
+ * going, and have an account (a plan's organiser needs one). `setHost` checks it; the who's going
+ * lists use it to say why.
+ */
+export type HostBlock = "not-going" | "waitlist" | "no-account";
+export function hostBlock(m: Pick<PlanMember, "rsvp" | "waitlisted" | "user_id">): HostBlock | null {
+  if (m.rsvp !== "in") return "not-going";
+  if (m.waitlisted) return "waitlist";
+  return m.user_id ? null : "no-account";
+}
+
 /** The line shown when someone who can only read tries to vote, chat or add a place. */
 export const READ_ONLY_NOTE = {
   maybe: "You're a maybe, so you can only read along. Tap I'm in to vote and chat.",

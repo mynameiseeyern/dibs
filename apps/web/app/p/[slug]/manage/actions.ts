@@ -2,7 +2,7 @@
 
 import { FILTERED_NOTE, isFiltered } from "@dibs/shared/moderation";
 import { receipts } from "@/lib/receipts";
-import { FORMER_MEMBER, MAX_SPOTS, MIN_SPOTS, canDeletePlan } from "@dibs/shared/plans";
+import { FORMER_MEMBER, MAX_SPOTS, MIN_SPOTS, canDeletePlan, hostBlock } from "@dibs/shared/plans";
 import { fillFromWaitlist } from "@/lib/plan-ops";
 import { MULTI_VOTES, maxVotes } from "@dibs/shared/votes";
 import { memberRejoinUrl } from "@/lib/rejoin";
@@ -301,11 +301,6 @@ export async function setVibe(slug: string, vibe: Vibe): Promise<void> {
 }
 
 /**
- * The organiser shares or hands over the running of the plan, from the who's going list.
- * Co-host: runs it alongside you. Hand over: they become the organiser and you stay on as a
- * co-host. Only people going who have the app (a plan's organiser needs an account).
- */
-/**
  * A rejoin link for one person on this plan (lib/rejoin.ts), for a host to send them when their
  * browser forgot them. Only for people without an account: they sign in instead.
  */
@@ -318,7 +313,13 @@ export async function hostRejoinLink(slug: string, memberId: string): Promise<{ 
   return { url: memberRejoinUrl(them) };
 }
 
-export async function setHost(slug: string, memberId: string, to: "cohost" | "guest" | "organiser"): Promise<Result & { name?: string }> {
+/**
+ * The organiser shares or hands over the running of the plan, from the who's going list.
+ * Co-host: runs it alongside you. Hand over: they become the organiser and you stay on as a
+ * co-host, or with `leaving` (you can't make it) you're down as can't go and your spot's free.
+ * Only people going who have the app (a plan's organiser needs an account).
+ */
+export async function setHost(slug: string, memberId: string, to: "cohost" | "guest" | "organiser", leaving = false): Promise<Result & { name?: string }> {
   const view = await loadPlan(slug);
   if (!view?.me || view.me.role !== "organiser") return { error: "Only the organiser can do that." };
   const { plan, me } = view;
@@ -326,15 +327,30 @@ export async function setHost(slug: string, memberId: string, to: "cohost" | "gu
   const them = view.members.find((m) => m.id === memberId);
   if (!them || them.id === me.id) return { error: "Couldn't find them on the plan." };
   const first = them.display_name.split(" ")[0];
-  if (to !== "guest" && (them.rsvp !== "in" || them.waitlisted)) return { error: `${first} needs to be going first.` };
-  if (to !== "guest" && !them.user_id) return { error: `${first} needs the app to help run a plan.` };
+  const blocked = to === "guest" ? null : hostBlock(them);
+  if (blocked) return { error: blocked === "no-account" ? `${first} needs the app to help run a plan.` : `${first} needs to be going first.` };
   const mine = me.display_name.split(" ")[0];
 
   if (to === "organiser") {
     await store.updateMember(them.id, { role: "organiser" });
-    await store.updateMember(me.id, { role: "cohost" });
+    await store.updateMember(me.id, leaving ? { role: "guest", rsvp: "out", plus_one: false, plus_one_name: null } : { role: "cohost" });
     await store.updatePlan(plan.id, { organiser_id: them.user_id });
-    await store.addMessage({ planId: plan.id, memberId: null, kind: "system", body: `${mine} handed the plan over to ${first}. ${first}'s running it now, with ${mine} as co-host.` });
+    if (leaving) {
+      // The same as anyone saying they can't go (setRsvp): votes back before it starts, and the
+      // spot goes to whoever's next. The message below is the heads-up, so Dibby doesn't repeat it.
+      const started = Boolean(plan.starts_at && Date.parse(plan.starts_at) <= Date.now());
+      if (!started && plan.status === "voting") await store.removeVote(plan.id, me.id);
+      if (!started) await store.removeTimeVotes(plan.id, me.id);
+      await fillFromWaitlist(plan);
+    }
+    await store.addMessage({
+      planId: plan.id,
+      memberId: null,
+      kind: "system",
+      body: leaving
+        ? `${mine} can't make it, so ${first}'s running the plan now.`
+        : `${mine} handed the plan over to ${first}. ${first}'s running it now, with ${mine} as co-host.`,
+    });
   } else if (to === "cohost") {
     if (them.role !== "guest") return { name: first };
     await store.updateMember(them.id, { role: "cohost" });

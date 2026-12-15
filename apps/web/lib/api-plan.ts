@@ -4,7 +4,7 @@ import { billsEntry } from "./bills-view";
 import { rangeFor } from "./when-range-view";
 import { toPlanSummary, type PlanDetail } from "@dibs/shared/api";
 import type { Message } from "@dibs/shared/types";
-import { canDeletePlan, countIn, extraOn, planAccess, READ_ONLY_NOTE, unreadCount } from "@dibs/shared/plans";
+import { canDeletePlan, countIn, extraOn, hostBlock, planAccess, READ_ONLY_NOTE, unreadCount } from "@dibs/shared/plans";
 import { picksAllowed } from "@dibs/shared/votes";
 import { MAX_TIMES, isWholeDay, rankTimes } from "@dibs/shared/when";
 import { personKey } from "@dibs/shared/moderation";
@@ -62,6 +62,8 @@ export async function planDetail(slug: string): Promise<PlanDetail | null> {
     return !(author && screen.blocked.has(personKey(author) ?? ""));
   });
   const host = members.find((m) => m.role === "organiser");
+  // The web's HostMenu: only the organiser, while the plan's on (setHost checks the same).
+  const canSetHosts = me?.role === "organiser" && plan.status !== "cancelled" && plan.status !== "wrapped";
   // The web's Directions button: a place from the map, or a typed-in address for people in the plan.
   const directions = plan.venue_place_id && plan.venue_name ? mapsLink(plan.venue_place_id, plan.venue_name) : me && plan.venue_address ? mapsLink(null, plan.venue_address) : null;
 
@@ -104,12 +106,21 @@ export async function planDetail(slug: string): Promise<PlanDetail | null> {
             access: access.level,
             note: access.level === "read" ? READ_ONLY_NOTE[access.why] : access.level === "hidden" ? "You said you can't go. Tap I'm in to take part." : null,
             canPost: Boolean(me.user_id) && extraOn(plan, "chat"),
+            can_set_hosts: canSetHosts,
           }
         : null,
     going: sees
       ? members
           .filter((m) => m.rsvp === "in" || m.role === "organiser" || m.role === "cohost")
-          .map((m) => ({ id: m.id, name: m.display_name, host: m.role === "organiser" || m.role === "cohost", waitlisted: m.waitlisted, colour: m.colour }))
+          .map((m) => ({
+            id: m.id,
+            name: m.display_name,
+            host: m.role === "organiser" || m.role === "cohost",
+            role: m.role,
+            ...(canSetHosts ? { host_block: hostBlock(m) } : {}),
+            waitlisted: m.waitlisted,
+            colour: m.colour,
+          }))
       : null,
     vote:
       sees && options.length
