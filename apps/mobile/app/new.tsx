@@ -689,7 +689,7 @@ function Done({ slug, plan, title }: { slug: string; plan: PlanSummary | null; t
   if (place) facts.push({ icon: "map-pin-line", text: place });
 
   async function share() {
-    const message = shareText({ title: plan?.title ?? title, when: plan?.when, place: plan?.place ?? plan?.area, voting: plan?.voting, url });
+    const message = plan?.share_text ?? shareText({ title: plan?.title ?? title, when: plan?.when, place: plan?.place ?? plan?.area, voting: plan?.voting, url });
     await Share.share(Platform.OS === "ios" ? { message, url } : { message }).catch(() => {});
   }
 

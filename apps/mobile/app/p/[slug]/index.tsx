@@ -83,7 +83,7 @@ function Plan({ slug, detail, apply, refresh }: { slug: string; detail: PlanDeta
 
   const share = () => {
     const url = `${API_URL}/p/${slug}`;
-    const message = shareText({ title: plan.title, when: plan.when, place: plan.place ?? plan.area, voting: plan.voting, url });
+    const message = plan.share_text ?? shareText({ title: plan.title, when: plan.when, place: plan.place ?? plan.area, voting: plan.voting, url });
     Share.share({ message }).catch(() => {});
   };
 

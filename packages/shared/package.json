@@ -11,6 +11,7 @@
     "./bills-api": "./src/bills-api.ts",
     "./types": "./src/types.ts",
     "./plans": "./src/plans.ts",
+    "./share-text": "./src/share-text.ts",
     "./plan-types": "./src/plan-types.ts",
     "./repeats": "./src/repeats.ts",
     "./when": "./src/when.ts",

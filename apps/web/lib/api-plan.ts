@@ -14,6 +14,7 @@ import { store } from "./store";
 import { REACTIONS } from "./store/types";
 import { canAddToCalendar, googleCalendarLink, outlookCalendarLink } from "./calendar";
 import { mapsLink } from "./places";
+import { quickShareText } from "./share-text";
 import { siteUrl } from "./site";
 import { formatDay, formatShort, formatWhen, isoToLocal, localToIso } from "./time";
 import { loadPlan } from "./viewer";
@@ -81,9 +82,10 @@ export async function planDetail(slug: string): Promise<PlanDetail | null> {
   // Dibby's place tiles in the chat need a name for each place still on the vote.
   const placeNames = new Map(options.filter((o) => o.place_id).map((o) => [o.place_id as string, o.label]));
   const picks = await dibbyPlaces(plan.id);
+  const sharing = quickShareText(plan, members, me, `${siteUrl()}/p/${plan.slug}`);
   const gate = await crewGate(plan, { userId: view.organiser?.id ?? null, onPlan: Boolean(me) });
   return {
-    plan: toPlanSummary(plan, members, formatShort(plan.starts_at)),
+    plan: { ...toPlanSummary(plan, members, formatShort(plan.starts_at)), share_text: await sharing },
     crew: gate.crew ? { ...gate.crew, member: gate.crewRole !== null } : null,
     visibility: gate.crewId ? gate.visibility : null,
     can_delete: view.isHost && me?.role === "organiser" ? canDeletePlan(me, members, (await store.listBills(plan.id)).length) : false,

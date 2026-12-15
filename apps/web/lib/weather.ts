@@ -13,6 +13,9 @@ export type Forecast =
   | { kind: "day"; label: string; icon: string; lowC: number; highC: number; rainChance: number | null }
   | { kind: "too-far"; daysOut: number };
 
+/** Wet enough to say so: the condition's name, or an even chance of rain. */
+export const isWet = (f: { label: string; rainChance: number | null }) => /rain|drizzle|shower|storm/i.test(f.label) || (f.rainChance ?? 0) >= 50;
+
 const WEATHER = process.env.WEATHER_BASE_URL ?? "https://weather.googleapis.com";
 const PLACES = process.env.PLACES_BASE_URL ?? "https://places.googleapis.com";
 const FORECAST_DAYS = 10;

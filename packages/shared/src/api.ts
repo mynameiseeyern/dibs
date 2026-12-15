@@ -29,6 +29,8 @@ export interface PlanSummary {
   capacity: number | null;
   /** The place is still up for a vote. */
   voting: boolean;
+  /** The message to share, link included, worded for where the plan's at (share-text.ts). Missing on lists and older servers. */
+  share_text?: string;
 }
 
 export const API_VERSION = 1;
