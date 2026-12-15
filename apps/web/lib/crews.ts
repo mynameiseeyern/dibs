@@ -2,6 +2,7 @@ import "server-only";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { inviteExpiresAt, type CrewInviteLink, type CrewRole, type CrewSummary, type InviteExpiry, type InviteMaxUses, type PlanVisibility } from "@dibs/shared/crews";
+import { asCrewKind, type CrewKind } from "@dibs/shared/crew-kinds";
 import { siteUrl } from "./site";
 
 /**
@@ -15,6 +16,8 @@ export interface CrewRow {
   id: string;
   name: string;
   emoji: string;
+  /** Missing before migration 0045: treat as mates. */
+  kind?: string;
   created_by: string | null;
   created_at: string;
 }
@@ -52,7 +55,7 @@ export interface RequestRow {
 }
 
 export interface CrewStore {
-  createCrew(userId: string, crew: { name: string; emoji: string }): Promise<CrewSummary>;
+  createCrew(userId: string, crew: { name: string; emoji: string; kind?: CrewKind }): Promise<CrewSummary>;
   myCrews(userId: string): Promise<CrewSummary[]>;
   getCrew(crewId: string): Promise<CrewRow | null>;
   /** Your role in a crew, or null if you're not in it. */
@@ -114,7 +117,7 @@ export const inviteUrl = (token: string) => `${siteUrl()}/c/${token}`;
 /** A token is base64url, 32 characters. Anything else isn't worth a lookup. */
 export const looksLikeToken = (t: string) => /^[A-Za-z0-9_-]{20,64}$/.test(t);
 
-const summary = (c: CrewRow, role: CrewRole, members: number): CrewSummary => ({ id: c.id, name: c.name, emoji: c.emoji, role, members });
+const summary = (c: CrewRow, role: CrewRole, members: number): CrewSummary => ({ id: c.id, name: c.name, emoji: c.emoji, kind: asCrewKind(c.kind), role, members });
 const byName = (a: CrewSummary, b: CrewSummary) => a.name.localeCompare(b.name);
 const isUuid = (s: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s);
 
@@ -133,8 +136,11 @@ function must<T>(res: { data: T | null; error: { message: string } | null }): T 
 }
 
 const supabaseCrews: CrewStore = {
-  async createCrew(userId, { name, emoji }) {
-    const crew = must(await admin().from("crews").insert({ name, emoji, created_by: userId }).select("*").single()) as CrewRow;
+  async createCrew(userId, { name, emoji, kind }) {
+    // Mates is the column's default, so only send kind when it's another: works before migration 0045 too.
+    const row: Record<string, string> = { name, emoji, created_by: userId };
+    if (kind && kind !== "mates") row.kind = kind;
+    const crew = must(await admin().from("crews").insert(row).select("*").single()) as CrewRow;
     const added = await admin().from("crew_members").insert({ crew_id: crew.id, user_id: userId, role: "owner" });
     if (added.error) {
       await admin().from("crews").delete().eq("id", crew.id);
@@ -301,8 +307,8 @@ mem.planCrews ??= new Map();
 const now = () => new Date().toISOString();
 
 const memoryCrews: CrewStore = {
-  async createCrew(userId, { name, emoji }) {
-    const crew: CrewRow = { id: randomUUID(), name, emoji, created_by: userId, created_at: now() };
+  async createCrew(userId, { name, emoji, kind }) {
+    const crew: CrewRow = { id: randomUUID(), name, emoji, kind: kind ?? "mates", created_by: userId, created_at: now() };
     mem.crews.set(crew.id, crew);
     mem.members.push({ crew_id: crew.id, user_id: userId, role: "owner", muted: false, joined_at: crew.created_at });
     return summary(crew, "owner", 1);

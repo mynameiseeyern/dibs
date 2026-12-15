@@ -5,6 +5,8 @@
  * them in every route and server action that touches a crew or a crew plan, like planAccess.
  */
 
+import type { CrewKind } from "./crew-kinds";
+
 export type CrewRole = "owner" | "admin" | "member";
 /** "crew": only the crew (and, once a crew is deleted, the people already on it). "link": anyone with the link, as every plan is today. */
 export type PlanVisibility = "crew" | "link";
@@ -205,6 +207,8 @@ export interface CrewSummary {
   id: string;
   name: string;
   emoji: string;
+  /** What sort of crew (crew-kinds.ts). Missing on servers from before it: treat as mates. */
+  kind?: CrewKind;
   /** Your role in it. */
   role: CrewRole;
   members: number;
