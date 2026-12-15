@@ -484,7 +484,7 @@ export default async function PlanPage({ params, searchParams }: Props) {
 
         {me?.role === "cohost" && !cancelled && !wrapped && <CohostCard cantGo={setRsvp.bind(null, slug, "out", undefined)} />}
 
-        {me && !isHost && !cancelled && !wrapped && (
+        {me && (!isHost || me.role === "organiser") && !cancelled && !wrapped && (
           <section className="db-card section" aria-labelledby="rsvp-h">
             {iAmIn && <Once id={`in:${plan.id}:${me.id}`} kind="pop" size={140} colour={me.colour} label="You popped up. You're in." />}
             <RsvpPicker rsvp={me.rsvp ?? null} waitlisted={me.waitlisted} waitlistPlace={waitlistPlace} plusOne={me.plus_one} plusOneName={me.plus_one_name ?? null} plusOnes={plan.plus_ones} setRsvp={setRsvp.bind(null, slug)} setPlusOne={setPlusOne.bind(null, slug)} vibe={plan.vibe} />

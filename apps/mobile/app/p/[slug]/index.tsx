@@ -105,7 +105,7 @@ function Plan({ slug, detail, apply, refresh }: { slug: string; detail: PlanDeta
 
   // The crew for the selfie: who's in (not the waitlist), you first if you're in, else the host.
   const crew = (going ?? []).filter((g) => !g.waitlisted).map((g) => ({ name: g.name, colour: g.colour, host: g.host }));
-  const iAmIn = Boolean(me && !me.waitlisted && (me.rsvp === "in" || me.host));
+  const iAmIn = Boolean(me && !me.waitlisted && (me.rsvp === "in" || (me.host && !me.can_rsvp)));
   const raised = (iAmIn ? crew.find((c) => c.name === me!.name) : null) ?? crew.find((c) => c.host) ?? null;
   const shot = raised ? [raised, ...crew.filter((c) => c !== raised)] : crew;
 
@@ -181,7 +181,7 @@ function Plan({ slug, detail, apply, refresh }: { slug: string; detail: PlanDeta
         {/* Your one job: strangers join, people in the plan answer, hosts are already going. */}
         {!off && !me ? <Join slug={slug} apply={apply} /> : null}
         {me?.can_step_down ? <CohostCard slug={slug} apply={apply} /> : null}
-        {!off && me && !me.host ? <Answer slug={slug} detail={detail} apply={apply} /> : null}
+        {!off && me && (me.can_rsvp ?? !me.host) ? <Answer slug={slug} detail={detail} apply={apply} /> : null}
 
         {going && going.length ? <WhoRow slug={slug} going={going} others={detail.others ?? []} me={me?.name ?? null} going_count={plan.going} capacity={plan.capacity} canSetHosts={Boolean(me?.can_set_hosts)} apply={apply} onBlocked={refresh} /> : null}
 
