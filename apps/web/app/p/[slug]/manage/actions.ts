@@ -5,12 +5,13 @@ import { receipts } from "@/lib/receipts";
 import { FORMER_MEMBER, MAX_SPOTS, MIN_SPOTS, canDeletePlan, hostBlock } from "@dibs/shared/plans";
 import { fillFromWaitlist } from "@/lib/plan-ops";
 import { MULTI_VOTES, maxVotes } from "@dibs/shared/votes";
+import { changeRsvp } from "@/lib/rsvp";
 import { memberRejoinUrl } from "@/lib/rejoin";
 import { mergeBlock, planMerge } from "@dibs/shared/merge";
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import type { DibbyVolume, Vibe } from "@dibs/shared/types";
+import type { DibbyVolume, Rsvp, Vibe } from "@dibs/shared/types";
 import { store } from "@/lib/store";
 import { formatWhen, localToIso } from "@/lib/time";
 import { loadPlan } from "@/lib/viewer";
@@ -362,6 +363,28 @@ export async function setHost(slug: string, memberId: string, to: "cohost" | "gu
   revalidatePath(`/p/${slug}`);
   revalidatePath(`/p/${slug}/manage`);
   return { name: first };
+}
+
+/**
+ * The organiser answers for someone (they said so in person, or went quiet): going, maybe or can't
+ * go, with everything that follows as if they'd tapped it themselves. A full plan still means the
+ * waitlist. They can change it back any time. Not the organiser's own answer: that's handing over.
+ */
+export async function setMemberRsvp(slug: string, memberId: string, rsvp: Rsvp): Promise<Result & { waitlisted?: boolean }> {
+  if (rsvp !== "in" && rsvp !== "maybe" && rsvp !== "out") return { error: "Pick going, maybe or can't go." };
+  const view = await loadPlan(slug);
+  if (!view?.me || view.me.role !== "organiser") return { error: "Only the organiser can do that." };
+  const { plan, me, members } = view;
+  if (plan.status === "cancelled" || plan.status === "wrapped") return { error: "This plan's finished, so it can't be changed." };
+  const them = members.find((m) => m.id === memberId);
+  // No account and no guest pass: a former member, so there's nobody to answer for.
+  if (!them || them.id === me.id || (!them.user_id && !them.guest_id)) return { error: "Couldn't find them on the plan." };
+  if (them.rsvp === rsvp) return { waitlisted: them.waitlisted };
+  const res = await changeRsvp(plan, members, them, rsvp, me);
+  revalidatePath(`/p/${slug}`);
+  revalidatePath(`/p/${slug}/chat`);
+  revalidatePath(`/p/${slug}/manage`);
+  return res;
 }
 
 const MERGE_BLOCKED: Record<NonNullable<ReturnType<typeof mergeBlock>>, (first: string) => string> = {

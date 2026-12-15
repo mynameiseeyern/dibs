@@ -152,6 +152,9 @@ export const lockPlan = (slug: string) => call<PlanDetail>(plan(slug, "/lock"), 
 /** The organiser makes someone a co-host, takes it back, or hands the plan over (`leaving`: and can't go themselves). */
 export const setHost = (slug: string, memberId: string, to: "cohost" | "guest" | "organiser", leaving = false) =>
   call<PlanDetail>(plan(slug, "/host"), { method: "POST", body: { member_id: memberId, to, leaving } });
+/** The organiser answers for someone else on the plan. */
+export const setMemberRsvp = (slug: string, memberId: string, rsvp: "in" | "maybe" | "out") =>
+  call<PlanDetail>(plan(slug, `/members/${encodeURIComponent(memberId)}/rsvp`), { method: "POST", body: { rsvp } });
 /** "Which day works?": tick a day you're free, or (hosts) add one, take one off, or go with one. */
 export const whenWorks = (slug: string, body: { action: "free" | "remove"; id: string } | { action: "add"; day: string } | { action: "go"; id: string; time?: string | null }) =>
   call<PlanDetail>(plan(slug, "/when"), { method: "POST", body });

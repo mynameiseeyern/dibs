@@ -2,14 +2,14 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { READ_ONLY_NOTE, cleanCustomPlace, cleanPlusOneName, countIn, extraOn, hasRoom, planAccess } from "@dibs/shared/plans";
+import { READ_ONLY_NOTE, cleanCustomPlace, cleanPlusOneName, countIn, extraOn, planAccess } from "@dibs/shared/plans";
 import type { PlanMember, Rsvp } from "@dibs/shared/types";
 import { asSearchMemo, BRB, mentionsDibby, replyInThread, suggestMore, type PlanDraft } from "@/lib/dibby";
 import { clearGuestSession, createGuestSession } from "@/lib/guest";
 import { store } from "@/lib/store";
 import { REACTIONS, type Reaction } from "@/lib/store/types";
 import { closeVote, fillFromWaitlist } from "@/lib/plan-ops";
-import { nudgeOnBail } from "@/lib/nudges";
+import { changeRsvp } from "@/lib/rsvp";
 import { loadPlan } from "@/lib/viewer";
 import { whenRanges } from "@/lib/when-range";
 import { formatWhen, isoToLocal, localToIso } from "@/lib/time";
@@ -95,32 +95,7 @@ export async function setRsvp(slug: string, rsvp: Rsvp, _form?: FormData): Promi
   if (!view?.me || view.plan.status === "cancelled" || view.plan.status === "wrapped") return;
   // Hosts are always going: changing that is a change to the plan (manage), not an RSVP.
   if (view.me.role === "organiser") return;
-  // A +1 belongs to "I'm in": it stays while you're in (even if plus-ones were switched off
-  // since), and goes when you step back. Adding one is setPlusOne.
-  const plusOne = rsvp === "in" && view.me.plus_one;
-
-  let waitlisted = false;
-  if (rsvp === "in") {
-    const others = view.members.filter((m) => m.id !== view.me!.id);
-    // Already holding a spot? Keep it. Otherwise check there's room.
-    const holding = view.me.rsvp === "in" && !view.me.waitlisted;
-    waitlisted = !holding && !hasRoom(others, view.plan.capacity, plusOne);
-  }
-  // Gave up a spot (or a +1's)? Worked out before saving, while `me` still says what it was.
-  const freedSpot = view.me.rsvp === "in" && !view.me.waitlisted && (rsvp !== "in" || (view.me.plus_one && !plusOne));
-  // Keep your place in line if you were already waiting; join the back of it if you're new to it.
-  const waitlistedAt = waitlisted ? (view.me.waitlisted && view.me.waitlisted_at ? view.me.waitlisted_at : new Date().toISOString()) : null;
-  await store.updateMember(view.me.id, { rsvp, plus_one: plusOne, plus_one_name: plusOne ? (view.me.plus_one_name ?? null) : null, waitlisted, waitlisted_at: waitlistedAt });
-  // The next person waiting gets it.
-  if (freedSpot) await fillFromWaitlist(view.plan);
-  // Only people going vote. Stepping back to maybe or can't go, before the plan starts,
-  // takes their vote back so it doesn't decide a night they might not come to.
-  const started = Boolean(view.plan.starts_at && Date.parse(view.plan.starts_at) <= Date.now());
-  if (rsvp !== "in" && view.plan.status === "voting" && !started) await store.removeVote(view.plan.id, view.me.id);
-  // Same for "When works?": their ticks come off too.
-  if (rsvp !== "in" && !started) await store.removeTimeVotes(view.plan.id, view.me.id);
-  // Was in, now can't go: Dibby gives the crew a heads-up (respects mute volume and the cap).
-  if (rsvp === "out" && view.me.rsvp === "in" && !view.me.waitlisted) await nudgeOnBail(view.plan, view.me);
+  await changeRsvp(view.plan, view.members, view.me, rsvp);
   revalidatePlan(slug);
 }
 
@@ -191,7 +166,7 @@ function blocked(view: NonNullable<Awaited<ReturnType<typeof loadPlan>>>): strin
   if (!view.me) return "Join the plan first.";
   const a = planAccess(view.me);
   if (a.level === "full") return null;
-  return a.level === "hidden" ? "You said you can't go. Tap I'm in to take part." : READ_ONLY_NOTE[a.why];
+  return a.level === "hidden" ? "You're down as can't go. Tap I'm in to take part." : READ_ONLY_NOTE[a.why];
 }
 
 // ---------- Thread ----------

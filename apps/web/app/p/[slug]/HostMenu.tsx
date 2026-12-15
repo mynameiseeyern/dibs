@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import type { Rsvp } from "@dibs/shared/types";
 import * as Button from "@/components/ui/button";
 import * as Modal from "@/components/ui/modal";
 import { toast } from "@/components/ui/toast";
@@ -24,6 +25,8 @@ export function HostMenu({
   canManage = true,
   merge,
   mergeTargets = [],
+  rsvp = null,
+  setRsvp,
 }: {
   name: string;
   role: "cohost" | "guest";
@@ -40,6 +43,9 @@ export function HostMenu({
   /** For guests: fold this spot into another one that's the same person. */
   merge?: (intoId: string) => Promise<{ error?: string; name?: string }>;
   mergeTargets?: MergeTarget[];
+  /** The organiser: change their answer for them. */
+  rsvp?: Rsvp | null;
+  setRsvp?: (rsvp: Rsvp) => Promise<{ error?: string; waitlisted?: boolean }>;
 }) {
   const first = name.split(" ")[0];
   const [open, setOpen] = useState(false);
@@ -54,6 +60,15 @@ export function HostMenu({
       setConfirming(false);
       if (res.error) toast.error(res.error);
       else toast.success(done);
+    });
+
+  const answer = (r: Rsvp) =>
+    start(async () => {
+      const res = await setRsvp!(r);
+      setOpen(false);
+      if (res.error) toast.error(res.error);
+      else if (res.waitlisted) toast.success(`It's full, so ${first}'s on the waitlist`);
+      else toast.success(`${first}'s down as ${{ in: "going", maybe: "a maybe", out: "can't go" }[r]}`);
     });
 
   const mergeInto = (t: MergeTarget) =>
@@ -87,6 +102,15 @@ export function HostMenu({
         <Modal.Content>
           <Modal.Header title={title} />
           <Modal.Body>
+            {setRsvp && !confirming && !merging && (
+              <div className="rsvp mb-3" role="group" aria-label={`${first}'s answer`}>
+                {(["in", "maybe", "out"] as const).map((r) => (
+                  <Button.Root key={r} type="button" variant={rsvp === r ? "primary" : "neutral"} mode={rsvp === r ? "filled" : "lighter"} className="px-2" aria-pressed={rsvp === r} disabled={pending} onClick={() => rsvp !== r && answer(r)}>
+                    {{ in: "Going", maybe: "Maybe", out: "Can\u2019t go" }[r]}
+                  </Button.Root>
+                ))}
+              </div>
+            )}
             {merging === "pick" ? (
               <>
                 <p>Same person twice? Pick the spot to keep. {first}&rsquo;s votes, chat and RSVP move onto it, and this spot goes.</p>

@@ -32,6 +32,7 @@ import { usePlan } from "@/lib/use-plan";
 import { AppBar } from "@/components/dibby/app-bar";
 import { ReportPlan } from "@/components/dibby/report-plan";
 import { ReportSheet, type ReportTarget } from "@/components/dibby/report-sheet";
+import { CohostCard } from "@/components/dibby/cohost-card";
 import { HostSheet, type Going } from "@/components/dibby/host-sheet";
 import { CrewOnPlan } from "@/components/dibby/crew-on-plan";
 import { PlanMenu } from "@/components/dibby/plan-menu";
@@ -179,9 +180,10 @@ function Plan({ slug, detail, apply, refresh }: { slug: string; detail: PlanDeta
 
         {/* Your one job: strangers join, people in the plan answer, hosts are already going. */}
         {!off && !me ? <Join slug={slug} apply={apply} /> : null}
+        {me?.can_step_down ? <CohostCard slug={slug} apply={apply} /> : null}
         {!off && me && !me.host ? <Answer slug={slug} detail={detail} apply={apply} /> : null}
 
-        {going && going.length ? <WhoRow slug={slug} going={going} me={me?.name ?? null} going_count={plan.going} capacity={plan.capacity} canSetHosts={Boolean(me?.can_set_hosts)} apply={apply} onBlocked={refresh} /> : null}
+        {going && going.length ? <WhoRow slug={slug} going={going} others={detail.others ?? []} me={me?.name ?? null} going_count={plan.going} capacity={plan.capacity} canSetHosts={Boolean(me?.can_set_hosts)} apply={apply} onBlocked={refresh} /> : null}
 
         <BillsEntry slug={slug} detail={detail} />
         <WhenWorks slug={slug} detail={detail} apply={apply} />
@@ -211,6 +213,7 @@ const FIT = 5;
 function WhoRow({
   slug,
   going,
+  others,
   me,
   going_count,
   capacity,
@@ -220,6 +223,8 @@ function WhoRow({
 }: {
   slug: string;
   going: NonNullable<PlanDetail["going"]>;
+  /** The organiser only: everyone who isn't going, listed after, so their answer can be changed. */
+  others: Going[];
   me: string | null;
   going_count: number;
   capacity: number | null;
@@ -297,14 +302,14 @@ function WhoRow({
           <Modal.Header title="Who’s going" description={summary} />
           <Modal.Body>
             <ScrollView style={{ maxHeight: height * 0.6 }} contentContainerClassName="gap-3">
-              {going.map((g, i) => (
+              {[...going, ...others].map((g, i) => (
                 <Pressable
                   key={g.id ?? `${g.name}-${i}`}
                   onLongPress={() => report(g)}
                   delayLongPress={400}
                   // VoiceOver reads the row as one thing, so the ⋯ is an action on it too.
                   accessibilityActions={[
-                    ...(canManage(g) ? [{ name: "manage", label: "Co-host or hand over" }] : []),
+                    ...(canManage(g) ? [{ name: "manage", label: "Change their answer, co-host or hand over" }] : []),
                     ...(g.id && !(me && g.name === me) ? [{ name: "report", label: "Report or block" }] : []),
                   ]}
                   onAccessibilityAction={(e) => (e.nativeEvent.actionName === "manage" ? manage(g) : e.nativeEvent.actionName === "report" && report(g))}
@@ -315,7 +320,7 @@ function WhoRow({
                     {g.name}
                     {me && g.name === me ? " (you)" : ""}
                   </Text>
-                  {g.host ? <Text className="text-paragraph-sm text-text-sub-600">{g.role === "cohost" ? "Co-host" : "Organiser"}</Text> : g.waitlisted ? <Text className="text-paragraph-sm text-text-sub-600">Waitlist</Text> : null}
+                  {g.host ? <Text className="text-paragraph-sm text-text-sub-600">{g.role === "cohost" ? "Co-host" : "Organiser"}</Text> : g.waitlisted ? <Text className="text-paragraph-sm text-text-sub-600">Waitlist</Text> : g.rsvp !== undefined && g.rsvp !== "in" ? <Text className="text-paragraph-sm text-text-sub-600">{g.rsvp === "maybe" ? "Maybe" : g.rsvp === "out" ? "Can't go" : "No answer yet"}</Text> : null}
                   {canManage(g) ? (
                     <Button.Root variant="neutral" mode="ghost" iconOnly accessibilityLabel={`Options for ${g.name}`} onPress={() => manage(g)}>
                       <Button.Icon name="more-2-fill" />

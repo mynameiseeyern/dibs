@@ -62,6 +62,11 @@ export function pushForJoin(store: Store, joined: PlanMember) {
   });
 }
 
+/** One person on a plan, whether or not they have an account. */
+export function pushToMember(store: Store, member: PlanMember, msg: { title: string; body: string; url: string }) {
+  later(() => send(store, [member], { ...msg, body: clip(msg.body) }));
+}
+
 /** Straight to accounts, for things that aren't on a plan (crews: a join request, a yes or no). */
 export function pushToUsers(store: Store, userIds: string[], msg: { title: string; body: string; url: string }) {
   later(() => sendTo(store, [...new Set(userIds)], [], { ...msg, body: clip(msg.body) }));
