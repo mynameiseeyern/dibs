@@ -21,7 +21,7 @@ export default function Name() {
   const [error, setError] = useState<string | null>(null);
 
   async function save() {
-    if (!first.trim() || !last.trim()) return setError("We need your first and last name.");
+    if (!first.trim()) return setError("We need your first name.");
     setBusy(true);
     setError(null);
     try {
@@ -52,7 +52,9 @@ export default function Name() {
             </Input.Root>
           </View>
           <View className="gap-1">
-            <Label.Root>Last name</Label.Root>
+            <Label.Root>
+              Last name <Text className="text-text-sub-600">(optional)</Text>
+            </Label.Root>
             <Input.Root size="large">
               <Input.Wrapper>
                 <Input.Input value={last} onChangeText={setLast} autoComplete="family-name" textContentType="familyName" returnKeyType="done" onSubmitEditing={save} />

@@ -23,7 +23,7 @@ export async function PUT(req: Request) {
   const body = await readBody(req);
   const first = text(body.first, 40);
   const last = text(body.last, 40);
-  if (!first || !last) return apiError("We need your first and last name.", 400);
+  if (!first) return apiError("We need your first name.", 400);
   if (isFiltered(first, last)) return apiError(FILTERED_NOTE, 400);
   const existing = await store.getProfile(me.id).catch(() => null);
   try {
@@ -33,7 +33,7 @@ export async function PUT(req: Request) {
       last_name: last,
       dob: existing?.dob ?? null,
       payid: existing?.payid ?? null,
-      payid_name: existing?.payid ? `${first} ${last}` : null,
+      payid_name: existing?.payid ? `${first} ${last}`.trim() : null,
     });
   } catch (e) {
     console.error("[api me] save profile", me.id, e);

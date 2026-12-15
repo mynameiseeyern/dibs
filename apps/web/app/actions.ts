@@ -135,12 +135,12 @@ export async function saveProfile(_prev: FormState, form: FormData): Promise<For
   const first = clean(form.get("first_name"), 40);
   const last = clean(form.get("last_name"), 40);
   const payid = payFromForm(form.get("pay_method"), form.get("payid"));
-  if (!first || !last) return { error: "We need your first and last name." };
+  if (!first) return { error: "We need your first name." };
   if (!payid && clean(form.get("payid"), 120)) return { error: missingPay(form.get("pay_method"), form.get("payid")) };
   if (isFiltered(first, last)) return { error: FILTERED_NOTE };
   const isNew = !(await store.getProfile(me.id).catch(() => null));
   try {
-    await store.upsertProfile({ user_id: me.id, first_name: first, last_name: last, dob: null, payid, payid_name: payid ? `${first} ${last}` : null });
+    await store.upsertProfile({ user_id: me.id, first_name: first, last_name: last, dob: null, payid, payid_name: payid ? `${first} ${last}`.trim() : null });
   } catch (e) {
     // Shows in Vercel's logs with the database's reason.
     console.error("[onboarding] save profile failed", me.id, e);
@@ -279,7 +279,7 @@ async function whoIsOrganising(form: FormData): Promise<Host | { error: string; 
     const profile = await store.getProfile(me.id);
     if (!profile) redirect("/onboarding?next=/new");
     return {
-      name: `${profile.first_name} ${profile.last_name}`,
+      name: `${profile.first_name} ${profile.last_name}`.trim(),
       ids: async () => ({ organiserUserId: me.id, organiserGuestId: null }),
       userId: me.id,
       savedCategories: profile.plan_categories ?? [],
@@ -292,7 +292,7 @@ async function whoIsOrganising(form: FormData): Promise<Host | { error: string; 
   if (guest) {
     if (await isBanned(`g:${guest.id}`, null)) return { error: BANNED_NOTE, field: "title" };
     return {
-      name: `${guest.first_name} ${guest.last_name}`,
+      name: `${guest.first_name} ${guest.last_name}`.trim(),
       ids: async () => ({ organiserUserId: null, organiserGuestId: guest.id }),
       userId: null,
       savedCategories: [],
@@ -302,11 +302,10 @@ async function whoIsOrganising(form: FormData): Promise<Host | { error: string; 
   const first = clean(form.get("first_name"), 40);
   const last = clean(form.get("last_name"), 40);
   if (!first) return { error: "Add your first name.", field: "first_name" };
-  if (!last) return { error: "Add your last name.", field: "last_name" };
   if (isFiltered(first, last)) return { error: FILTERED_NOTE, field: "first_name" };
   let made: Guest | null = null;
   return {
-    name: `${first} ${last}`,
+    name: `${first} ${last}`.trim(),
     ids: async () => {
       made ??= await createGuestSession(first, last);
       return { organiserUserId: null, organiserGuestId: made.id };

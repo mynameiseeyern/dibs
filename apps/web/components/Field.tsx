@@ -9,16 +9,20 @@ import * as Hint from "@/components/ui/hint";
  */
 export function Field({
   label,
+  optional,
   hint,
   icon,
   error,
   ...input
-}: Omit<InputHTMLAttributes<HTMLInputElement>, "size"> & { label: string; hint?: string; icon?: string; error?: string; name: string }) {
+}: Omit<InputHTMLAttributes<HTMLInputElement>, "size"> & { label: string; optional?: boolean; hint?: string; icon?: string; error?: string; name: string }) {
   const id = input.id ?? input.name;
   const note = error ? `${id}-error` : hint ? `${id}-hint` : undefined;
   return (
     <div className="flex flex-col gap-2">
-      <Label.Root htmlFor={id}>{label}</Label.Root>
+      <Label.Root htmlFor={id}>
+        {label}
+        {optional && <Label.Sub> (optional)</Label.Sub>}
+      </Label.Root>
       <Input.Root hasError={Boolean(error)}>
         <Input.Wrapper>
           {icon && <Input.Icon as="i" className={icon} aria-hidden="true" />}

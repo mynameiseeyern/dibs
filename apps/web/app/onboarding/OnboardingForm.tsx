@@ -16,7 +16,7 @@ export function OnboardingForm({ next, region = null }: { next: string; region?:
       <input type="hidden" name="next" value={next} />
       <div className="split2">
         <Field label="First name" name="first_name" autoComplete="given-name" required maxLength={40} />
-        <Field label="Last name" name="last_name" autoComplete="family-name" required maxLength={40} />
+        <Field label="Last name" optional name="last_name" autoComplete="family-name" maxLength={40} />
       </div>
       <PayField region={region} optional hint="Only shown to people who owe you, after they've come along. You can add it later." />
       <div className="flex flex-col gap-2">

@@ -290,7 +290,7 @@ export function PlanChat({ organising, searchPass, initialAsk }: { organising: O
     return go("dibby", "On it.");
   }
 
-  /** "Sam Lee": first and last name. */
+  /** "Sam Lee" or just "Sam": the last name is optional. */
   function answerWho(text: string) {
     const parts = text.trim().split(/\s+/);
     const f = parts[0] ?? "";
@@ -298,10 +298,6 @@ export function PlanChat({ organising, searchPass, initialAsk }: { organising: O
     setFirst(f);
     setLast(l);
     setDraft("");
-    if (!l) {
-      setAside(`Hey ${f}! And your last name?`);
-      return;
-    }
     requestAnimationFrame(submit);
   }
 
@@ -350,7 +346,6 @@ export function PlanChat({ organising, searchPass, initialAsk }: { organising: O
     }
     if (step === "who") {
       if (!first.trim()) return setErr({ field: "first_name", msg: "Add your first name." });
-      if (!last.trim()) return setErr({ field: "last_name", msg: "Add your last name." });
       return submit();
     }
   };
@@ -414,7 +409,7 @@ export function PlanChat({ organising, searchPass, initialAsk }: { organising: O
 
   const showHero = step === "what" && visited.length === 1;
   const composerPlaceholder =
-    step === "what" ? "Dumplings fri arvo near Newtown" : step === "when" ? "Sat 7pm, or tap below" : step === "where" ? "Type what you’re after, or tap one" : step === "dibby" ? placeholder : "First and last name";
+    step === "what" ? "Dumplings fri arvo near Newtown" : step === "when" ? "Sat 7pm, or tap below" : step === "where" ? "Type what you’re after, or tap one" : step === "dibby" ? placeholder : "Your name";
   const bigButton =
     step === "when" ? (
       <Button.Root key="next" type="button" size="large" block onClick={next}>
@@ -823,7 +818,7 @@ export function PlanChat({ organising, searchPass, initialAsk }: { organising: O
             <FieldError error={errFor("first_name")} />
           </label>
           <label className="pf-name">
-            <span className="label-sm muted">Last name</span>
+            <span className="label-sm muted">Last name (optional)</span>
             <input className="pf-big" name="last_name" autoComplete="family-name" maxLength={40} value={last} onChange={(e) => setLast(e.target.value)} aria-invalid={errFor("last_name") ? true : undefined} />
             <FieldError error={errFor("last_name")} />
           </label>
