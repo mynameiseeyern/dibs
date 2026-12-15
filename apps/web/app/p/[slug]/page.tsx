@@ -12,6 +12,7 @@ import { Weather, WeatherFact } from "./Weather";
 import { SelfieBanner } from "./SelfieBanner";
 import "./plan-top.css";
 import { RsvpPicker } from "./RsvpPicker";
+import { CohostCard } from "./CohostCard";
 import { HostMenu, type MergeTarget } from "./HostMenu";
 import { InAppBanner } from "@/components/InAppBanner";
 import { currentInApp } from "@/lib/inapp";
@@ -31,7 +32,7 @@ import { countdown, formatDay, formatShort, formatWhen, isoToLocal } from "@/lib
 import { loadPlan } from "@/lib/viewer";
 import { dibbyPlaces, optionByDibby, venueByDibby } from "@/lib/dibby-places";
 import { removeMyPhoto, setPlusOne, removePlusOne, addTime, goWithTime, markFree, removeTime, appInterest, trackShare, addOption, askDibbyMore, joinPlan, lockPlan, removeMe, removeOption, setRsvp, vote } from "./actions";
-import { hostRejoinLink, mergeMembers, setDescription, setHost, setPlace } from "./manage/actions";
+import { hostRejoinLink, mergeMembers, setDescription, setHost, setMemberRsvp, setPlace } from "./manage/actions";
 import { AddDetails } from "./AddDetails";
 import { SaveSpot } from "@/components/SaveSpot";
 import { guestRejoinUrl } from "@/lib/rejoin";
@@ -300,17 +301,19 @@ export default async function PlanPage({ params, searchParams }: Props) {
                     </small>
                   </span>
                   {isHost && m.plus_one && !m.plus_one_name && m.id !== me?.id && <RemovePlusOne label={`${m.display_name.split(" ")[0]}'s +1`} remove={removePlusOne.bind(null, slug, m.id)} />}
-                  {isHost && m.id !== me?.id && m.role !== "organiser" && (me?.role === "organiser" ? g === "in" || m.role === "cohost" || !m.user_id : !m.user_id) && (
+                  {isHost && m.id !== me?.id && m.role !== "organiser" && (me?.role === "organiser" ? (!cancelled && Boolean(m.user_id || m.guest_id)) || g === "in" || m.role === "cohost" || !m.user_id : !m.user_id) && (
                     <HostMenu
                       name={m.display_name}
                       role={m.role === "cohost" ? "cohost" : "guest"}
                       canRun={g === "in" && Boolean(m.user_id)}
-                      why={g !== "in" ? `${m.display_name.split(" ")[0]} isn't going right now.` : `${m.display_name.split(" ")[0]} joined without the app. They need it to help run a plan.`}
+                      why={g !== "in" ? `${m.display_name.split(" ")[0]} needs to be going to help run this plan.` : `${m.display_name.split(" ")[0]} joined without the app. They need it to help run a plan.`}
                       setHost={setHost.bind(null, slug, m.id)}
                       rejoin={m.user_id ? undefined : hostRejoinLink.bind(null, slug, m.id)}
                       canManage={me?.role === "organiser"}
                       merge={m.user_id ? undefined : mergeMembers.bind(null, slug, m.id)}
                       mergeTargets={m.user_id ? [] : mergeTargets(m)}
+                      rsvp={m.rsvp}
+                      setRsvp={me?.role === "organiser" && !cancelled && (m.user_id || m.guest_id) ? setMemberRsvp.bind(null, slug, m.id) : undefined}
                     />
                   )}
                   {me && m.id !== me.id && personKey(m) && (
@@ -478,6 +481,8 @@ export default async function PlanPage({ params, searchParams }: Props) {
             <LinkOpened slug={slug} />
           </section>
         )}
+
+        {me?.role === "cohost" && !cancelled && !wrapped && <CohostCard cantGo={setRsvp.bind(null, slug, "out", undefined)} />}
 
         {me && !isHost && !cancelled && !wrapped && (
           <section className="db-card section" aria-labelledby="rsvp-h">

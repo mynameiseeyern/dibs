@@ -2,8 +2,8 @@ import "server-only";
 import { whenRanges } from "./when-range";
 import { billsEntry } from "./bills-view";
 import { rangeFor } from "./when-range-view";
-import { toPlanSummary, type PlanDetail } from "@dibs/shared/api";
-import type { Message } from "@dibs/shared/types";
+import { toPlanSummary, type PlanDetail, type PlanPerson } from "@dibs/shared/api";
+import type { Message, PlanMember } from "@dibs/shared/types";
 import { canDeletePlan, countIn, extraOn, hostBlock, planAccess, READ_ONLY_NOTE, unreadCount } from "@dibs/shared/plans";
 import { picksAllowed } from "@dibs/shared/votes";
 import { MAX_TIMES, isWholeDay, rankTimes } from "@dibs/shared/when";
@@ -64,6 +64,16 @@ export async function planDetail(slug: string): Promise<PlanDetail | null> {
   const host = members.find((m) => m.role === "organiser");
   // The web's HostMenu: only the organiser, while the plan's on (setHost checks the same).
   const canSetHosts = me?.role === "organiser" && plan.status !== "cancelled" && plan.status !== "wrapped";
+  const person = (m: PlanMember): PlanPerson => ({
+    id: m.id,
+    name: m.display_name,
+    host: m.role === "organiser" || m.role === "cohost",
+    role: m.role,
+    ...(canSetHosts ? { host_block: hostBlock(m) } : {}),
+    rsvp: m.rsvp,
+    waitlisted: m.waitlisted,
+    colour: m.colour,
+  });
   // The web's Directions button: a place from the map, or a typed-in address for people in the plan.
   const directions = plan.venue_place_id && plan.venue_name ? mapsLink(plan.venue_place_id, plan.venue_name) : me && plan.venue_address ? mapsLink(null, plan.venue_address) : null;
 
@@ -104,24 +114,24 @@ export async function planDetail(slug: string): Promise<PlanDetail | null> {
             waitlisted: me.waitlisted,
             host: view.isHost,
             access: access.level,
-            note: access.level === "read" ? READ_ONLY_NOTE[access.why] : access.level === "hidden" ? "You said you can't go. Tap I'm in to take part." : null,
+            note: access.level === "read" ? READ_ONLY_NOTE[access.why] : access.level === "hidden" ? "You're down as can't go. Tap I'm in to take part." : null,
             canPost: Boolean(me.user_id) && extraOn(plan, "chat"),
             can_set_hosts: canSetHosts,
+            can_step_down: me.role === "cohost" && plan.status !== "cancelled" && plan.status !== "wrapped",
           }
         : null,
     going: sees
       ? members
           .filter((m) => m.rsvp === "in" || m.role === "organiser" || m.role === "cohost")
-          .map((m) => ({
-            id: m.id,
-            name: m.display_name,
-            host: m.role === "organiser" || m.role === "cohost",
-            role: m.role,
-            ...(canSetHosts ? { host_block: hostBlock(m) } : {}),
-            waitlisted: m.waitlisted,
-            colour: m.colour,
-          }))
+          .map(person)
       : null,
+    ...(canSetHosts
+      ? {
+          others: (["maybe", null, "out"] as const).flatMap((r) =>
+            members.filter((m) => m.rsvp === r && m.role === "guest" && (m.user_id || m.guest_id)).map(person)
+          ),
+        }
+      : {}),
     vote:
       sees && options.length
         ? {

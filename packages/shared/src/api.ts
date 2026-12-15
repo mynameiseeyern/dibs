@@ -166,6 +166,23 @@ export interface NewPlanResponse {
   guest_token?: string;
 }
 
+/** Someone on the plan, in the app's who's going list. */
+export interface PlanPerson {
+  /** Their spot on the plan, for Report or block (long-press). Missing from older servers. */
+  id?: string;
+  name: string;
+  /** The organiser or a co-host; `role` says which. */
+  host: boolean;
+  /** Missing on older servers. */
+  role?: PlanMember["role"];
+  /** With `me.can_set_hosts`: why they can't help run it, or null when they can. */
+  host_block?: HostBlock | null;
+  /** Their answer. Missing on older servers. */
+  rsvp?: PlanMember["rsvp"];
+  waitlisted: boolean;
+  colour: MonogramColour;
+}
+
 /**
  * `GET /api/v1/plans/:slug/view`: the plan as the person asking sees it (sign-in or guest pass).
  * Follows the web's rules: can't-go sees no votes, chat or who's in; maybes, the waitlist and
@@ -206,23 +223,15 @@ export interface PlanDetail {
     canPost: boolean;
     /** You're the organiser, not a co-host, and the plan's still on: you can make co-hosts and hand it over (`POST …/host`). Missing on older servers. */
     can_set_hosts?: boolean;
+    /** You're a co-host, and the plan's still on: you can say you can't go, which ends co-hosting. Missing on older servers. */
+    can_step_down?: boolean;
   } | null;
   /** The organiser can delete it for good: it's theirs alone, no bills (`DELETE /api/v1/plans/:slug`). Otherwise they call it off. */
   can_delete?: boolean;
   /** Who's going, for people in the plan who can see it. */
-  going: {
-    /** Their spot on the plan, for Report or block (long-press). Missing from older servers. */
-    id?: string;
-    name: string;
-    /** The organiser or a co-host; `role` says which. */
-    host: boolean;
-    /** Missing on older servers. */
-    role?: PlanMember["role"];
-    /** With `me.can_set_hosts`: why they can't help run it, or null when they can. */
-    host_block?: HostBlock | null;
-    waitlisted: boolean;
-    colour: MonogramColour;
-  }[] | null;
+  going: PlanPerson[] | null;
+  /** With `me.can_set_hosts`: everyone on it who isn't going (maybe, not answered, can't go), so the organiser can change their answer (`POST …/members/:id/rsvp`). Missing on older servers. */
+  others?: PlanPerson[];
   vote: {
     open: boolean;
     maxPicks: number;
