@@ -1,10 +1,11 @@
 import type { PlanDetail } from "@dibs/shared/api";
 import type { CrewGone, CrewSummary, CrewDetail, CrewInviteLink, CrewInvitePreview, InviteExpiry, InviteMaxUses, MyCrews, NewCrewResponse } from "@dibs/shared/crews";
+import type { CrewKind } from "@dibs/shared/crew-kinds";
 import { call } from "./api";
 
 // Crews (P-ARV-2): accounts only, app only. Kept out of lib/api.ts so crew work doesn't clash with it.
 export const getMyCrews = () => call<MyCrews>("/api/v1/crews");
-export const createCrew = (name: string, emoji: string) => call<NewCrewResponse>("/api/v1/crews", { method: "POST", body: { name, emoji } });
+export const createCrew = (name: string, emoji: string, kind: CrewKind = "mates") => call<NewCrewResponse>("/api/v1/crews", { method: "POST", body: { name, emoji, kind } });
 const crew = (id: string, path = "") => `/api/v1/crews/${encodeURIComponent(id)}${path}`;
 export const getCrew = (id: string) => call<CrewDetail>(crew(id));
 // Managing a crew (ARV-94).

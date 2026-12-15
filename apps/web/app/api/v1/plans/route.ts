@@ -3,6 +3,7 @@ import { checkNewPlan, makePlan, readNewPlan, type Host } from "@/lib/api-create
 import { FILTERED_NOTE, isFiltered } from "@dibs/shared/moderation";
 import { BANNED_NOTE, isBanned } from "@/lib/moderation";
 import { crewPermissions } from "@dibs/shared/crews";
+import { asCrewKind, crewKindDefaults } from "@dibs/shared/crew-kinds";
 import { crews } from "@/lib/crews";
 import { DEFAULT_TYPE, isPlanType } from "@dibs/shared/plan-types";
 import { rememberCategory } from "@dibs/shared/plans";
@@ -30,11 +31,13 @@ export async function POST(req: Request) {
   let guestToken: string | undefined;
   const me = await apiOrganiser(req);
 
-  // A crew plan (ARV-93): any member of the crew can make one. Crew only unless they say otherwise.
+  // A crew plan (ARV-93): any member of the crew can make one. Unless they say, the crew's kind decides
+  // (crew only for most; anyone with the link for work crews).
   const crewId = typeof body.crew_id === "string" && body.crew_id ? body.crew_id : null;
   const crewRow = crewId && me && crewPermissions(await crews.roleIn(crewId, me.id).catch(() => null)).makePlan ? await crews.getCrew(crewId) : null;
   if (crewId && !crewRow) return apiError(me ? "Couldn't find that crew." : "Sign in to make a plan for your crew.", me ? 404 : 401);
-  const visibility = body.visibility === "link" ? "link" : "crew";
+  const visibility =
+    body.visibility === "link" || body.visibility === "crew" ? body.visibility : crewRow ? crewKindDefaults(asCrewKind(crewRow.kind)).planVisibility : "crew";
   if (me) {
     if (await isBanned(`u:${me.id}`, null)) return apiError(BANNED_NOTE, 403);
     const profile = await store.getProfile(me.id).catch(() => null);
