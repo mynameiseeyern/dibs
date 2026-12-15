@@ -31,7 +31,8 @@ export function HostMenu({
   canRun: boolean;
   /** Why they can't run it, when they can't. */
   why: string | null;
-  setHost: (to: To) => Promise<{ error?: string; name?: string }>;
+  /** `leaving`, when handing over: you can't make it, so you're not going any more. */
+  setHost: (to: To, leaving?: boolean) => Promise<{ error?: string; name?: string }>;
   /** For people without an account: a link that puts them back on this plan. */
   rejoin?: () => Promise<{ url?: string; error?: string }>;
   /** The organiser: co-host and hand-over options. Co-hosts only get the link. */
@@ -46,9 +47,9 @@ export function HostMenu({
   const [merging, setMerging] = useState<"pick" | MergeTarget | null>(null);
   const [pending, start] = useTransition();
 
-  const run = (to: To, done: string) =>
+  const run = (to: To, done: string, leaving = false) =>
     start(async () => {
-      const res = await setHost(to);
+      const res = await setHost(to, leaving);
       setOpen(false);
       setConfirming(false);
       if (res.error) toast.error(res.error);
@@ -110,7 +111,7 @@ export function HostMenu({
               </p>
             ) : confirming ? (
               <p>
-                {first} becomes the organiser: they run the vote, wrap-up and bills, and can hand it back. You stay on as a co-host.
+                {first} becomes the organiser: they run the vote, wrap-up and bills, and can hand it back. Stay on as a co-host, or if you can&rsquo;t make it, your spot&rsquo;s freed up.
               </p>
             ) : !canManage ? (
               <p>{`${first} joined without the app. If their browser forgot them, send them their link and they're back on this plan.`}</p>
@@ -138,7 +139,10 @@ export function HostMenu({
             ) : confirming ? (
               <>
                 <Button.Root size="large" block disabled={pending} onClick={() => run("organiser", `${first}'s running it now`)}>
-                  {pending ? "Handing over…" : `Hand it to ${first}`}
+                  {pending ? "Handing over…" : "Hand over, stay as co-host"}
+                </Button.Root>
+                <Button.Root variant="neutral" mode="stroke" size="large" block disabled={pending} onClick={() => run("organiser", `${first}'s running it now`, true)}>
+                  Hand over, I can&rsquo;t go
                 </Button.Root>
                 <Button.Root variant="neutral" mode="lighter" size="large" block disabled={pending} onClick={() => setConfirming(false)}>
                   Back

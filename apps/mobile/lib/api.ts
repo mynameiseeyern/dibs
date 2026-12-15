@@ -149,6 +149,9 @@ export const addPlace = (slug: string, name: string, address: string) => call<Pl
 export const addMapPlace = (slug: string, placeId: string) => call<PlanDetail>(plan(slug, "/options"), { method: "POST", body: { place_id: placeId } });
 /** A host closes the vote now and locks in the leader. */
 export const lockPlan = (slug: string) => call<PlanDetail>(plan(slug, "/lock"), { method: "POST" });
+/** The organiser makes someone a co-host, takes it back, or hands the plan over (`leaving`: and can't go themselves). */
+export const setHost = (slug: string, memberId: string, to: "cohost" | "guest" | "organiser", leaving = false) =>
+  call<PlanDetail>(plan(slug, "/host"), { method: "POST", body: { member_id: memberId, to, leaving } });
 /** "Which day works?": tick a day you're free, or (hosts) add one, take one off, or go with one. */
 export const whenWorks = (slug: string, body: { action: "free" | "remove"; id: string } | { action: "add"; day: string } | { action: "go"; id: string; time?: string | null }) =>
   call<PlanDetail>(plan(slug, "/when"), { method: "POST", body });

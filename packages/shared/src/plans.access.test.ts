@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cleanCustomPlace, looksLikeAddress, planAccess } from "./plans";
+import { cleanCustomPlace, hostBlock, looksLikeAddress, planAccess } from "./plans";
 
 const guest = { role: "guest" as const, waitlisted: false };
 
@@ -13,6 +13,18 @@ describe("planAccess", () => {
     expect(planAccess({ role: "organiser", rsvp: "out", waitlisted: false })).toEqual({ level: "full" });
     expect(planAccess({ role: "cohost", rsvp: "maybe", waitlisted: false })).toEqual({ level: "full" });
   });
+});
+
+describe("hostBlock", () => {
+  const going = { rsvp: "in" as const, waitlisted: false, user_id: "u1" };
+  it("going with an account: can run it", () => expect(hostBlock(going)).toBeNull());
+  it("not going, or only maybe: can't", () => {
+    expect(hostBlock({ ...going, rsvp: "maybe" })).toBe("not-going");
+    expect(hostBlock({ ...going, rsvp: "out" })).toBe("not-going");
+    expect(hostBlock({ ...going, rsvp: null })).toBe("not-going");
+  });
+  it("on the waitlist: can't", () => expect(hostBlock({ ...going, waitlisted: true })).toBe("waitlist"));
+  it("a guest with no account: can't", () => expect(hostBlock({ ...going, user_id: null })).toBe("no-account"));
 });
 
 describe("custom places", () => {

@@ -1,4 +1,5 @@
 import { countIn } from "./plans";
+import type { HostBlock } from "./plans";
 import type { MonogramColour, Plan, PlanMember, PlanStatus } from "./types";
 
 /**
@@ -203,6 +204,8 @@ export interface PlanDetail {
     note: string | null;
     /** Chat needs an account (guests read along). */
     canPost: boolean;
+    /** You're the organiser, not a co-host, and the plan's still on: you can make co-hosts and hand it over (`POST …/host`). Missing on older servers. */
+    can_set_hosts?: boolean;
   } | null;
   /** The organiser can delete it for good: it's theirs alone, no bills (`DELETE /api/v1/plans/:slug`). Otherwise they call it off. */
   can_delete?: boolean;
@@ -211,7 +214,12 @@ export interface PlanDetail {
     /** Their spot on the plan, for Report or block (long-press). Missing from older servers. */
     id?: string;
     name: string;
+    /** The organiser or a co-host; `role` says which. */
     host: boolean;
+    /** Missing on older servers. */
+    role?: PlanMember["role"];
+    /** With `me.can_set_hosts`: why they can't help run it, or null when they can. */
+    host_block?: HostBlock | null;
     waitlisted: boolean;
     colour: MonogramColour;
   }[] | null;

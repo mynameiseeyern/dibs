@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import { ActivityIndicator, Linking, Pressable, ScrollView, Share, Text, View } from "react-native";
+import { ActivityIndicator, Linking, Pressable, ScrollView, Share, Text, useWindowDimensions, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -32,6 +32,7 @@ import { usePlan } from "@/lib/use-plan";
 import { AppBar } from "@/components/dibby/app-bar";
 import { ReportPlan } from "@/components/dibby/report-plan";
 import { ReportSheet, type ReportTarget } from "@/components/dibby/report-sheet";
+import { HostSheet, type Going } from "@/components/dibby/host-sheet";
 import { CrewOnPlan } from "@/components/dibby/crew-on-plan";
 import { PlanMenu } from "@/components/dibby/plan-menu";
 import { CrewPrompt } from "@/components/dibby/crew-prompt";
@@ -180,7 +181,7 @@ function Plan({ slug, detail, apply, refresh }: { slug: string; detail: PlanDeta
         {!off && !me ? <Join slug={slug} apply={apply} /> : null}
         {!off && me && !me.host ? <Answer slug={slug} detail={detail} apply={apply} /> : null}
 
-        {going && going.length ? <WhoRow slug={slug} going={going} me={me?.name ?? null} going_count={plan.going} capacity={plan.capacity} onBlocked={refresh} /> : null}
+        {going && going.length ? <WhoRow slug={slug} going={going} me={me?.name ?? null} going_count={plan.going} capacity={plan.capacity} canSetHosts={Boolean(me?.can_set_hosts)} apply={apply} onBlocked={refresh} /> : null}
 
         <BillsEntry slug={slug} detail={detail} />
         <WhenWorks slug={slug} detail={detail} apply={apply} />
@@ -213,6 +214,8 @@ function WhoRow({
   me,
   going_count,
   capacity,
+  canSetHosts,
+  apply,
   onBlocked,
 }: {
   slug: string;
@@ -220,10 +223,20 @@ function WhoRow({
   me: string | null;
   going_count: number;
   capacity: number | null;
+  /** You're the organiser: each person gets a ⋯ to make them a co-host or hand the plan over. */
+  canSetHosts: boolean;
+  apply: (d: PlanDetail) => void;
   onBlocked: () => void;
 }) {
   const [open, setOpen] = useState(false);
   const [reporting, setReporting] = useState<ReportTarget | null>(null);
+  const [managing, setManaging] = useState<Going | null>(null);
+  const { height } = useWindowDimensions();
+  const canManage = (g: Going) => Boolean(canSetHosts && g.id && g.role !== "organiser");
+  function manage(g: Going) {
+    setOpen(false);
+    setTimeout(() => setManaging(g), 350);
+  }
   // Long-press someone in the list to report or block them (Apple 1.2). Not yourself, and only
   // once the server sends their spot's id. The list closes first: iOS shows one sheet at a time.
   function report(g: NonNullable<PlanDetail["going"]>[number]) {
@@ -231,6 +244,7 @@ function WhoRow({
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
     const target: ReportTarget = { kind: "member", id: g.id, name: g.name };
     setOpen(false);
+    setManaging(null);
     setTimeout(() => setReporting(target), 350);
   }
   const waiting = going.filter((g) => g.waitlisted).length;
@@ -282,14 +296,18 @@ function WhoRow({
         <Modal.Content>
           <Modal.Header title="Who’s going" description={summary} />
           <Modal.Body>
-            <View className="gap-3">
+            <ScrollView style={{ maxHeight: height * 0.6 }} contentContainerClassName="gap-3">
               {going.map((g, i) => (
                 <Pressable
-                  key={`${g.name}-${i}`}
+                  key={g.id ?? `${g.name}-${i}`}
                   onLongPress={() => report(g)}
                   delayLongPress={400}
-                  accessibilityActions={g.id && !(me && g.name === me) ? [{ name: "report", label: "Report or block" }] : undefined}
-                  onAccessibilityAction={(e) => e.nativeEvent.actionName === "report" && report(g)}
+                  // VoiceOver reads the row as one thing, so the ⋯ is an action on it too.
+                  accessibilityActions={[
+                    ...(canManage(g) ? [{ name: "manage", label: "Co-host or hand over" }] : []),
+                    ...(g.id && !(me && g.name === me) ? [{ name: "report", label: "Report or block" }] : []),
+                  ]}
+                  onAccessibilityAction={(e) => (e.nativeEvent.actionName === "manage" ? manage(g) : e.nativeEvent.actionName === "report" && report(g))}
                   className="min-h-11 flex-row items-center gap-3"
                 >
                   <Avatar.Root size="40" color={g.colour} name={g.name} />
@@ -297,13 +315,19 @@ function WhoRow({
                     {g.name}
                     {me && g.name === me ? " (you)" : ""}
                   </Text>
-                  {g.host ? <Text className="text-paragraph-sm text-text-sub-600">Organiser</Text> : g.waitlisted ? <Text className="text-paragraph-sm text-text-sub-600">Waitlist</Text> : null}
+                  {g.host ? <Text className="text-paragraph-sm text-text-sub-600">{g.role === "cohost" ? "Co-host" : "Organiser"}</Text> : g.waitlisted ? <Text className="text-paragraph-sm text-text-sub-600">Waitlist</Text> : null}
+                  {canManage(g) ? (
+                    <Button.Root variant="neutral" mode="ghost" iconOnly accessibilityLabel={`Options for ${g.name}`} onPress={() => manage(g)}>
+                      <Button.Icon name="more-2-fill" />
+                    </Button.Root>
+                  ) : null}
                 </Pressable>
               ))}
-            </View>
+            </ScrollView>
           </Modal.Body>
         </Modal.Content>
       </Modal.Root>
+      <HostSheet slug={slug} person={managing} onClose={() => setManaging(null)} onReport={report} apply={apply} />
       <ReportSheet slug={slug} target={reporting} onClose={() => setReporting(null)} onDone={onBlocked} />
     </View>
   );
