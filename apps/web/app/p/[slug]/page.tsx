@@ -36,6 +36,7 @@ import { dibbyPlaces, optionByDibby, venueByDibby } from "@/lib/dibby-places";
 import { removeMyPhoto, setPlusOne, removePlusOne, addTime, goWithTime, markFree, removeTime, appInterest, trackShare, addOption, askDibbyMore, joinPlan, lockPlan, removeMe, removeOption, setRsvp, vote } from "./actions";
 import { hostRejoinLink, mergeMembers, removeMember, setDescription, setHost, setMemberRsvp, setPlace } from "./manage/actions";
 import { AddDetails } from "./AddDetails";
+import { KitSection } from "./KitSection";
 import { SaveSpot } from "@/components/SaveSpot";
 import { guestRejoinUrl } from "@/lib/rejoin";
 import { JoinForm } from "./JoinForm";
@@ -616,6 +617,9 @@ export default async function PlanPage({ params, searchParams }: Props) {
                 {peopleList}
               </details>
             )}
+
+            {/* The plan's kit (P-ARV-7): its details, the private note and the bring list. People on the plan only. */}
+            <KitSection view={view} />
 
             {/* 4. Decide: only while something's open. */}
             {range && (

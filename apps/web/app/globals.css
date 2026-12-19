@@ -732,3 +732,18 @@ gmp-place-details {
 .vote-row__credit { font-weight: 400; }
 .vote-eyebrow--split { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-2); }
 .vote-eyebrow__source { font: 400 11px/16px var(--font-sans); letter-spacing: 0; text-transform: none; color: var(--text-soft-400); }
+
+/* Plan kits (P-ARV-7): the bring list in Edit plan and on the plan page, and the kit's details. */
+.bring-edit { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.bring-edit__item { display: flex; align-items: center; gap: var(--space-2); min-height: 44px; border-bottom: 1px solid var(--stroke-soft-200); }
+.bring-edit__item > .paragraph-sm { flex: 1; min-width: 0; }
+.bring-edit__add { display: flex; gap: var(--space-2); align-items: center; }
+.kit-facts { display: flex; flex-direction: column; gap: var(--space-2); margin: 0; }
+.kit-fact { display: flex; gap: var(--space-2); align-items: baseline; }
+.kit-fact dt { color: var(--text-sub-600); flex: none; }
+.kit-fact dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.kit-note { white-space: pre-wrap; overflow-wrap: anywhere; }
+.bring-list { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.bring-list__item { display: flex; align-items: center; gap: var(--space-3); min-height: 52px; border-top: 1px solid var(--stroke-soft-200); }
+.bring-list__item:first-child { border-top: 0; }
+.bring-list__label { flex: 1; min-width: 0; overflow-wrap: anywhere; }

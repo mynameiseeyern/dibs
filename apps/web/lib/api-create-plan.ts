@@ -1,5 +1,6 @@
 import "server-only";
 import { kitExtrasOff } from "@dibs/shared/plan-kits";
+import { startKit } from "./plan-kit-store";
 import type { Vibe } from "@dibs/shared/types";
 import { resolveStart } from "@dibs/shared/when";
 import { cleanCategory, cleanCustomPlace } from "@dibs/shared/plans";
@@ -113,6 +114,7 @@ export async function makePlan(p: NewPlanInput, host: Host): Promise<{ slug: str
       area: p.area || draft.area,
       startsAt: startsAt ?? (draft.startsAtLocal ? localToIso(draft.startsAtLocal) : null),
     });
+    await startKit(plan.id, p.category);
     for (const v of draft.venues) await store.addOption({ planId: plan.id, label: v.name, placeId: v.placeId, note: v.address });
     const organiser = (await store.listMembers(plan.id)).find((m) => m.role === "organiser") ?? null;
     await store.addMessage({ planId: plan.id, memberId: organiser?.id ?? null, kind: "text", body: `@dibby ${p.ask}`.trim(), mentionsDibby: true });
@@ -136,5 +138,6 @@ export async function makePlan(p: NewPlanInput, host: Host): Promise<{ slug: str
   } else if (p.where === "place" && p.place) venue = { placeId: null, name: p.place.name, address: p.place.address };
   // Same as the web form: an area only when there's no set place.
   const plan = await store.createPlan({ ...base, title: p.title, area: venue ? null : p.area, startsAt, venue });
+  await startKit(plan.id, p.category);
   return { slug: plan.slug };
 }

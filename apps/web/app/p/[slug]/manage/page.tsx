@@ -8,6 +8,9 @@ import { store } from "@/lib/store";
 import { EditPlan } from "./EditPlan";
 import * as Button from "@/components/ui/button";
 import { planPreview } from "@/lib/plan-preview";
+import { kitDetailFor } from "@/lib/plan-kit-view";
+import { addBringItem, removeBringItem, setKitFeature, setKitField, setPrivateNote } from "../kit-actions";
+import { KitEdit } from "./KitEdit";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }) {
   return planPreview((await params).slug, { label: "Edit plan", path: "/manage" });
@@ -44,6 +47,7 @@ export default async function Manage({ params }: { params: Promise<{ slug: strin
   // A plan that's the organiser's alone, no bills: Delete instead of Call it off.
   const deletable = canDeletePlan(view.me, view.members, (await store.listBills(plan.id)).length);
   const profile = view.organiser ? await store.getProfile(view.organiser.id) : null;
+  const kit = wrapped ? null : await kitDetailFor(view);
 
   return (
     <main className="page">
@@ -82,6 +86,20 @@ export default async function Manage({ params }: { params: Promise<{ slug: strin
         vibe={plan.vibe}
         volume={plan.dibby_volume ?? "normal"}
         wrapEarlyHref={wrapState(plan) === "early" ? `/p/${slug}/wrap` : null}
+        kit={
+          kit && (
+            <KitEdit
+              kit={kit}
+              actions={{
+                setFeature: setKitFeature.bind(null, slug),
+                setPrivateNote: setPrivateNote.bind(null, slug),
+                setField: setKitField.bind(null, slug),
+                addItem: addBringItem.bind(null, slug),
+                removeItem: removeBringItem.bind(null, slug),
+              }}
+            />
+          )
+        }
         actions={{
           setTitle: setTitle.bind(null, slug),
           setCategory: setCategory.bind(null, slug),

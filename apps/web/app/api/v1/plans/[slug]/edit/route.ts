@@ -50,7 +50,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
     if (res.error) return { error: res.error, status: 400 };
     const [detail, state] = await Promise.all([planDetail(slug), editState(slug)]);
     if (!detail) return { error: "This plan doesn't exist any more.", status: 404 };
-    return { detail, state: typeof state === "string" ? null : state };
+    return { detail, state: typeof state === "string" ? null : state, ...(res.turnedOn?.length ? { turned_on: res.turnedOn } : {}) };
   });
   if ("error" in out) return apiError(out.error, out.status);
   return apiJson(out);
@@ -58,7 +58,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ slug: s
 
 const str = (v: unknown) => (typeof v === "string" ? v : "");
 
-async function apply(slug: string, body: Record<string, unknown>): Promise<{ error?: string }> {
+async function apply(slug: string, body: Record<string, unknown>): Promise<{ error?: string; turnedOn?: string[] }> {
   const v = body.value as unknown;
   switch (body.field) {
     case "title":
