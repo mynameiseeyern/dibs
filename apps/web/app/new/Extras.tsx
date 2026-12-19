@@ -11,6 +11,8 @@ export function Extras() {
   return (
     <fieldset className="db-card section extras m-0 min-w-0">
       <legend className="sr-only">Extras</legend>
+      {/* These switches win over the kind of plan's kit (`kitExtrasOff`). */}
+      <input type="hidden" name="extras_set" value="1" />
       <div>
         <h2 className="label-lg" aria-hidden="true">
           Extras

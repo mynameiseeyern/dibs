@@ -13,6 +13,7 @@
     "./plans": "./src/plans.ts",
     "./share-text": "./src/share-text.ts",
     "./plan-types": "./src/plan-types.ts",
+    "./plan-kits": "./src/plan-kits.ts",
     "./repeats": "./src/repeats.ts",
     "./when": "./src/when.ts",
     "./when-range": "./src/when-range.ts",
