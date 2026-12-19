@@ -1,4 +1,5 @@
 import "server-only";
+import { kitExtrasOff } from "@dibs/shared/plan-kits";
 import type { Vibe } from "@dibs/shared/types";
 import { resolveStart } from "@dibs/shared/when";
 import { cleanCategory, cleanCustomPlace } from "@dibs/shared/plans";
@@ -95,7 +96,8 @@ export async function makePlan(p: NewPlanInput, host: Host): Promise<{ slug: str
   const picks: DraftPicks = { date: p.date, time: p.time, spend: p.spend, near: p.near, memory: p.memory };
   const startLocal = resolveStart(null, picks);
   const startsAt = startLocal ? localToIso(startLocal) : null;
-  const base = { ...host, category: p.category, description: null, extrasOff: [], vibe, plusOnes: true };
+  // The kind of plan picks which extras start on (its kit). Edit plan can change any of them.
+  const base = { ...host, category: p.category, description: null, extrasOff: kitExtrasOff(p.category), vibe, plusOnes: true };
 
   if (p.where === "dibby") {
     let draft;

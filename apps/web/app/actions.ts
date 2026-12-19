@@ -18,6 +18,7 @@ import { BETA_LIST } from "@dibs/email";
 import { FILTERED_NOTE, isFiltered } from "@dibs/shared/moderation";
 import { BANNED_NOTE, isBanned } from "@/lib/moderation";
 import { cleanCategory, cleanCustomPlace, cleanDescription, extrasOffFrom, rememberCategory } from "@dibs/shared/plans";
+import { kitExtrasOff } from "@dibs/shared/plan-kits";
 import { getPlace } from "@/lib/places";
 import { withPlaces } from "@/lib/place-ids";
 
@@ -184,7 +185,8 @@ export async function createPlan(_prev: FormState, form: FormData): Promise<Form
   const organiserName = host.name;
   const category = cleanCategory(form.get("category"));
   const description = cleanDescription(form.get("description"));
-  const extrasOff = extrasOffFrom((n) => form.get(n) === "on");
+  // The kind of plan picks which extras start on (its kit), unless the form had the extras switches.
+  const extrasOff = form.get("extras_set") ? extrasOffFrom((n) => form.get(n) === "on") : kitExtrasOff(category);
 
   // Dibby seeds the vote: name and area can come from what you're after, if you left them blank.
   if (where === "dibby") {
