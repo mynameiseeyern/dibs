@@ -1,0 +1,7 @@
+/* Ask Dibby (AskFlow), on the make-a-plan flow's pieces (app/new/plan-flow.css, dibby-asks.css).
+   Room at the bottom for the dock. Colours are tokens, so dark mode comes free. */
+
+.ask { padding-bottom: 120px; }
+.ask-extra { display: flex; flex-direction: column; gap: var(--space-1); padding-top: var(--space-2); }
+.ask-places { display: flex; flex-direction: column; gap: var(--space-3); }
+.ask-thinking { display: flex; justify-content: center; padding-top: var(--space-6); margin: 0; }

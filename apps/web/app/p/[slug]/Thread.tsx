@@ -93,7 +93,7 @@ export function Thread({
               lastStamp = t;
               if (m.kind === "system") {
                 return (
-                  <div key={m.id} data-fresh-id={m.id}>
+                  <div key={m.id} id={`m-${m.id}`} data-fresh-id={m.id}>
                     {stamp}
                     <p className="thread__system">{m.body}</p>
                   </div>
@@ -101,7 +101,7 @@ export function Thread({
               }
               if (m.kind === "dibby") {
                 return (
-                  <div key={m.id} data-fresh-id={m.id} data-fresh-sound="dibby">
+                  <div key={m.id} id={`m-${m.id}`} data-fresh-id={m.id} data-fresh-sound="dibby">
                     {stamp}
                     <div className={`db-msg db-msg--ai${placesOf(m.template).length ? " db-msg--wide" : ""}`}>
                       <Avatar.Root size="32" className="bg-transparent" aria-hidden="true">
@@ -134,7 +134,7 @@ export function Thread({
               const who = m.member_id ? byId.get(m.member_id) : undefined;
               const mine = m.member_id === meId;
               return (
-                <div key={m.id} data-fresh-id={m.id} data-fresh-sound={mine ? undefined : "receive"}>
+                <div key={m.id} id={`m-${m.id}`} data-fresh-id={m.id} data-fresh-sound={mine ? undefined : "receive"}>
                   {stamp}
                   <div className={`db-msg${mine ? " db-msg--mine" : ""}`}>
                     {!mine && who && <Monogram name={who.display_name} colour={who.colour} size="sm" />}
@@ -165,7 +165,7 @@ export function Thread({
         {readOnly ? (
           <ReadOnlyComposer note={readOnly} />
         ) : canPost ? (
-          <Composer action={post} />
+          <Composer action={post} askHref={`/p/${slug}/ask`} />
         ) : emailGate ? (
           <ChatEmailGate planId={emailGate.planId} demo={emailGate.demo} />
         ) : (

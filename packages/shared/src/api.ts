@@ -212,6 +212,10 @@ export interface PlanDetail {
   calendar_links?: { google: string; outlook: string; office: string } | null;
   /** New chat messages since this person last opened the chat. */
   unread?: number;
+  /** What Dibby did here from Ask Dibby, newest first, at most three (P-ARV-8). People in the chat only. Missing on older servers. */
+  dibby_log?: { id: string; line: string; at: string }[];
+  /** You can ask Dibby here (going or a host, with an account). Missing on older servers. */
+  can_ask_dibby?: boolean;
   /** Null: not in the plan yet (show join). */
   me: {
     name: string;
@@ -469,4 +473,34 @@ export interface WhenRangeDetail {
   answered_count: number;
   /** The plan's time of day ("19:00"), if it has one: going with a day keeps it. */
   plan_time: string | null;
+}
+
+// ---------- Ask Dibby (P-ARV-8) ----------
+
+/**
+ * `POST /api/v1/plans/:slug/ask { kind, text?, refines?, skip?, near?, ai_consent }`: one request
+ * to Dibby. Nothing is posted anywhere: the answer comes back for the ask screen, and only the
+ * action (`POST …/ask/act`) changes the plan.
+ */
+export interface AskDibbyAnswer {
+  kind: "spots" | "pick" | "catch_up";
+  /** Dibby's line, one or two short sentences. */
+  line: string;
+  /** spots: real places from Google (load cards with `GET /api/v1/places/:id`). */
+  places?: { place_id: string; name: string; address: string | null }[];
+  /** pick: the option on the vote Dibby picked. */
+  pick?: { option_id: string; label: string; place_id: string | null } | null;
+  /** The main action, if there is one: what the button does and says. Missing when you can't take it. */
+  action?: { kind: "add_spots" | "lock" | "vote"; label: string } | null;
+  /** Refine chips to show under the answer. */
+  refines: ("cheaper" | "closer" | "different" | "again")[];
+  /** Dibby needs one thing first (where to look): pick a chip, and the same request runs again with it. */
+  question?: { text: string; chips: string[] } | null;
+}
+
+/** `GET /api/v1/plans/:slug/ask`: what to offer on the ask screen. `can_ask` false: show why. */
+export interface AskDibbyMenu {
+  can_ask: boolean;
+  note: string | null;
+  asks: { kind: "spots" | "pick" | "catch_up"; label: string; hint: string }[];
 }

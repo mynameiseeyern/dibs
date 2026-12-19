@@ -5,7 +5,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 //
 // Tokens and cost come straight from Anthropic's Usage & Cost Admin API (needs an Admin key,
 // which only Console organisations can make). Anthropic reports per day, not per person, so each
-// day's cost is split evenly across that day's @dibby messages: every Claude call Dibby makes
+// day's cost is split evenly across that day's @dibby messages and Ask Dibby requests: every Claude call Dibby makes
 // (draftPlan, replyInThread, suggestMore) starts from one. Nudges and recaps are templates and
 // cost nothing. Each share is charged to whoever wrote the @dibby, and rolls up to the plan and
 // its organiser.
@@ -170,9 +170,16 @@ interface Mention {
 async function mentionsSince(since: Date) {
   const sb = db();
   if (!sb) return { mentions: [] as Mention[], members: new Map(), plans: new Map(), names: new Map<string, string>() };
-  const mentions = must(
+  const tagged = must(
     await sb.from("messages").select("id, plan_id, member_id, created_at").eq("mentions_dibby", true).gte("created_at", since.toISOString()).limit(10_000)
   ) as Mention[];
+  // Ask Dibby requests (P-ARV-8) go to the AI without a chat message, so they're events instead.
+  const asked = (must(
+    await sb.from("events").select("id, plan_id, props, at").eq("name", "dibby_asked").gte("at", since.toISOString()).limit(10_000)
+  ) as { id: number; plan_id: string | null; props: { member?: string } | null; at: string }[])
+    .filter((e) => e.plan_id)
+    .map((e) => ({ id: `ask-${e.id}`, plan_id: e.plan_id!, member_id: typeof e.props?.member === "string" ? e.props.member : null, created_at: e.at }));
+  const mentions = [...tagged, ...asked];
   const planIds = [...new Set(mentions.map((m) => m.plan_id))];
   const memberIds = [...new Set(mentions.map((m) => m.member_id).filter((x): x is string => Boolean(x)))];
   const [plans, members] = await Promise.all([

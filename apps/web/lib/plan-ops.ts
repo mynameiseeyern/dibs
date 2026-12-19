@@ -61,3 +61,23 @@ export async function fillFromWaitlist(plan: Plan): Promise<void> {
   const who = names.length === 1 ? `${names[0]} is` : `${names.slice(0, -1).join(", ")} and ${names.at(-1)} are`;
   await store.addMessage({ planId: plan.id, memberId: null, kind: "system", body: `A spot opened up: ${who} off the waitlist and in.` });
 }
+
+/**
+ * Lock the plan to one option on the vote, whatever the count (Ask Dibby's Pick for us, taken by a
+ * host). `line` is the chat line that says so; it's Dibby's, logging who asked.
+ */
+export async function lockTo(plan: Plan, optionId: string, line: string, by: string): Promise<boolean> {
+  if (plan.status !== "voting") return false;
+  const winner = (await store.listOptions(plan.id)).find((o) => o.id === optionId);
+  if (!winner) return false;
+  await store.updatePlan(plan.id, {
+    status: "locked",
+    venue_name: winner.label,
+    venue_place_id: winner.place_id,
+    venue_address: winner.place_id ? null : winner.note,
+    version: plan.version + 1,
+    updated_note: `Locked in: ${winner.label}`,
+  });
+  await store.addMessage({ planId: plan.id, memberId: null, kind: "dibby", body: line, template: { k: "ask", by } });
+  return true;
+}

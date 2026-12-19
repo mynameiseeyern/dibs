@@ -38,7 +38,8 @@
     "./community": "./src/community.ts",
     "./freebusy": "./src/freebusy.ts",
     "./place-search": "./src/place-search.ts",
-    "./social": "./src/social.ts"
+    "./social": "./src/social.ts",
+    "./ask-dibby": "./src/ask-dibby.ts"
   },
   "scripts": {
     "test": "vitest run",

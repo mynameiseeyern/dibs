@@ -17,6 +17,9 @@ export const AI_CONSENT_PLAN =
 export const AI_CONSENT_CHAT =
   "Dibby runs on Claude, made by Anthropic, a third-party AI company. When you tag @dibby, your message and the last 20 in this chat go to Anthropic so Dibby can reply. Anthropic doesn\u2019t train its models on it. Dibby only reads messages it\u2019s tagged in.";
 
+export const AI_CONSENT_ASK =
+  "Dibby runs on Claude, made by Anthropic, a third-party AI company. When you ask Dibby something, your ask and this plan\u2019s details (name, vote, who\u2019s in) go to Anthropic so Dibby can answer. Not the chat. Anthropic doesn\u2019t train its models on it.";
+
 export function AiConsent({ open, onOpenChange, onAllow, body = AI_CONSENT_PLAN }: { open: boolean; onOpenChange: (o: boolean) => void; onAllow: () => void; body?: string }) {
   return (
     <Modal.Root open={open} onOpenChange={onOpenChange}>

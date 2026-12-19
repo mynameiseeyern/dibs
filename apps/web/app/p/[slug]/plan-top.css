@@ -56,3 +56,9 @@
   .selfie__pop, .selfie__dot, .ticket { animation: none; }
   .selfie__flash { display: none; }
 }
+
+/* What Dibby did from Ask Dibby (P-ARV-8): a quiet list under the actions, each line opens the chat there. */
+.dibby-log ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+.dibby-log a { display: flex; align-items: flex-start; gap: var(--space-2); min-height: 44px; padding: var(--space-2) 0; color: var(--text-sub-600); text-decoration: none; font: 400 14px/20px var(--font-sans); }
+.dibby-log a:hover span { color: var(--text-strong-950); }
+.dibby-log i { color: var(--primary-base); margin-top: 2px; }

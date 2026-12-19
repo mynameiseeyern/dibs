@@ -40,6 +40,8 @@ function Screens() {
         <Stack.Screen name="new" options={{ headerShown: false, animation: "none" }} />
         {/* "I paid for something": full screen, comes up from the bottom like making a plan's steps. */}
         <Stack.Screen name="p/[slug]/add-bill" options={{ headerShown: false, presentation: "fullScreenModal", animation: "slide_from_bottom" }} />
+        {/* Ask Dibby (P-ARV-8): one request, one answer, full screen like adding a bill. */}
+        <Stack.Screen name="p/[slug]/ask" options={{ headerShown: false, presentation: "fullScreenModal", animation: "slide_from_bottom" }} />
         {/* Under 16 by the app store's age signal: no swiping back into the app. */}
         <Stack.Screen name="too-young" options={{ gestureEnabled: false, animation: "fade" }} />
       </Stack>

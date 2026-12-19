@@ -19,6 +19,7 @@ import { locate } from "@/lib/locate";
 import { AI_CONSENT_CHAT, AiConsent, hasAiConsent } from "@/components/dibby/ai-consent";
 import * as LinkButton from "@/components/ui/link-button";
 import { chatStamp } from "@/lib/dates";
+import { withoutTag } from "@dibs/shared/ask-dibby";
 import { useColour } from "@/lib/theme";
 import { usePlan } from "@/lib/use-plan";
 import { MotionView } from "@/lib/motion";
@@ -99,6 +100,12 @@ function PlanChat() {
     const body = (consentFor ?? draft).trim();
     if (!body || sending) return;
     const tagged = /(^|\s)@dibby\b/i.test(body);
+    // @dibby doesn't go in the chat any more: it opens Ask Dibby with the rest filled in (P-ARV-8).
+    if (tagged) {
+      setDraft("");
+      router.push({ pathname: "/p/[slug]/ask", params: { slug, text: withoutTag(body) } });
+      return;
+    }
     const ok = tagged && (allowed || (await hasAiConsent()));
     if (tagged && !ok) {
       setConsentFor(body);
@@ -157,7 +164,17 @@ function PlanChat() {
   ) : !me.canPost ? (
     <EmailGate slug={slug} />
   ) : (
-    <Composer value={draft} onChange={setDraft} onSend={() => send()} busy={Boolean(sending)} />
+    <Composer
+      value={draft}
+      onChange={setDraft}
+      onSend={() => send()}
+      onAsk={() => {
+        const text = withoutTag(draft);
+        setDraft("");
+        router.push({ pathname: "/p/[slug]/ask", params: { slug, text } });
+      }}
+      busy={Boolean(sending)}
+    />
   );
 
   const empty = rows.length === 0 && !sending;
@@ -312,7 +329,7 @@ function ChatBar({ title, muted, onMute }: { title: string; muted: boolean | nul
 }
 
 /** The web's Composer: Ask Dibby above the input (where a thumb finds it), then the input and send. */
-function Composer({ value, onChange, onSend, busy }: { value: string; onChange: (t: string) => void; onSend: () => void; busy: boolean }) {
+function Composer({ value, onChange, onSend, onAsk, busy }: { value: string; onChange: (t: string) => void; onSend: () => void; onAsk: () => void; busy: boolean }) {
   const tagging = /(^|\s)@dibby\b/i.test(value);
   const input = useRef<ComponentRef<typeof TextInput>>(null);
   return (
@@ -322,10 +339,8 @@ function Composer({ value, onChange, onSend, busy }: { value: string; onChange: 
           variant="primary"
           mode="lighter"
           size="small"
-          onPress={() => {
-            onChange(`@dibby ${value}`);
-            input.current?.focus();
-          }}
+          // Straight to Ask Dibby, with whatever's typed so far.
+          onPress={onAsk}
         >
           <Button.Icon name="sparkling-line" />
           Ask Dibby
@@ -354,7 +369,7 @@ function Composer({ value, onChange, onSend, busy }: { value: string; onChange: 
       {tagging ? (
         <View className="flex-row items-center gap-1">
           <Icon name="map-pin-line" className="text-[14px] leading-[14px] text-text-sub-600" />
-          <Text className="flex-1 text-paragraph-xs text-text-sub-600">Name a place, like &ldquo;in Newtown&rdquo;, and Dibby looks there.</Text>
+          <Text className="flex-1 text-paragraph-xs text-text-sub-600">Send opens Ask Dibby with this filled in. Nothing goes in the chat.</Text>
         </View>
       ) : null}
     </>

@@ -20,7 +20,11 @@ function given(): boolean {
  * allowed it on this browser; otherwise it shows the dialog and resolves with your answer.
  * The server checks the `ai_consent` field too, so a tagged message without it isn't sent on.
  */
-export function useAiConsent() {
+/** What Ask Dibby sends (P-ARV-8): the ask and the plan's details, not the chat. */
+export const AI_CONSENT_ASK =
+  "Dibby runs on Claude, made by Anthropic, a third-party AI company. When you ask Dibby something, your ask and this plan\u2019s details (name, vote, who\u2019s in) go to Anthropic so Dibby can answer. Not the chat. Anthropic doesn\u2019t train its models on it.";
+
+export function useAiConsent(body?: string) {
   const [open, setOpen] = useState(false);
   const answer = useRef<((ok: boolean) => void) | null>(null);
 
@@ -48,10 +52,14 @@ export function useAiConsent() {
       <Modal.Content>
         <Modal.Header title="OK to send this to Dibby's AI?" />
         <Modal.Body>
-          <p>
-            Dibby runs on Claude, made by Anthropic, a third-party AI company. When you tag @dibby, your message and the last 20 in this chat go to
-            Anthropic so Dibby can reply. Anthropic doesn&rsquo;t train its models on it. Dibby only reads messages it&rsquo;s tagged in.
-          </p>
+          {body ? (
+            <p>{body}</p>
+          ) : (
+            <p>
+              Dibby runs on Claude, made by Anthropic, a third-party AI company. When you tag @dibby, your message and the last 20 in this chat go to
+              Anthropic so Dibby can reply. Anthropic doesn&rsquo;t train its models on it. Dibby only reads messages it&rsquo;s tagged in.
+            </p>
+          )}
           <p className="paragraph-sm">
             <a href="/privacy" target="_blank" rel="noreferrer">
               Read the privacy page
