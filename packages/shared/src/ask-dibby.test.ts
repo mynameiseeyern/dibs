@@ -1,0 +1,34 @@
+import { describe, expect, it } from "vitest";
+import { askText, asksFor, canAct, canAsk, logLine } from "./ask-dibby";
+
+describe("Ask Dibby", () => {
+  it("offers what fits where the plan's at", () => {
+    expect(asksFor({ status: "voting", options: 0, room: true })).toEqual(["spots", "catch_up"]);
+    expect(asksFor({ status: "voting", options: 3, room: true })).toEqual(["pick", "spots", "catch_up"]);
+    expect(asksFor({ status: "voting", options: 8, room: false })).toEqual(["pick", "catch_up"]);
+    expect(asksFor({ status: "locked", options: 3, room: true })).toEqual(["catch_up"]);
+    expect(asksFor({ status: "cancelled", options: 3, room: true })).toEqual([]);
+  });
+  it("lets people taking part with an account ask", () => {
+    expect(canAsk({ access: "full", hasAccount: true })).toBe(true);
+    expect(canAsk({ access: "full", hasAccount: false })).toBe(false);
+    expect(canAsk({ access: "read", hasAccount: true })).toBe(false);
+    expect(canAsk(null)).toBe(false);
+  });
+  it("keeps locking to hosts", () => {
+    expect(canAct("lock", { access: "full", host: false })).toBe(false);
+    expect(canAct("lock", { access: "full", host: true })).toBe(true);
+    expect(canAct("add_spots", { access: "full", host: false })).toBe(true);
+    expect(canAct("vote", { access: "read", host: true })).toBe(false);
+  });
+  it("builds the ask from the request, what they typed and the chips", () => {
+    expect(askText("spots", "")).toBe("more places");
+    expect(askText("spots", "  ramen  ", ["cheaper", "again"])).toBe("ramen, cheaper");
+    expect(askText("pick", "")).toBe("pick one for us");
+  });
+  it("logs what Dibby did and who asked", () => {
+    expect(logLine({ kind: "added", names: ["A", "B", "C"] }, "Mia Chen")).toBe("Dibby added A, B and C to the vote · asked by Mia");
+    expect(logLine({ kind: "added", names: ["A"] }, "Mia")).toBe("Dibby added A to the vote · asked by Mia");
+    expect(logLine({ kind: "locked", name: "A" }, "Josh")).toBe("Dibby picked A and it's locked in · asked by Josh");
+  });
+});

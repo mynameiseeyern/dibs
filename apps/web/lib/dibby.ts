@@ -31,7 +31,7 @@ async function claude(system: string, messages: Turn[], tools: Tool[], toolChoic
   const res = await fetch(`${process.env.ANTHROPIC_BASE_URL ?? "https://api.anthropic.com"}/v1/messages`, {
     method: "POST",
     headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" },
-    body: JSON.stringify({ model: MODEL, max_tokens: 800, system, messages, tools, ...(toolChoice ? { tool_choice: toolChoice } : {}) }),
+    body: JSON.stringify({ model: MODEL, max_tokens: 800, system, messages, ...(tools.length ? { tools } : {}), ...(toolChoice ? { tool_choice: toolChoice } : {}) }),
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
   if (!res.ok) throw new Error(`Claude ${res.status}: ${(await res.text()).slice(0, 200)}`);
@@ -395,6 +395,62 @@ export async function replyInThread(ctx: ThreadContext, ask: string): Promise<Th
     turns.push({ role: "user", content: results });
   }
   return { reply: newPlan?.reply ?? (asked && !searched ? WHERE_LINE : "Done. Have a look at the vote."), addOptions: toAdd, newPlan, searched, ask: searched ? null : asked };
+}
+
+// ---------- Ask Dibby: one request, one answer (P-ARV-8) ----------
+
+const PICK_TOOL: Tool = {
+  name: "pick_one",
+  description: "Pick one place from the vote for the group.",
+  input_schema: {
+    type: "object",
+    properties: {
+      option: { type: "string", description: "The exact name of one place from the vote." },
+      reply: {
+        type: "string",
+        description: "One short line to the group, in the vote's voice, naming the place and one reason (the votes, the vibe, what the crew likes). Don't say who asked.",
+      },
+    },
+    required: ["option", "reply"],
+  },
+};
+
+/**
+ * Dibby makes the call from what's on the vote. It only ever names one of those places: if it
+ * names anything else, the top-voted one wins. `skip` are places it picked last time (Try again).
+ */
+export async function pickOne(
+  ask: string,
+  vibe: Vibe,
+  options: { id: string; label: string; votes: number }[],
+  skip: string[] = [],
+  memory: string | null = null
+): Promise<{ id: string; reply: string } | null> {
+  const pool = options.filter((o) => !skip.includes(o.id));
+  const from = pool.length ? pool : options;
+  if (!from.length) return null;
+  const content = `On the vote: ${from.map((o) => `${o.label} (${o.votes} votes)`).join("; ")}.\nThe ask: ${ask.slice(0, 300)}`;
+  const res = await claude(`${RULES}\nVoice: ${VOICE[vibe]}${memory ? `\n\n${memory}` : ""}`, [{ role: "user", content }], [PICK_TOOL], { type: "tool", name: "pick_one" });
+  const call = res.content.find((b): b is Extract<Block, { type: "tool_use" }> => b.type === "tool_use");
+  const input = (call?.input ?? {}) as { option?: string; reply?: string };
+  const named = from.find((o) => o.label.toLowerCase() === String(input.option ?? "").toLowerCase());
+  const top = [...from].sort((a, b) => b.votes - a.votes)[0]!;
+  const chosen = named ?? top;
+  return { id: chosen.id, reply: named ? String(input.reply ?? "").slice(0, 300) : `${chosen.label}. It's got the most love on the vote.` };
+}
+
+/**
+ * Where the plan's at, in at most two sentences, from the plan's own facts (never the chat, never
+ * money). Two sentences in, plain text out.
+ */
+export async function catchUp(vibe: Vibe, facts: string[]): Promise<string> {
+  const res = await claude(
+    `${RULES}\nVoice: ${VOICE[vibe]}\nSum up where this plan's at in at most two short sentences: what, when, where, who's in, and what's still to decide. Only use these facts.`,
+    [{ role: "user", content: facts.join("\n") }],
+    []
+  );
+  const text = res.content.filter((b): b is Extract<Block, { type: "text" }> => b.type === "text").map((b) => b.text).join(" ").trim();
+  return text.slice(0, 400) || "Nothing much has changed. Have a look at the plan.";
 }
 
 export const mentionsDibby = (text: string) => /(^|\s)@dibby\b/i.test(text);

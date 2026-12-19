@@ -36,6 +36,8 @@ export const EVENT_NAMES = [
   "gate_shown",
   /** Someone did what a gate asked (sent their email). props.gate as above. */
   "gate_converted",
+  /** Someone asked Dibby something on the ask screen (P-ARV-8). props.kind: the request; props.member: the asker's plan member ID, for /admin/usage. */
+  "dibby_asked",
 ] as const;
 export type EventName = (typeof EVENT_NAMES)[number];
 

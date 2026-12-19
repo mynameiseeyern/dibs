@@ -1,0 +1,248 @@
+import { useCallback, useEffect, useState } from "react";
+import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { router, Stack, useLocalSearchParams } from "expo-router";
+import * as Haptics from "expo-haptics";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
+import type { AskDibbyAnswer, AskDibbyMenu } from "@dibs/shared/api";
+import { REFINE_COPY, type AskKind, type Refine } from "@dibs/shared/ask-dibby";
+import { AI_CONSENT_ASK, AiConsent, hasAiConsent } from "@/components/dibby/ai-consent";
+import { DibbyHero } from "@/components/dibby/hero";
+import { Choice, Option, Thinking, usePace, type Pose } from "@/components/dibby/flow";
+import { PlacePhoto, placeLine } from "@/components/dibby/place";
+import * as Button from "@/components/ui/button";
+import type { IconName } from "@/components/ui/icon";
+import { toast } from "@/components/ui/toast";
+import { ApiError, askDibby, askDibbyAct, getAskMenu } from "@/lib/api";
+import { locate } from "@/lib/locate";
+import { usePlace } from "@/lib/places";
+import { useColour } from "@/lib/theme";
+
+// Ask Dibby (P-ARV-8): one request, one answer, on its own screen. Not a chat: you ask, Dibby
+// thinks, the answer takes over the screen with one thing to do about it. Nothing reaches the
+// plan or its chat until you tap that; then one line in the chat says what Dibby did and who asked.
+
+const ICON: Record<AskKind, IconName> = { spots: "map-pin-line", pick: "thumb-up-line", catch_up: "time-line" };
+
+type Asked = { kind: AskKind; text: string; refines: Refine[]; skip: string[]; area?: string };
+type Screen =
+  | { at: "menu" }
+  | { at: "thinking"; ask: Asked }
+  | { at: "answer"; ask: Asked; answer: AskDibbyAnswer };
+
+export default function AskDibby() {
+  const { slug } = useLocalSearchParams<{ slug: string }>();
+  const insets = useSafeAreaInsets();
+  const pace = usePace();
+  const spinner = useColour("primary-base");
+  const caret = useColour("primary-base");
+  const [menu, setMenu] = useState<AskDibbyMenu | null>(null);
+  const [screen, setScreen] = useState<Screen>({ at: "menu" });
+  const [typed, setTyped] = useState("");
+  const [consentFor, setConsentFor] = useState<Asked | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const close = useCallback(() => (router.canGoBack() ? router.back() : router.replace(`/p/${slug}`)), [slug]);
+
+  useEffect(() => {
+    getAskMenu(slug)
+      .then(setMenu)
+      .catch((e: Error) => {
+        toast.error(e.message);
+        close();
+      });
+  }, [slug, close]);
+
+  const run = useCallback(
+    async (ask: Asked, allowed = false) => {
+      // Nothing goes to the AI without their OK (Apple 5.1.2(i)). Asked once, remembered.
+      if (!allowed && !(await hasAiConsent())) {
+        setConsentFor(ask);
+        return;
+      }
+      setScreen({ at: "thinking", ask });
+      try {
+        const near = ask.kind === "spots" ? await locate({ ask: false }) : null;
+        const answer = await askDibby(slug, { kind: ask.kind, text: ask.text, refines: ask.refines, skip: ask.skip, area: ask.area, near });
+        Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+        setScreen({ at: "answer", ask, answer });
+      } catch (e) {
+        toast.error(e instanceof ApiError ? e.message : "brb, Dibby's having a moment. Try again in a sec.");
+        setScreen({ at: "menu" });
+      }
+    },
+    [slug]
+  );
+
+  const refine = (r: Refine) => {
+    if (screen.at !== "answer") return;
+    const { ask, answer } = screen;
+    // Try again skips what Dibby just showed; the others add to the ask.
+    const shown = answer.places?.map((p) => p.place_id) ?? (answer.pick ? [answer.pick.option_id] : []);
+    run({ ...ask, refines: r === "again" ? ask.refines : [...new Set([...ask.refines, r])], skip: [...ask.skip, ...shown] });
+  };
+
+  const take = async () => {
+    if (screen.at !== "answer" || !screen.answer.action || busy) return;
+    const { answer } = screen;
+    setBusy(true);
+    try {
+      if (answer.action!.kind === "add_spots") await askDibbyAct(slug, { action: "add_spots", place_ids: (answer.places ?? []).map((p) => p.place_id) });
+      else await askDibbyAct(slug, { action: answer.action!.kind, option_id: answer.pick!.option_id });
+      Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      toast.success(answer.action!.kind === "add_spots" ? "Added to the vote" : answer.action!.kind === "lock" ? "Locked in" : "Voted");
+      close();
+    } catch (e) {
+      toast.error((e as Error).message);
+      setBusy(false);
+    }
+  };
+
+  // What Dibby's saying, and how he's standing while he says it.
+  const [pose, heading]: [Pose, string] =
+    screen.at === "menu"
+      ? ["hi", menu && !menu.can_ask ? (menu.note ?? "Dibby can't help with this one.") : "What can I do for you?"]
+      : screen.at === "thinking"
+        ? ["think", "On it…"]
+        : [screen.answer.question ? "shrug" : "point", screen.answer.question?.text ?? screen.answer.line];
+
+  return (
+    <View className="flex-1 bg-bg-white-0" style={{ paddingTop: insets.top }}>
+      <Stack.Screen options={{ headerShown: false }} />
+      <View className="mt-2 h-12 flex-row items-center px-2">
+        <Button.Root
+          variant="neutral"
+          mode="ghost"
+          iconOnly
+          accessibilityLabel={screen.at === "answer" ? "Ask something else" : "Close"}
+          onPress={() => (screen.at === "answer" ? setScreen({ at: "menu" }) : close())}
+          disabled={busy}
+        >
+          <Button.Icon name={screen.at === "answer" ? "arrow-left-line" : "close-line"} />
+        </Button.Root>
+      </View>
+      <View className="px-4 pt-2">
+        <DibbyHero pose={pose} question={heading} size={112} />
+      </View>
+
+      <ScrollView className="flex-1" contentContainerClassName="gap-6 px-4 pb-6 pt-6" keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
+        {!menu ? (
+          <ActivityIndicator color={spinner} />
+        ) : screen.at === "menu" ? (
+          menu.can_ask ? (
+            <Animated.View entering={pace.reduce ? undefined : FadeInDown.duration(320)} className="gap-3">
+              {menu.asks.map((a) => (
+                <Option
+                  key={a.kind}
+                  title={a.label}
+                  body={a.hint}
+                  icon={ICON[a.kind]}
+                  onPress={() => run({ kind: a.kind, text: typed, refines: [], skip: [] })}
+                />
+              ))}
+              <View className="gap-1 pt-2">
+                <Text className="text-label-sm text-text-sub-600">Anything to add? (optional)</Text>
+                <TextInput
+                  value={typed}
+                  onChangeText={setTyped}
+                  placeholder="Cheap and close to Central"
+                  maxLength={300}
+                  selectionColor={caret}
+                  accessibilityLabel="Anything to add"
+                  className="border-b-2 border-primary-base py-2 font-title text-[22px] leading-[28px] text-text-strong-950"
+                />
+                <Text className="text-paragraph-sm text-text-soft-400">Then tap what you&rsquo;re after.</Text>
+              </View>
+            </Animated.View>
+          ) : null
+        ) : screen.at === "thinking" ? (
+          <View className="items-center pt-6">
+            <Thinking />
+          </View>
+        ) : (
+          <Answer answer={screen.answer} onRefine={refine} onArea={(area) => run({ ...screen.ask, area })} />
+        )}
+      </ScrollView>
+
+      {screen.at === "answer" && screen.answer.action ? (
+        <View className="px-4 pt-3" style={{ paddingBottom: Math.max(insets.bottom, 16) }}>
+          <Button.Root size="large" block onPress={take} disabled={busy}>
+            {busy ? <ActivityIndicator color="white" /> : screen.answer.action.label}
+          </Button.Root>
+        </View>
+      ) : screen.at === "answer" && !screen.answer.question ? (
+        <View className="px-4 pt-3" style={{ paddingBottom: Math.max(insets.bottom, 16) }}>
+          <Button.Root variant="neutral" mode="stroke" size="large" block onPress={close}>
+            Done
+          </Button.Root>
+        </View>
+      ) : null}
+
+      <AiConsent
+        open={consentFor !== null}
+        onOpenChange={(o) => !o && setConsentFor(null)}
+        onAllow={() => {
+          const ask = consentFor;
+          setConsentFor(null);
+          if (ask) run(ask, true);
+        }}
+        body={AI_CONSENT_ASK}
+      />
+    </View>
+  );
+}
+
+/** The answer: places, the pick, or just Dibby's line (the heading), then the refine chips. */
+function Answer({ answer, onRefine, onArea }: { answer: AskDibbyAnswer; onRefine: (r: Refine) => void; onArea: (area: string) => void }) {
+  const pace = usePace();
+  const enter = pace.reduce ? undefined : FadeInDown.duration(320);
+  return (
+    <Animated.View entering={enter} className="gap-6">
+      {answer.question ? (
+        <View className="flex-row flex-wrap gap-2">
+          {answer.question.chips.map((c) => (
+            <Choice key={c} label={c} onPress={() => onArea(c)} />
+          ))}
+        </View>
+      ) : null}
+      {answer.places?.length ? (
+        <View className="gap-3">
+          {answer.places.map((p, i) => (
+            <Animated.View key={p.place_id} entering={pace.reduce ? undefined : FadeIn.duration(220).delay(i * 80)}>
+              <PlaceRow placeId={p.place_id} name={p.name} address={p.address} />
+            </Animated.View>
+          ))}
+        </View>
+      ) : null}
+      {answer.pick ? <PlaceRow placeId={answer.pick.place_id} name={answer.pick.label} address={null} big /> : null}
+      {answer.refines.length ? (
+        <View className="flex-row flex-wrap gap-2" accessibilityLabel="Change the answer">
+          {answer.refines.map((r) => (
+            <Choice key={r} label={REFINE_COPY[r].label} icon={r === "again" ? "refresh-line" : undefined} onPress={() => onRefine(r)} />
+          ))}
+        </View>
+      ) : null}
+    </Animated.View>
+  );
+}
+
+/** One place Dibby's showing: Google's photo and line when it's on the map, else just the name. */
+function PlaceRow({ placeId, name, address, big }: { placeId: string | null; name: string; address: string | null; big?: boolean }) {
+  const info = usePlace(placeId);
+  const line = placeLine(info) ?? info?.address ?? address;
+  return (
+    <Pressable accessibilityRole="text" className="flex-row items-center gap-3 rounded-lg border border-stroke-soft-200 bg-bg-white-0 p-3">
+      <PlacePhoto place={info} className={big ? "size-20 rounded-md" : "size-14 rounded-md"} big={big} />
+      <View className="min-w-0 flex-1 gap-0.5">
+        <Text className="font-title text-[18px] leading-[24px] text-text-strong-950" numberOfLines={2}>
+          {name}
+        </Text>
+        {line ? (
+          <Text className="text-paragraph-sm text-text-sub-600" numberOfLines={2}>
+            {line}
+          </Text>
+        ) : null}
+      </View>
+    </Pressable>
+  );
+}

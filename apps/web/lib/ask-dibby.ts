@@ -1,0 +1,231 @@
+import "server-only";
+import { revalidatePath } from "next/cache";
+import type { AskDibbyAnswer, AskDibbyMenu } from "@dibs/shared/api";
+import { ASK_COPY, ASK_KINDS, REFINES, REFINES_FOR, askText, asksFor, canAct, canAsk, logLine, type AskKind, type Refine } from "@dibs/shared/ask-dibby";
+import { planAccess } from "@dibs/shared/plans";
+import { isFiltered } from "@dibs/shared/moderation";
+import { asSearchMemo, catchUp, pickOne, suggestMore } from "./dibby";
+import { areaChoices } from "./area";
+import { crewBrief } from "./crew-memory";
+import { crews } from "./crews";
+import { formatWhen } from "./time";
+import { getPlace } from "./places";
+import { lockTo } from "./plan-ops";
+import { report } from "./report";
+import { store } from "./store";
+import { track } from "./events";
+import { withBy } from "./dibby-card";
+import { withPlaces } from "./place-ids";
+import { loadPlan } from "./viewer";
+import { vote } from "@/app/p/[slug]/actions";
+
+// Ask Dibby (P-ARV-8): one request, one answer, nothing in the chat until the asker acts on it.
+// The request reads the plan (its vote, who's in, the crew's memory), never the chat history.
+
+type View = NonNullable<Awaited<ReturnType<typeof loadPlan>>>;
+type Fail = { error: string; status: number };
+
+const MAX_OPTIONS = 8;
+
+function who(view: View) {
+  const me = view.me;
+  if (!me) return null;
+  return { access: planAccess(me).level, hasAccount: Boolean(me.user_id), host: view.isHost };
+}
+
+/** What the ask screen offers for this plan, and whether this person can ask at all. */
+export async function askMenu(slug: string): Promise<AskDibbyMenu | null> {
+  const view = await loadPlan(slug);
+  if (!view) return null;
+  const me = who(view);
+  if (!canAsk(me)) {
+    const note = !view.me
+      ? "Join the plan to ask Dibby."
+      : !view.me.user_id
+        ? "Add your email to ask Dibby. One code, no password."
+        : "Say you're going to ask Dibby.";
+    return { can_ask: false, note, asks: [] };
+  }
+  const options = view.plan.status === "voting" ? (await store.listOptions(view.plan.id)).length : 0;
+  const kinds = asksFor({ status: view.plan.status, options, room: options < MAX_OPTIONS });
+  return { can_ask: kinds.length > 0, note: kinds.length ? null : "This plan's been called off.", asks: kinds.map((k) => ({ kind: k, ...ASK_COPY[k] })) };
+}
+
+export interface AskInput {
+  kind: unknown;
+  text?: unknown;
+  refines?: unknown;
+  skip?: unknown;
+  area?: unknown;
+  near: { lat: number; lng: number } | null;
+  ai_consent?: unknown;
+}
+
+const str = (v: unknown, max: number) => (typeof v === "string" ? v.replace(/\s+/g, " ").trim().slice(0, max) : "");
+const strs = (v: unknown, max = 8) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string").slice(0, max) : []);
+
+/** Run one request. The answer isn't saved: the screen holds it until they act or close. */
+export async function ask(slug: string, input: AskInput): Promise<AskDibbyAnswer | Fail> {
+  const view = await loadPlan(slug);
+  if (!view) return { error: "This plan doesn't exist any more.", status: 404 };
+  const me = who(view);
+  if (!canAsk(me) || !view.me) return { error: "Say you're going (with your email added) to ask Dibby.", status: 403 };
+  // Nothing goes to the AI without their OK (App Store 5.1.2(i)); the app asks first.
+  if (input.ai_consent !== true) return { error: "Dibby needs your OK before it reads this. Tap Allow when it asks.", status: 403 };
+  if (!process.env.ANTHROPIC_API_KEY) return { error: "Dibby isn't switched on yet.", status: 503 };
+  const kind = (ASK_KINDS as readonly unknown[]).includes(input.kind) ? (input.kind as AskKind) : null;
+  if (!kind) return { error: "Dibby doesn't know that one yet.", status: 400 };
+  const typed = str(input.text, 300);
+  if (isFiltered(typed)) return { error: "Dibby can't help with that one.", status: 400 };
+  const refines = strs(input.refines).filter((r): r is Refine => (REFINES as readonly string[]).includes(r));
+  const options = await store.listOptions(view.plan.id);
+  if (!asksFor({ status: view.plan.status, options: options.length, room: options.length < MAX_OPTIONS }).includes(kind)) {
+    return { error: kind === "catch_up" ? "This plan's been called off." : "That's not one for where the plan's at now.", status: 409 };
+  }
+
+  // Counted for /admin/usage like an @dibby message: charged to whoever asked.
+  await track({ name: "dibby_asked", planId: view.plan.id, userId: view.me.user_id, props: { kind, member: view.me.id } });
+
+  const text = askText(kind, typed, refines);
+  try {
+    if (kind === "spots") return await spots(view, text, input, options, refines);
+    if (kind === "pick") return await pick(view, text, options, strs(input.skip));
+    return await caughtUp(view);
+  } catch (e) {
+    report("ask dibby", e);
+    return { error: "brb, Dibby's having a moment. Try again in a sec.", status: 502 };
+  }
+}
+
+async function memoryFor(view: View) {
+  return crewBrief((await crews.planCrew(view.plan)).crewId);
+}
+
+async function spots(view: View, text: string, input: AskInput, options: { place_id: string | null; label: string }[], refines: Refine[]): Promise<AskDibbyAnswer> {
+  const recent = await store.listMessages(view.plan.id, 30);
+  const memo = [...recent].reverse().map((m) => (m.kind === "dibby" ? asSearchMemo(m.template) : null)).find(Boolean) ?? null;
+  // A chip they picked when Dibby asked where wins, then where Dibby last looked, then near them, then the plan's area.
+  const picked = str(input.area, 80) || null;
+  const area = picked ?? memo?.area ?? (input.near ? null : view.plan.area);
+  // Try again skips what Dibby showed last time, as well as what's on the vote.
+  const skipped = strs(input.skip).map((id) => ({ placeId: id, label: "" }));
+  const more = await suggestMore(text, view.plan.vibe, area, [...options.map((o) => ({ placeId: o.place_id, label: o.label })), ...skipped], input.near);
+  if (more.ask) {
+    const seen = [...recent].reverse().map((m) => (m.kind === "dibby" ? asSearchMemo(m.template)?.area : null));
+    return { kind: "spots", line: more.reply, refines: [], question: { text: more.reply, chips: areaChoices(seen, view.plan.area) } };
+  }
+  const room = Math.max(0, MAX_OPTIONS - options.length);
+  const places = more.venues.filter((v) => v.placeId).slice(0, Math.min(3, room)).map((v) => ({ place_id: v.placeId!, name: v.name, address: v.address ?? null }));
+  if (!places.length) {
+    return { kind: "spots", line: "Couldn't find anything new for that on Maps. Try a different ask, or another area.", refines: refines.includes("again") ? ["different"] : ["different", "again"] };
+  }
+  return {
+    kind: "spots",
+    line: more.reply,
+    places,
+    action: canAct("add_spots", who(view)) ? { kind: "add_spots", label: places.length === 1 ? "Add to vote" : "Add them to the vote" } : null,
+    refines: [...REFINES_FOR.spots],
+  };
+}
+
+async function pick(view: View, text: string, options: { id: string; label: string; place_id: string | null }[], skip: string[]): Promise<AskDibbyAnswer> {
+  const votes = await store.listVotes(view.plan.id);
+  const counted = options.map((o) => ({ id: o.id, label: o.label, votes: votes.filter((v) => v.option_id === o.id).length }));
+  const chosen = await pickOne(text, view.plan.vibe, counted, skip, await memoryFor(view));
+  const option = chosen && options.find((o) => o.id === chosen.id);
+  if (!chosen || !option) return { kind: "pick", line: "Nothing on the vote to pick from yet.", refines: [] };
+  const me = who(view);
+  const mine = view.me ? votes.some((v) => v.option_id === option.id && v.member_id === view.me!.id) : false;
+  const action = canAct("lock", me)
+    ? { kind: "lock" as const, label: "Lock it in" }
+    : canAct("vote", me) && !mine
+      ? { kind: "vote" as const, label: "Vote for it" }
+      : null;
+  return { kind: "pick", line: chosen.reply, pick: { option_id: option.id, label: option.label, place_id: option.place_id }, action, refines: [...REFINES_FOR.pick] };
+}
+
+async function caughtUp(view: View): Promise<AskDibbyAnswer> {
+  const { plan, members } = view;
+  const going = members.filter((m) => m.rsvp === "in" && !m.waitlisted).map((m) => m.display_name.split(" ")[0]);
+  const maybe = members.filter((m) => m.rsvp === "maybe").length;
+  const quiet = members.filter((m) => !m.rsvp).length;
+  const facts = [`Plan: ${plan.title}. Status: ${plan.status}.`, `When: ${plan.starts_at ? formatWhen(plan.starts_at) : "not set yet"}.`];
+  if (plan.status === "voting") {
+    const [options, votes] = await Promise.all([store.listOptions(plan.id), store.listVotes(plan.id)]);
+    facts.push(`Where: still voting. ${options.map((o) => `${o.label} (${votes.filter((v) => v.option_id === o.id).length} votes)`).join("; ") || "Nothing on the vote yet."}`);
+  } else {
+    facts.push(`Where: ${plan.venue_name ?? "not set"}.`);
+  }
+  facts.push(`Going: ${going.join(", ") || "nobody yet"}. Maybe: ${maybe}. Haven't replied: ${quiet}.`);
+  return { kind: "catch_up", line: await catchUp(plan.vibe, facts), refines: [] };
+}
+
+// ---------- Taking the answer's action ----------
+
+export interface ActInput {
+  action: unknown;
+  place_ids?: unknown;
+  option_id?: unknown;
+}
+
+/** Do what the answer offered. This is the only point anything changes, and it logs one line. */
+export async function act(slug: string, input: ActInput): Promise<{ ok: true; line: string | null } | Fail> {
+  const out = await acting(slug, input);
+  if ("ok" in out) {
+    revalidatePath(`/p/${slug}`);
+    revalidatePath(`/p/${slug}/chat`);
+  }
+  return out;
+}
+
+async function acting(slug: string, input: ActInput): Promise<{ ok: true; line: string | null } | Fail> {
+  const view = await loadPlan(slug);
+  if (!view?.me) return { error: "Join the plan first.", status: 403 };
+  const me = who(view);
+  const asker = view.me;
+  if (view.plan.status !== "voting") return { error: "Voting's closed.", status: 409 };
+
+  if (input.action === "add_spots") {
+    if (!canAct("add_spots", me)) return { error: "Say you're going to add places.", status: 403 };
+    const options = await store.listOptions(view.plan.id);
+    const room = Math.max(0, MAX_OPTIONS - options.length);
+    if (!room) return { error: "That's plenty of options. Time to vote.", status: 409 };
+    const added: { id: string; name: string }[] = [];
+    for (const id of strs(input.place_ids, 3).slice(0, room)) {
+      if (options.some((o) => o.place_id === id)) continue;
+      // Every place on a plan is a real, open business: the server checks before saving.
+      const place = await getPlace(id);
+      if (!place || options.some((o) => o.label.toLowerCase() === place.name.toLowerCase())) continue;
+      // No addedBy: Dibby put it on the vote, so it gets "Picked by Dibby".
+      await store.addOption({ planId: view.plan.id, label: place.name, placeId: place.placeId, note: place.address });
+      added.push({ id: place.placeId, name: place.name });
+    }
+    if (!added.length) return { error: "Those are already on the vote.", status: 409 };
+    const line = logLine({ kind: "added", names: added.map((a) => a.name) }, asker.display_name);
+    await store.addMessage({ planId: view.plan.id, memberId: null, kind: "dibby", body: line, template: withPlaces(withBy({ k: "ask" }, asker.id), added.map((a) => a.id)) });
+    return { ok: true, line };
+  }
+
+  const optionId = str(input.option_id, 80);
+  const option = (await store.listOptions(view.plan.id)).find((o) => o.id === optionId);
+  if (!option) return { error: "That place isn't on the vote any more.", status: 409 };
+
+  if (input.action === "lock") {
+    if (!canAct("lock", me)) return { error: "Only hosts can lock it in.", status: 403 };
+    const line = logLine({ kind: "locked", name: option.label }, asker.display_name);
+    if (!(await lockTo(view.plan, option.id, line, asker.id))) return { error: "Couldn't lock it in. Try again.", status: 409 };
+    return { ok: true, line };
+  }
+
+  if (input.action === "vote") {
+    if (!canAct("vote", me)) return { error: "Say you're going to vote.", status: 403 };
+    // Their own vote, the usual way (picks limit and all). No log line: it's just a vote.
+    const votes = await store.listVotes(view.plan.id);
+    if (votes.some((v) => v.option_id === option.id && v.member_id === asker.id)) return { ok: true, line: null };
+    const res = await vote(slug, option.id);
+    if (res.error) return { error: res.error, status: 409 };
+    return { ok: true, line: null };
+  }
+
+  return { error: "Dibby doesn't know that one yet.", status: 400 };
+}

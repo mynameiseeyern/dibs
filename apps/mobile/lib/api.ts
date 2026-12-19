@@ -1,5 +1,5 @@
 import Constants from "expo-constants";
-import type { AccountInfo, AuthSession, JoinResponse, Me, MyPlans, NewPlanRequest, NewPlanResponse, PlaceHit, PlaceInfo, PlanDetail, PlanSummary } from "@dibs/shared/api";
+import type { AccountInfo, AskDibbyAnswer, AskDibbyMenu, AuthSession, JoinResponse, Me, MyPlans, NewPlanRequest, NewPlanResponse, PlaceHit, PlaceInfo, PlanDetail, PlanSummary } from "@dibs/shared/api";
 
 /** The web app is the backend: the phone never talks to the database directly. */
 export const API_URL: string = process.env.EXPO_PUBLIC_API_URL ?? Constants.expoConfig?.extra?.apiUrl ?? "https://dibby.social";
@@ -190,6 +190,17 @@ export const sendMessage = (slug: string, body: string, aiConsent = false, near:
 /** Answer Dibby's confirm card (make or skip the plan it drafted), or undo the places it added. */
 export const dibbyAction = (slug: string, messageId: string, action: "make" | "skip" | "undo") =>
   call<PlanDetail>(plan(slug, `/dibby/${encodeURIComponent(messageId)}`), { method: "POST", body: { action } });
+
+/** Ask Dibby (P-ARV-8): what the ask screen offers for this plan. */
+export const getAskMenu = (slug: string) => call<AskDibbyMenu>(plan(slug, "/ask"));
+/** One request to Dibby. Nothing's posted; the answer comes back for the screen. */
+export const askDibby = (
+  slug: string,
+  body: { kind: AskDibbyAnswer["kind"]; text?: string; refines?: AskDibbyAnswer["refines"]; skip?: string[]; area?: string; near?: { lat: number; lng: number } | null }
+) => call<AskDibbyAnswer>(plan(slug, "/ask"), { method: "POST", body: { ...body, near: body.near ?? undefined, ai_consent: true } });
+/** Take the answer's action: the only time asking Dibby changes the plan. */
+export const askDibbyAct = (slug: string, body: { action: "add_spots"; place_ids: string[] } | { action: "lock" | "vote"; option_id: string }) =>
+  call<PlanDetail>(plan(slug, "/ask/act"), { method: "POST", body });
 
 /** "https://dibby.social/p/k7m2qx9a", "dibby.social/p/k7m2qx9a" or just "k7m2qx9a". */
 export function slugFrom(input: string): string | null {

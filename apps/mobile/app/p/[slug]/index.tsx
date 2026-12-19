@@ -98,6 +98,7 @@ function Plan({ slug, detail, apply, refresh }: { slug: string; detail: PlanDeta
         {locked ? <CircleAction dibs={me.host} icon="whatsapp-line" label="Share" onPress={share} /> : null}
         {detail.calendar ? <CircleAction icon="calendar-line" label="Calendar" onPress={() => setCalendarOpen(true)} /> : null}
         {detail.directions ? <CircleAction icon="direction-line" label="Directions" onPress={() => Linking.openURL(detail.directions!)} /> : null}
+        {me.access === "full" && me.canPost ? <CircleAction icon="sparkling-line" label="Ask Dibby" onPress={() => router.push(`/p/${slug}/ask`)} /> : null}
         {chat ? <CircleAction icon="chat-3-line" label="Chat" badge={detail.unread || undefined} onPress={() => router.push(`/p/${slug}/chat`)} /> : null}
         {detail.calendar ? <CalendarSheet slug={slug} detail={detail} open={calendarOpen} onOpenChange={setCalendarOpen} /> : null}
       </View>
