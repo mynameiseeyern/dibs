@@ -1,4 +1,5 @@
 import "server-only";
+import { isCrewKind } from "@dibs/shared/crew-kinds";
 import { crewCalendarLink } from "./crew-calendar";
 import {
   canAskToJoin,
@@ -278,8 +279,14 @@ async function mustBeIn(crewId: string, userId: string): Promise<CrewRole> {
 }
 
 /** Rename, new emoji (owner), or mute (anyone, for themselves). */
-export async function updateCrew(crewId: string, userId: string, patch: { name?: unknown; emoji?: unknown; muted?: unknown }): Promise<CrewDetail> {
+export async function updateCrew(crewId: string, userId: string, patch: { name?: unknown; emoji?: unknown; kind?: unknown; muted?: unknown }): Promise<CrewDetail> {
   const role = await mustBeIn(crewId, userId);
+  // The kind only sets defaults for new plans (crew-kinds.ts): plans already made stay as they are.
+  if (patch.kind !== undefined) {
+    if (!crewPermissions(role).manageCrew) throw new CrewError("Only the owner can change what kind of crew it is.", 403);
+    if (!isCrewKind(patch.kind)) throw new CrewError("Pick what kind of crew it is.", 400);
+    await crews.updateCrew(crewId, { kind: patch.kind });
+  }
   if (patch.name !== undefined || patch.emoji !== undefined) {
     if (!crewPermissions(role).manageCrew) throw new CrewError("Only the owner can rename the crew.", 403);
     const crew = await crews.getCrew(crewId);
