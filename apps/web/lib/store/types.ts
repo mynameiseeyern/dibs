@@ -168,6 +168,8 @@ export interface Store {
   deleteMessagesBy(memberId: string): Promise<void>;
   /** Off the plan: no way back in through their account or guest pass. Bills still add up, under "Former member". */
   ejectMember(memberId: string): Promise<void>;
+  /** Taken off the plan by the organiser, not banned (`REMOVED_PATCH`): the spot stays for its chat, cut loose from their account or guest pass. */
+  detachMember(memberId: string): Promise<void>;
   addReport(r: { kind: ReportKind; planId: string | null; targetId: string | null; targetPerson: string | null; reporter: string | null; reason: string; note: string | null; snapshot: string | null }): Promise<void>;
   listOpenReports(): Promise<Report[]>;
   getReport(id: string): Promise<Report | null>;

@@ -1,6 +1,7 @@
 // The organiser's options for someone on the who's going list (the web's HostMenu): change their
-// answer, make them a co-host or take it back, or hand the plan over. Handing over asks first, since only they can hand
-// it back, and asks whether you're still coming: stay on as a co-host, or you can't go.
+// answer, make them a co-host or take it back, hand the plan over, or take them off the plan. Handing over asks first,
+// since only they can hand it back, and asks whether you're still coming: stay on as a co-host, or you can't go.
+// Taking someone off asks first too (not a ban: their chat stays and they can join again from the link).
 
 import { useState } from "react";
 import { View } from "react-native";
@@ -9,7 +10,7 @@ import type { PlanDetail, PlanPerson } from "@dibs/shared/api";
 import * as Button from "@/components/ui/button";
 import * as Modal from "@/components/ui/modal";
 import { toast } from "@/components/ui/toast";
-import { setHost, setMemberRsvp } from "@/lib/api";
+import { removeMember, setHost, setMemberRsvp } from "@/lib/api";
 
 export type Going = PlanPerson;
 
@@ -25,6 +26,7 @@ const AFTER_SHEET = 350;
 export function HostSheet({ slug, person: picked, onClose, onReport, apply }: { slug: string; person: Going | null; onClose: () => void; onReport: (g: Going) => void; apply: (d: PlanDetail) => void }) {
   const [busy, setBusy] = useState(false);
   const [handing, setHanding] = useState(false);
+  const [removing, setRemoving] = useState(false);
   // Keep their name up while the sheet slides away.
   const [person, setPerson] = useState(picked);
   if (picked && picked !== person) setPerson(picked);
@@ -36,6 +38,7 @@ export function HostSheet({ slug, person: picked, onClose, onReport, apply }: { 
   function close() {
     if (busy) return;
     setHanding(false);
+    setRemoving(false);
     onClose();
   }
 
@@ -53,6 +56,7 @@ export function HostSheet({ slug, person: picked, onClose, onReport, apply }: { 
       const next = await work(person.id);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       setHanding(false);
+      setRemoving(false);
       onClose();
       setTimeout(() => {
         apply(next);
@@ -68,7 +72,22 @@ export function HostSheet({ slug, person: picked, onClose, onReport, apply }: { 
   return (
     <Modal.Root open={Boolean(picked)} onOpenChange={(o) => !o && close()}>
       <Modal.Content>
-        {handing ? (
+        {removing ? (
+          <>
+            <Modal.Header
+              title={`Take ${first} off the plan?`}
+              description={`${first} comes off the list, their votes come off and their spot's freed up. Their chat messages stay, and the chat will say you took them off. They can join again if they've got the link.`}
+            />
+            <Modal.Footer>
+              <Button.Root variant="error" size="large" block disabled={busy} onPress={() => save((id) => removeMember(slug, id), () => `${first}'s off the plan`)}>
+                {busy ? "Taking them off…" : "Take off the plan"}
+              </Button.Root>
+              <Button.Root variant="neutral" mode="ghost" size="large" block disabled={busy} onPress={() => setRemoving(false)}>
+                Back
+              </Button.Root>
+            </Modal.Footer>
+          </>
+        ) : handing ? (
           <>
             <Modal.Header title={`Hand the plan to ${first}?`} description={`${first} becomes the organiser and runs the vote, wrap-up and bills. Only they can hand it back.`} />
             <Modal.Footer>
@@ -125,6 +144,10 @@ export function HostSheet({ slug, person: picked, onClose, onReport, apply }: { 
                   Hand the plan over
                 </Button.Root>
               ) : null}
+              <Button.Root variant="error" mode="lighter" size="large" block disabled={busy} onPress={() => setRemoving(true)}>
+                <Button.Icon name="close-circle-line" />
+                Take off the plan
+              </Button.Root>
               <Button.Root variant="neutral" mode="ghost" size="large" block disabled={busy} onPress={() => person && onReport(person)}>
                 Report or block
               </Button.Root>

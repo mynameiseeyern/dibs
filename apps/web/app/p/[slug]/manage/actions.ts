@@ -8,6 +8,8 @@ import { MULTI_VOTES, maxVotes } from "@dibs/shared/votes";
 import { changeRsvp } from "@/lib/rsvp";
 import { memberRejoinUrl } from "@/lib/rejoin";
 import { mergeBlock, planMerge } from "@dibs/shared/merge";
+import { removeBlock } from "@dibs/shared/remove-member";
+import { pushToMember } from "@/lib/push";
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -385,6 +387,45 @@ export async function setMemberRsvp(slug: string, memberId: string, rsvp: Rsvp):
   revalidatePath(`/p/${slug}/chat`);
   revalidatePath(`/p/${slug}/manage`);
   return res;
+}
+
+const REMOVE_BLOCKED: Record<NonNullable<ReturnType<typeof removeBlock>>, (first: string) => string> = {
+  self: () => "That's you. Say you can't go, or hand the plan over.",
+  organiser: () => "The organiser can't be taken off the plan.",
+  former: () => "They're already off the plan.",
+  bill: (f) => `${f} is on a bill, so they can't come off without changing the split. Take them off the bill first.`,
+};
+
+/**
+ * The organiser takes someone off the plan (not a ban: that's Report or block's Remove and ban).
+ * Their spot goes and the waitlist moves up, their votes and "When works?" ticks come off, and the
+ * chat says so. Their messages stay under their name. They can join again from the link.
+ */
+export async function removeMember(slug: string, memberId: string): Promise<Result & { name?: string }> {
+  const view = await loadPlan(slug);
+  if (!view?.me || view.me.role !== "organiser") return { error: "Only the organiser can do that." };
+  const { plan, me, members } = view;
+  if (plan.status === "cancelled" || plan.status === "wrapped") return { error: "This plan's finished, so it can't be changed." };
+  const them = members.find((m) => m.id === memberId);
+  if (!them) return { error: "Couldn't find them on the plan." };
+  const first = them.display_name.split(" ")[0];
+  const [bills, shares] = await Promise.all([store.listBills(plan.id), store.listShares(plan.id)]);
+  const onBill = bills.some((b) => b.payer_member_id === them.id) || shares.some((x) => x.member_id === them.id);
+  const blocked = removeBlock({ them, me, onBill });
+  if (blocked) return { error: REMOVE_BLOCKED[blocked](first) };
+
+  const freedSpot = them.rsvp === "in" && !them.waitlisted;
+  // Told on their own before they're cut loose (the push needs their account).
+  pushToMember(store, them, { title: plan.title, body: `${me.display_name.split(" ")[0]} took you off this plan.`, url: `/p/${slug}` });
+  if (plan.status === "voting") await store.removeVote(plan.id, them.id);
+  await store.removeTimeVotes(plan.id, them.id);
+  await store.detachMember(them.id);
+  if (freedSpot) await fillFromWaitlist(plan);
+  await store.addMessage({ planId: plan.id, memberId: null, kind: "system", body: `${me.display_name.split(" ")[0]} took ${first} off the plan.` });
+  revalidatePath(`/p/${slug}`);
+  revalidatePath(`/p/${slug}/chat`);
+  revalidatePath(`/p/${slug}/manage`);
+  return { name: first };
 }
 
 const MERGE_BLOCKED: Record<NonNullable<ReturnType<typeof mergeBlock>>, (first: string) => string> = {

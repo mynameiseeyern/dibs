@@ -12,8 +12,8 @@ type To = "cohost" | "guest" | "organiser";
 export type MergeTarget = { id: string; name: string; detail: string; suggested: boolean };
 
 /**
- * The organiser's menu on someone in the who's going list: make them a co-host, or hand the
- * whole plan over. Handing over is confirmed first, since you can't take it back yourself.
+ * The organiser's menu on someone in the who's going list: make them a co-host, hand the whole
+ * plan over, or take them off it. Handing over and taking off are confirmed first.
  */
 export function HostMenu({
   name,
@@ -27,6 +27,7 @@ export function HostMenu({
   mergeTargets = [],
   rsvp = null,
   setRsvp,
+  remove,
 }: {
   name: string;
   role: "cohost" | "guest";
@@ -46,11 +47,14 @@ export function HostMenu({
   /** The organiser: change their answer for them. */
   rsvp?: Rsvp | null;
   setRsvp?: (rsvp: Rsvp) => Promise<{ error?: string; waitlisted?: boolean }>;
+  /** The organiser: take them off the plan (not a ban). Asks first. */
+  remove?: () => Promise<{ error?: string; name?: string }>;
 }) {
   const first = name.split(" ")[0];
   const [open, setOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [merging, setMerging] = useState<"pick" | MergeTarget | null>(null);
+  const [removing, setRemoving] = useState(false);
   const [pending, start] = useTransition();
 
   const run = (to: To, done: string, leaving = false) =>
@@ -80,8 +84,17 @@ export function HostMenu({
       else toast.success("Merged into one spot", { description: `If ${first} opens the plan in the other browser, send them their link from here.` });
     });
 
+  const takeOff = () =>
+    start(async () => {
+      const res = await remove!();
+      setOpen(false);
+      setRemoving(false);
+      if (res.error) toast.error(res.error);
+      else toast.success(`${first}'s off the plan`);
+    });
+
   const canMerge = Boolean(merge) && mergeTargets.length > 0;
-  const title = merging === "pick" ? `Merge ${first} with…` : merging ? "Merge these two?" : confirming ? `Hand the plan over to ${first}?` : name;
+  const title = removing ? `Take ${first} off the plan?` : merging === "pick" ? `Merge ${first} with…` : merging ? "Merge these two?" : confirming ? `Hand the plan over to ${first}?` : name;
 
   return (
     <>
@@ -96,13 +109,14 @@ export function HostMenu({
           if (!o) {
             setConfirming(false);
             setMerging(null);
+            setRemoving(false);
           }
         }}
       >
         <Modal.Content>
           <Modal.Header title={title} />
           <Modal.Body>
-            {setRsvp && !confirming && !merging && (
+            {setRsvp && !confirming && !merging && !removing && (
               <div className="rsvp mb-3" role="group" aria-label={`${first}'s answer`}>
                 {(["in", "maybe", "out"] as const).map((r) => (
                   <Button.Root key={r} type="button" variant={rsvp === r ? "primary" : "neutral"} mode={rsvp === r ? "filled" : "lighter"} className="px-2" aria-pressed={rsvp === r} disabled={pending} onClick={() => rsvp !== r && answer(r)}>
@@ -111,7 +125,12 @@ export function HostMenu({
                 ))}
               </div>
             )}
-            {merging === "pick" ? (
+            {removing ? (
+              <p>
+                {first} comes off the list, their votes come off and their spot&rsquo;s freed up. Their chat messages stay, and the chat will say you took them off.
+                They can join again if they&rsquo;ve got the link.
+              </p>
+            ) : merging === "pick" ? (
               <>
                 <p>Same person twice? Pick the spot to keep. {first}&rsquo;s votes, chat and RSVP move onto it, and this spot goes.</p>
                 <ul className="merge-pick">
@@ -144,10 +163,19 @@ export function HostMenu({
             ) : (
               <p>{why}</p>
             )}
-            {rejoin && canManage && !confirming && !merging && <p className="paragraph-sm muted">Browser forgot them? Send them their link and they&rsquo;re back on this plan.</p>}
+            {rejoin && canManage && !confirming && !merging && !removing && <p className="paragraph-sm muted">Browser forgot them? Send them their link and they&rsquo;re back on this plan.</p>}
           </Modal.Body>
           <Modal.Footer>
-            {merging === "pick" ? (
+            {removing ? (
+              <>
+                <Button.Root variant="error" size="large" block disabled={pending} onClick={takeOff}>
+                  {pending ? "Taking them off…" : "Take off the plan"}
+                </Button.Root>
+                <Button.Root variant="neutral" mode="lighter" size="large" block disabled={pending} onClick={() => setRemoving(false)}>
+                  Back
+                </Button.Root>
+              </>
+            ) : merging === "pick" ? (
               <Button.Root variant="neutral" mode="lighter" size="large" block disabled={pending} onClick={() => setMerging(null)}>
                 Back
               </Button.Root>
@@ -225,6 +253,12 @@ export function HostMenu({
                   >
                     <i className="ri-link db-icon" aria-hidden="true" />
                     Send {first} their link
+                  </Button.Root>
+                )}
+                {remove && (
+                  <Button.Root variant="error" mode="lighter" size="large" block disabled={pending} onClick={() => setRemoving(true)}>
+                    <i className="ri-close-circle-line db-icon" aria-hidden="true" />
+                    Take off the plan
                   </Button.Root>
                 )}
                 <Modal.Close asChild>

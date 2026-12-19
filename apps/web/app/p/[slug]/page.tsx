@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { addPlaceNote, categoryIcon, countIn, extraOn, FORMER_MEMBER, planAccess, READ_ONLY_NOTE, unreadCount, wrapState } from "@dibs/shared/plans";
 import { likelyDuplicates } from "@dibs/shared/merge";
+import { isGone } from "@dibs/shared/remove-member";
 import { formatAud } from "@dibs/shared/bills";
 import { planCurrency } from "@dibs/shared/currencies";
 import type { PlanMember, Rsvp } from "@dibs/shared/types";
@@ -33,7 +34,7 @@ import { shareTextFor } from "@/lib/share-text";
 import { loadPlan } from "@/lib/viewer";
 import { dibbyPlaces, optionByDibby, venueByDibby } from "@/lib/dibby-places";
 import { removeMyPhoto, setPlusOne, removePlusOne, addTime, goWithTime, markFree, removeTime, appInterest, trackShare, addOption, askDibbyMore, joinPlan, lockPlan, removeMe, removeOption, setRsvp, vote } from "./actions";
-import { hostRejoinLink, mergeMembers, setDescription, setHost, setMemberRsvp, setPlace } from "./manage/actions";
+import { hostRejoinLink, mergeMembers, removeMember, setDescription, setHost, setMemberRsvp, setPlace } from "./manage/actions";
 import { AddDetails } from "./AddDetails";
 import { SaveSpot } from "@/components/SaveSpot";
 import { guestRejoinUrl } from "@/lib/rejoin";
@@ -280,7 +281,8 @@ export default async function PlanPage({ params, searchParams }: Props) {
         {!wrapped &&
           ORDER.flatMap((g) =>
             members
-              .filter((m) => groupOf(m) === g)
+              // Taken off the plan (or banned): their chat keeps their name, the list doesn't.
+              .filter((m) => groupOf(m) === g && !isGone(m))
               .flatMap((m) => [
                 <li key={m.id} className="person">
                   <Monogram name={m.display_name} colour={m.colour} />
@@ -307,6 +309,7 @@ export default async function PlanPage({ params, searchParams }: Props) {
                       mergeTargets={m.user_id ? [] : mergeTargets(m)}
                       rsvp={m.rsvp}
                       setRsvp={me?.role === "organiser" && !cancelled && (m.user_id || m.guest_id) ? setMemberRsvp.bind(null, slug, m.id) : undefined}
+                      remove={me?.role === "organiser" && !cancelled && (m.user_id || m.guest_id) ? removeMember.bind(null, slug, m.id) : undefined}
                     />
                   )}
                   {me && m.id !== me.id && personKey(m) && (
@@ -315,7 +318,7 @@ export default async function PlanPage({ params, searchParams }: Props) {
                       label={`Report or block ${m.display_name}`}
                       report={reportThing.bind(null, slug, "member", m.id) as (r: ReportReason, n: string) => Promise<{ error?: string }>}
                       block={{ name: m.display_name, act: blockMember.bind(null, slug, m.id) }}
-                      remove={canEject(m, me, isHost) ? { label: "Remove from plan", done: "They're off the plan", warn: "Their chat messages and photos go too, and they can't join this plan again.", act: removeFromPlan.bind(null, slug, m.id) } : undefined}
+                      remove={canEject(m, me, isHost) ? { label: "Remove and ban", done: "They're off the plan", warn: "Their chat messages and photos go too, and they can't join this plan again.", act: removeFromPlan.bind(null, slug, m.id) } : undefined}
                     />
                   )}
                 </li>,
