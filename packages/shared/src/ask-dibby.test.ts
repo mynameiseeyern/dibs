@@ -50,3 +50,13 @@ describe("Ask Dibby's log", () => {
     expect(log.map((l) => l.id)).toEqual(["4", "1"]);
   });
 });
+
+import { askKindOf } from "./ask-dibby";
+
+describe("Ask Dibby links", () => {
+  it("only runs requests Dibby takes", () => {
+    expect(askKindOf("spots")).toBe("spots");
+    expect(askKindOf("owes")).toBeNull();
+    expect(askKindOf(undefined)).toBeNull();
+  });
+});

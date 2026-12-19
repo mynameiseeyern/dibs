@@ -33,7 +33,7 @@ import { countdown, formatDay, formatShort, formatWhen, isoToLocal } from "@/lib
 import { shareTextFor } from "@/lib/share-text";
 import { loadPlan } from "@/lib/viewer";
 import { dibbyPlaces, optionByDibby, venueByDibby } from "@/lib/dibby-places";
-import { removeMyPhoto, setPlusOne, removePlusOne, addTime, goWithTime, markFree, removeTime, appInterest, trackShare, addOption, askDibbyMore, joinPlan, lockPlan, removeMe, removeOption, setRsvp, vote } from "./actions";
+import { removeMyPhoto, setPlusOne, removePlusOne, addTime, goWithTime, markFree, removeTime, appInterest, trackShare, addOption, joinPlan, lockPlan, removeMe, removeOption, setRsvp, vote } from "./actions";
 import { hostRejoinLink, mergeMembers, removeMember, setDescription, setHost, setMemberRsvp, setPlace } from "./manage/actions";
 import { AddDetails } from "./AddDetails";
 import { KitSection } from "./KitSection";
@@ -52,7 +52,7 @@ import { canEject, personKey, type ReportReason } from "@dibs/shared/moderation"
 import { blockMember, hostRemovePhoto, removeFromPlan, reportThing } from "./moderation-actions";
 import { loadRoll } from "@/lib/photos";
 import { CircleAction } from "@/components/CircleAction";
-import { askLog, canAsk } from "@dibs/shared/ask-dibby";
+import { askLog, canAsk, CATCH_UP_AFTER } from "@dibs/shared/ask-dibby";
 import { RemovePlusOne } from "./RemovePlusOne";
 import { WhoRow, type WhoFace } from "./WhoRow";
 import { WhenWorks } from "./WhenWorks";
@@ -223,8 +223,18 @@ export default async function PlanPage({ params, searchParams }: Props) {
           : null;
   // What Dibby did here from Ask Dibby, newest first. Tapping goes to that line in the chat.
   const doneByDibby = chatOpen ? askLog(messages) : [];
-  const dibbyLog = doneByDibby.length > 0 && (
+  // Ask Dibby (P-ARV-8): the people who can post in the chat.
+  const askOn = canAsk(me ? { access: access?.level ?? "hidden", hasAccount: Boolean(me.user_id) } : null);
+  // Lots happened since they last looked: offer Dibby's two-line catch-up before the chat.
+  const catchUpOn = Boolean(chatOpen && askOn && unread >= CATCH_UP_AFTER);
+  const dibbyLog = (doneByDibby.length > 0 || catchUpOn) && (
     <section className="dibby-log" aria-label="What Dibby did">
+      {catchUpOn && (
+        <a className="dibby-log__catch-up" href={`/p/${slug}/ask?kind=catch_up`}>
+          <i className="ri-time-line db-icon" aria-hidden="true" />
+          <span>{unread} new in the chat. Catch me up</span>
+        </a>
+      )}
       <ul>
         {doneByDibby.map((l) => (
           <li key={l.id}>
@@ -237,8 +247,6 @@ export default async function PlanPage({ params, searchParams }: Props) {
       </ul>
     </section>
   );
-  // Ask Dibby (P-ARV-8): the people who can post in the chat.
-  const askOn = canAsk(me ? { access: access?.level ?? "hidden", hasAccount: Boolean(me.user_id) } : null);
   const planActions = !cancelled && !wrapped && (shareInStrip || isHost || calendar || directions || chatOpen || askOn) && (
     <div className="plan-actions" role="group" aria-label="Plan actions">
       {shareInStrip && <ShareButton circle label="Share" {...shareProps} />}
@@ -695,7 +703,7 @@ export default async function PlanPage({ params, searchParams }: Props) {
                   readOnly={readOnly}
                   addNote={addPlaceNote(me ?? null)}
                   area={plan.area}
-                  askDibby={me && process.env.ANTHROPIC_API_KEY ? askDibbyMore.bind(null, slug) : undefined}
+                  askHref={askOn && process.env.ANTHROPIC_API_KEY ? `/p/${slug}/ask` : undefined}
                   decide={isHost ? setPlace.bind(null, slug) : undefined}
                   closes={formatWhen(plan.vote_deadline)}
                   lock={isHost ? lockPlan.bind(null, slug) : undefined}

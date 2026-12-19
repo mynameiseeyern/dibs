@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { AskDibbyAnswer, AskDibbyMenu } from "@dibs/shared/api";
 import { REFINE_COPY, type AskKind, type Refine } from "@dibs/shared/ask-dibby";
@@ -24,7 +24,7 @@ const ICON: Record<AskKind, string> = { spots: "ri-map-pin-line", pick: "ri-thum
 type Asked = { kind: AskKind; text: string; refines: Refine[]; skip: string[]; area?: string };
 type Screen = { at: "menu" } | { at: "thinking"; ask: Asked } | { at: "answer"; ask: Asked; answer: AskDibbyAnswer };
 
-export function AskFlow({ slug, menu, initialText }: { slug: string; menu: AskDibbyMenu; initialText: string }) {
+export function AskFlow({ slug, menu, initialText, start = null }: { slug: string; menu: AskDibbyMenu; initialText: string; start?: AskKind | null }) {
   const router = useRouter();
   const consent = useAiConsent(AI_CONSENT_ASK);
   const [screen, setScreen] = useState<Screen>({ at: "menu" });
@@ -44,6 +44,15 @@ export function AskFlow({ slug, menu, initialText }: { slug: string; menu: AskDi
     }
     setScreen({ at: "answer", ask, answer: res.answer });
   }
+
+  // Opened for one request (Find spots from the vote, Catch me up from the plan): run it once, if it's on offer.
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current || !start || !menu.can_ask || !menu.asks.some((a) => a.kind === start)) return;
+    started.current = true;
+    run({ kind: start, text: initialText, refines: [], skip: [] });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   function refine(r: Refine) {
     if (screen.at !== "answer") return;
