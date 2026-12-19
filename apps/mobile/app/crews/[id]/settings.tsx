@@ -14,11 +14,12 @@ import { TopBar } from "@/components/dibby/top-bar";
 import { NeedsAccount } from "@/components/dibby/crews-strip";
 import { CrewCalendar } from "@/components/dibby/crew-calendar";
 import { CrewEmojiPicker } from "@/components/dibby/crew-emoji-picker";
+import { CrewKindRow } from "@/components/dibby/crew-kind-row";
 import { deleteCrew, getCrew, leaveCrew, updateCrew } from "@/lib/crews";
 import { useSession } from "@/lib/session";
 
 /**
- * A crew's settings (ARV-94). The owner renames it, changes the emoji or deletes it; everyone
+ * A crew's settings (ARV-94). The owner renames it, changes the emoji or kind of crew, or deletes it; everyone
  * mutes it or leaves. Roles and removing people are on the crew page: tap a name.
  */
 export default function CrewSettings() {
@@ -144,6 +145,8 @@ function Settings({ detail, onChange }: { detail: CrewDetail; onChange: (d: Crew
               ) : null}
             </View>
           ) : null}
+
+          {can.manageCrew ? <CrewKindRow detail={detail} onChange={onChange} /> : null}
 
           <View className="min-h-11 flex-row items-center gap-3">
             <View className="flex-1 gap-0.5">

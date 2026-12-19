@@ -91,7 +91,8 @@ export interface CrewStore {
   crewsBySlug(slugs: string[]): Promise<Map<string, PlanCrew>>;
 
   // Managing a crew (ARV-94). lib/crew-ops.ts checks who may do each.
-  updateCrew(crewId: string, patch: { name?: string; emoji?: string }): Promise<void>;
+  /** `kind` needs migration 0045. */
+  updateCrew(crewId: string, patch: { name?: string; emoji?: string; kind?: CrewKind }): Promise<void>;
   setRole(crewId: string, userId: string, role: "admin" | "member"): Promise<void>;
   /** The owner hands over: they become an admin, the other person the owner. */
   handOver(crewId: string, fromUserId: string, toUserId: string): Promise<void>;

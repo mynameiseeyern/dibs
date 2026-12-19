@@ -9,7 +9,7 @@ export const createCrew = (name: string, emoji: string, kind: CrewKind = "mates"
 const crew = (id: string, path = "") => `/api/v1/crews/${encodeURIComponent(id)}${path}`;
 export const getCrew = (id: string) => call<CrewDetail>(crew(id));
 // Managing a crew (ARV-94).
-export const updateCrew = (id: string, patch: { name?: string; emoji?: string; muted?: boolean }) => call<CrewDetail>(crew(id), { method: "PUT", body: patch });
+export const updateCrew = (id: string, patch: { name?: string; emoji?: string; kind?: CrewKind; muted?: boolean }) => call<CrewDetail>(crew(id), { method: "PUT", body: patch });
 export const deleteCrew = (id: string) => call<CrewGone>(crew(id), { method: "DELETE" });
 export const leaveCrew = (id: string) => call<CrewGone>(crew(id, "/leave"), { method: "POST" });
 export const setMemberRole = (id: string, userId: string, role: "admin" | "member" | "owner") =>
