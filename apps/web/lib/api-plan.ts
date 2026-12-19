@@ -1,4 +1,5 @@
 import "server-only";
+import { askLog, canAsk } from "@dibs/shared/ask-dibby";
 import { whenRanges } from "./when-range";
 import { billsEntry } from "./bills-view";
 import { rangeFor } from "./when-range-view";
@@ -106,6 +107,8 @@ export async function planDetail(slug: string): Promise<PlanDetail | null> {
             office: outlookCalendarLink(plan, `${siteUrl()}/p/${plan.slug}`, true),
           }
         : null,
+    dibby_log: inChat && extraOn(plan, "chat") ? askLog(messages) : [],
+    can_ask_dibby: canAsk(me ? { access: planAccess(me).level, hasAccount: Boolean(me.user_id) } : null) && plan.status !== "cancelled",
     // New chat messages since they last opened it, for the Chat button's badge.
     unread: inChat && extraOn(plan, "chat") ? unreadCount(me!.dibby_muted ? messages.filter((m) => !m.auto) : messages, me!) : 0,
     me:

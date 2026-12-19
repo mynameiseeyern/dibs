@@ -212,6 +212,10 @@ export interface PlanDetail {
   calendar_links?: { google: string; outlook: string; office: string } | null;
   /** New chat messages since this person last opened the chat. */
   unread?: number;
+  /** What Dibby did here from Ask Dibby, newest first, at most three (P-ARV-8). People in the chat only. Missing on older servers. */
+  dibby_log?: { id: string; line: string; at: string }[];
+  /** You can ask Dibby here (going or a host, with an account). Missing on older servers. */
+  can_ask_dibby?: boolean;
   /** Null: not in the plan yet (show join). */
   me: {
     name: string;

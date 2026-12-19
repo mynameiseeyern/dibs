@@ -87,3 +87,24 @@ export function logLine(done: { kind: "added"; names: string[] } | { kind: "lock
   const list = n.length <= 1 ? (n[0] ?? "a spot") : `${n.slice(0, -1).join(", ")} and ${n.at(-1)}`;
   return `Dibby added ${list} to the vote · asked by ${who}`;
 }
+
+/** The ask text a chat message carries once @dibby is taken off it ("@dibby cheap ramen" → "cheap ramen"). */
+export const withoutTag = (body: string) => body.replace(/(^|\s)@dibby\b[,:]?/gi, " ").replace(/\s+/g, " ").trim().slice(0, 300);
+
+export interface AskLogLine {
+  id: string;
+  line: string;
+  at: string;
+}
+
+/**
+ * What Dibby did on this plan from Ask Dibby, newest first: its lines tagged `{ k: "ask" }`.
+ * Only acted-on requests ever post one, so this is the whole log.
+ */
+export function askLog(messages: { id: string; kind: string; body: string; template: unknown; created_at: string }[], max = 3): AskLogLine[] {
+  return messages
+    .filter((m) => m.kind === "dibby" && m.template && typeof m.template === "object" && (m.template as { k?: unknown }).k === "ask")
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))
+    .slice(0, max)
+    .map((m) => ({ id: m.id, line: m.body, at: m.created_at }));
+}

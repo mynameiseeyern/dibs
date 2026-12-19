@@ -98,7 +98,7 @@ function Plan({ slug, detail, apply, refresh }: { slug: string; detail: PlanDeta
         {locked ? <CircleAction dibs={me.host} icon="whatsapp-line" label="Share" onPress={share} /> : null}
         {detail.calendar ? <CircleAction icon="calendar-line" label="Calendar" onPress={() => setCalendarOpen(true)} /> : null}
         {detail.directions ? <CircleAction icon="direction-line" label="Directions" onPress={() => Linking.openURL(detail.directions!)} /> : null}
-        {me.access === "full" && me.canPost ? <CircleAction icon="sparkling-line" label="Ask Dibby" onPress={() => router.push(`/p/${slug}/ask`)} /> : null}
+        {(detail.can_ask_dibby ?? (me.access === "full" && me.canPost)) ? <CircleAction icon="sparkling-line" label="Ask Dibby" onPress={() => router.push(`/p/${slug}/ask`)} /> : null}
         {chat ? <CircleAction icon="chat-3-line" label="Chat" badge={detail.unread || undefined} onPress={() => router.push(`/p/${slug}/chat`)} /> : null}
         {detail.calendar ? <CalendarSheet slug={slug} detail={detail} open={calendarOpen} onOpenChange={setCalendarOpen} /> : null}
       </View>
@@ -158,6 +158,7 @@ function Plan({ slug, detail, apply, refresh }: { slug: string; detail: PlanDeta
             <SelfieBanner slug={slug} crew={shot} isYou={iAmIn && Boolean(raised)} going={plan.going} capacity={plan.capacity} />
             <PlanTicket title={plan.title} hostedBy={hostedBy} description={plan.description} stubs={stubs} menu={menu} />
             {actions}
+            <DibbyLog slug={slug} lines={detail.dibby_log ?? []} />
           </View>
         ) : (
           <PlanCard
@@ -757,5 +758,20 @@ function Answer({ slug, detail, apply }: { slug: string; detail: PlanDetail; app
         ) : null}
       </View>
     </Card.Root>
+  );
+}
+
+/** What Dibby did here from Ask Dibby (P-ARV-8), newest first. Each line opens the chat. */
+function DibbyLog({ slug, lines }: { slug: string; lines: NonNullable<PlanDetail["dibby_log"]> }) {
+  if (!lines.length) return null;
+  return (
+    <View accessibilityLabel="What Dibby did">
+      {lines.map((l) => (
+        <Pressable key={l.id} accessibilityRole="link" onPress={() => router.push(`/p/${slug}/chat`)} className="min-h-11 flex-row items-start gap-2 py-2 active:opacity-70">
+          <Icon name="sparkling-line" className="mt-0.5 text-[16px] leading-[16px] text-primary-base" />
+          <Text className="flex-1 text-paragraph-sm text-text-sub-600">{l.line}</Text>
+        </Pressable>
+      ))}
+    </View>
   );
 }

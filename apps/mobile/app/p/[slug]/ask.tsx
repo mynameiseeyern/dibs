@@ -31,14 +31,15 @@ type Screen =
   | { at: "answer"; ask: Asked; answer: AskDibbyAnswer };
 
 export default function AskDibby() {
-  const { slug } = useLocalSearchParams<{ slug: string }>();
+  // `text`: what followed @dibby in the chat, filled in here.
+  const { slug, text } = useLocalSearchParams<{ slug: string; text?: string }>();
   const insets = useSafeAreaInsets();
   const pace = usePace();
   const spinner = useColour("primary-base");
   const caret = useColour("primary-base");
   const [menu, setMenu] = useState<AskDibbyMenu | null>(null);
   const [screen, setScreen] = useState<Screen>({ at: "menu" });
-  const [typed, setTyped] = useState("");
+  const [typed, setTyped] = useState(typeof text === "string" ? text.slice(0, 300) : "");
   const [consentFor, setConsentFor] = useState<Asked | null>(null);
   const [busy, setBusy] = useState(false);
 

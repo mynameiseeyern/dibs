@@ -51,6 +51,7 @@ import { canEject, personKey, type ReportReason } from "@dibs/shared/moderation"
 import { blockMember, hostRemovePhoto, removeFromPlan, reportThing } from "./moderation-actions";
 import { loadRoll } from "@/lib/photos";
 import { CircleAction } from "@/components/CircleAction";
+import { askLog, canAsk } from "@dibs/shared/ask-dibby";
 import { RemovePlusOne } from "./RemovePlusOne";
 import { WhoRow, type WhoFace } from "./WhoRow";
 import { WhenWorks } from "./WhenWorks";
@@ -219,7 +220,25 @@ export default async function PlanPage({ params, searchParams }: Props) {
         : wrap === "ready"
           ? { label: "Wrap it up: who came?", icon: "ri-flag-line", href: `/p/${slug}/wrap` }
           : null;
-  const planActions = !cancelled && !wrapped && (shareInStrip || isHost || calendar || directions || chatOpen) && (
+  // What Dibby did here from Ask Dibby, newest first. Tapping goes to that line in the chat.
+  const doneByDibby = chatOpen ? askLog(messages) : [];
+  const dibbyLog = doneByDibby.length > 0 && (
+    <section className="dibby-log" aria-label="What Dibby did">
+      <ul>
+        {doneByDibby.map((l) => (
+          <li key={l.id}>
+            <a href={`/p/${slug}/chat#m-${l.id}`}>
+              <i className="ri-sparkling-line db-icon" aria-hidden="true" />
+              <span>{l.line}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+  // Ask Dibby (P-ARV-8): the people who can post in the chat.
+  const askOn = canAsk(me ? { access: access?.level ?? "hidden", hasAccount: Boolean(me.user_id) } : null);
+  const planActions = !cancelled && !wrapped && (shareInStrip || isHost || calendar || directions || chatOpen || askOn) && (
     <div className="plan-actions" role="group" aria-label="Plan actions">
       {shareInStrip && <ShareButton circle label="Share" {...shareProps} />}
       {calendar && (
@@ -233,6 +252,7 @@ export default async function PlanPage({ params, searchParams }: Props) {
         />
       )}
       {directions && <CircleAction icon="ri-direction-line" label="Directions" href={directions} external />}
+      {askOn && <CircleAction icon="ri-sparkling-line" label="Ask Dibby" href={`/p/${slug}/ask`} />}
       {chatOpen && (
         <CircleAction
           icon="ri-chat-3-line"
@@ -412,6 +432,7 @@ export default async function PlanPage({ params, searchParams }: Props) {
             </dl>
             </div>
             {planActions}
+            {dibbyLog}
           </section>
         ) : (
           <article className={`db-card db-plan${cancelled ? "" : " db-card--sticker"}`} aria-labelledby="plan-h">
@@ -466,6 +487,7 @@ export default async function PlanPage({ params, searchParams }: Props) {
               </p>
             )}
             {planActions}
+            {dibbyLog}
           </article>
         )}
 

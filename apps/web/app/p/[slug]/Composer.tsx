@@ -10,8 +10,15 @@ import * as Input from "@/components/ui/input";
 import { toast } from "@/components/ui/toast";
 import { play } from "@/lib/feedback";
 import { useAiConsent } from "@/components/AiConsent";
+import { useRouter } from "next/navigation";
+import { withoutTag } from "@dibs/shared/ask-dibby";
 
-export function Composer({ action }: { action: (s: FormState, f: FormData) => Promise<FormState> }) {
+/**
+ * `askHref`: on a plan, @dibby doesn't go in the chat any more. It opens Ask Dibby (P-ARV-8) with
+ * the rest of the message filled in, and the chip goes there too. Without it, the old way.
+ */
+export function Composer({ action, askHref }: { action: (s: FormState, f: FormData) => Promise<FormState>; askHref?: string }) {
+  const router = useRouter();
   const [text, setText] = useState("");
   const [askedDibby, setAskedDibby] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
@@ -49,6 +56,12 @@ export function Composer({ action }: { action: (s: FormState, f: FormData) => Pr
       className="composer"
       onSubmit={(e) => {
         const tagged = /(^|\s)@dibby\b/i.test(text);
+        if (tagged && askHref) {
+          e.preventDefault();
+          const rest = withoutTag(text);
+          router.push(rest ? `${askHref}?text=${encodeURIComponent(rest)}` : askHref);
+          return;
+        }
         setAskedDibby(tagged);
         if (tagged && !consent.given()) {
           e.preventDefault();
@@ -68,7 +81,14 @@ export function Composer({ action }: { action: (s: FormState, f: FormData) => Pr
       <input type="hidden" name="near_lat" value={tagging && near ? near.lat : ""} />
       <input type="hidden" name="near_lng" value={tagging && near ? near.lng : ""} />
       {/* Above the input, where a thumb finds it, and it stays put while you type. */}
-      {!tagging && (
+      {!tagging && askHref && (
+        <Button.Root asChild variant="primary" mode="lighter" size="small" className="composer__chip">
+          <a href={askHref}>
+            <i className="ri-sparkling-line db-icon" aria-hidden="true" /> Ask Dibby
+          </a>
+        </Button.Root>
+      )}
+      {!tagging && !askHref && (
         <Button.Root
           type="button"
           variant="primary"
@@ -104,13 +124,14 @@ export function Composer({ action }: { action: (s: FormState, f: FormData) => Pr
           <i className="ri-send-plane-2-fill db-icon" aria-hidden="true" />
         </Button.Root>
       </div>
-      {tagging && (
+      {tagging && askHref && <p className="paragraph-xs muted composer__where">Send opens Ask Dibby with this filled in. Nothing goes in the chat.</p>}
+      {tagging && !askHref && (
         <p className="paragraph-xs muted composer__where">
           <i className={`${near ? "ri-map-pin-fill" : "ri-map-pin-line"} db-icon`} aria-hidden="true" />{" "}
           {near ? "Dibby looks near you. Name a place to look somewhere else." : "Name a place, like “in Newtown”, and Dibby looks there."}
         </p>
       )}
-      {tagging && <p className="paragraph-xs muted composer__where">Tagging @dibby sends this and the last 20 messages here to Anthropic, the AI company behind Dibby, so it can reply.</p>}
+      {tagging && !askHref && <p className="paragraph-xs muted composer__where">Tagging @dibby sends this and the last 20 messages here to Anthropic, the AI company behind Dibby, so it can reply.</p>}
       {state?.error && (
         <Hint.Root hasError role="alert">
           {state.error}

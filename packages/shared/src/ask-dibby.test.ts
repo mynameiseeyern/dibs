@@ -32,3 +32,21 @@ describe("Ask Dibby", () => {
     expect(logLine({ kind: "locked", name: "A" }, "Josh")).toBe("Dibby picked A and it's locked in · asked by Josh");
   });
 });
+
+import { askLog, withoutTag } from "./ask-dibby";
+
+describe("Ask Dibby's log", () => {
+  it("takes @dibby off a chat message", () => {
+    expect(withoutTag("@dibby cheap ramen near Central")).toBe("cheap ramen near Central");
+    expect(withoutTag("hey @Dibby, pick one")).toBe("hey pick one");
+  });
+  it("lists only Dibby's ask lines, newest first", () => {
+    const log = askLog([
+      { id: "1", kind: "dibby", body: "Dibby added A to the vote · asked by Mia", template: { k: "ask", places: ["x"] }, created_at: "2026-12-01T01:00:00Z" },
+      { id: "2", kind: "dibby", body: "Locked in", template: { k: "locked" }, created_at: "2026-12-01T02:00:00Z" },
+      { id: "3", kind: "text", body: "hi", template: null, created_at: "2026-12-01T03:00:00Z" },
+      { id: "4", kind: "dibby", body: "Dibby picked B and it's locked in · asked by Josh", template: { k: "ask" }, created_at: "2026-12-01T04:00:00Z" },
+    ]);
+    expect(log.map((l) => l.id)).toEqual(["4", "1"]);
+  });
+});
