@@ -21,6 +21,7 @@ import { BigTime } from "@/components/dibby/big-time";
 import { PlacePicker } from "@/components/dibby/place";
 import { TypeRow } from "@/components/dibby/type-row";
 import { RepeatRow } from "@/components/dibby/repeat-row";
+import { KitEdit } from "@/components/dibby/kit-edit";
 import { TopBar } from "@/components/dibby/top-bar";
 import { editPlan, getPlanEdit } from "@/lib/api";
 import { timeLabel } from "@/lib/when-words";
@@ -61,9 +62,11 @@ export default function EditPlan() {
   async function save(change: PlanEditRequest, done?: string): Promise<boolean> {
     setBusy(true);
     try {
-      const { state: next } = await editPlan(slug, change);
+      const { state: next, turned_on } = await editPlan(slug, change);
       if (next) setState(next);
       if (done) toast.success(done);
+      // A new kind's kit (ARV-156): say what it switched on.
+      if (turned_on?.length) toast.success(`Turned on ${turned_on.join(", ").toLowerCase()} for this kind of plan`);
       return true;
     } catch (e) {
       toast.error("Couldn't save that", { description: (e as Error).message });
@@ -133,6 +136,9 @@ export default function EditPlan() {
             </Group>
 
             <RepeatRow slug={slug} />
+
+            {/* Plan kits (P-ARV-7). Keyed on the kind, so a new kind's kit shows straight away. */}
+            <KitEdit key={state.category ?? ""} slug={slug} />
 
             {extras}
 

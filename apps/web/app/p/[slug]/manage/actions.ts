@@ -10,6 +10,8 @@ import { memberRejoinUrl } from "@/lib/rejoin";
 import { mergeBlock, planMerge } from "@dibs/shared/merge";
 import { removeBlock } from "@dibs/shared/remove-member";
 import { pushToMember } from "@/lib/push";
+import { kindChange } from "@dibs/shared/plan-kits";
+import { planKits } from "@/lib/plan-kit-store";
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -67,12 +69,20 @@ export async function setTitle(slug: string, raw: string): Promise<Result> {
 }
 
 /** The plan's label. Quiet: nobody needs pinging about it. A made-up one is kept for an account. */
-export async function setCategory(slug: string, raw: string): Promise<Result> {
+export async function setCategory(slug: string, raw: string): Promise<Result & { turnedOn?: string[] }> {
   const view = await editable(slug);
   if (!isView(view)) return view;
   const category = cleanCategory(raw);
   if (category === view.plan.category) return {};
-  await store.updatePlan(view.plan.id, { category });
+  // The new kind's kit (ARV-156): what it has on comes on; nothing the host set is switched off.
+  const kit = await planKits.get(view.plan.id);
+  const labels = Object.fromEntries(PLAN_EXTRAS.map((e) => [e.id, e.label]));
+  const change = kindChange({ extrasOff: view.plan.extras_off ?? [], featuresOn: kit.features_on }, category, labels);
+  await store.updatePlan(view.plan.id, { category, extras_off: change.extrasOff });
+  if (change.featuresOn.length !== kit.features_on.length) await planKits.set(view.plan.id, { ...kit, features_on: change.featuresOn });
+  if (change.turnedOn.length) {
+    await store.addMessage({ planId: view.plan.id, memberId: null, kind: "system", body: `${view.me!.display_name.split(" ")[0]} made it ${category ?? "a plan"}, which turned on ${listAnd(change.turnedOn.map((t) => t.toLowerCase()))}.` });
+  }
   if (category && view.organiser) {
     const profile = await store.getProfile(view.organiser.id);
     const saved = profile?.plan_categories ?? [];
@@ -81,8 +91,10 @@ export async function setCategory(slug: string, raw: string): Promise<Result> {
   }
   revalidatePath(`/p/${slug}`);
   revalidatePath(`/p/${slug}/manage`);
-  return {};
+  return { turnedOn: change.turnedOn };
 }
+
+const listAnd = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
 
 /** The details. Guests might act on them (bring a jacket), so it's announced like a name change. */
 export async function setDescription(slug: string, raw: string): Promise<Result> {

@@ -19,6 +19,7 @@ import { FILTERED_NOTE, isFiltered } from "@dibs/shared/moderation";
 import { BANNED_NOTE, isBanned } from "@/lib/moderation";
 import { cleanCategory, cleanCustomPlace, cleanDescription, extrasOffFrom, rememberCategory } from "@dibs/shared/plans";
 import { kitExtrasOff } from "@dibs/shared/plan-kits";
+import { startKit } from "@/lib/plan-kit-store";
 import { getPlace } from "@/lib/places";
 import { withPlaces } from "@/lib/place-ids";
 
@@ -212,6 +213,7 @@ export async function createPlan(_prev: FormState, form: FormData): Promise<Form
       vibe,
       plusOnes,
     });
+    await startKit(plan.id, category);
     for (const v of draft.venues) await store.addOption({ planId: plan.id, label: v.name, placeId: v.placeId, note: v.address });
     const members = await store.listMembers(plan.id);
     const organiser = members.find((m) => m.role === "organiser") ?? null;
@@ -255,6 +257,7 @@ export async function createPlan(_prev: FormState, form: FormData): Promise<Form
     plusOnes,
     venue,
   });
+  await startKit(plan.id, category);
   await afterCreate(host, category);
   redirect(await landingFor(host, plan.slug));
 }

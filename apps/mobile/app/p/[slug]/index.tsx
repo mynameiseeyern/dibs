@@ -39,6 +39,7 @@ import { PlanMenu } from "@/components/dibby/plan-menu";
 import { CrewPrompt } from "@/components/dibby/crew-prompt";
 import { WhenWorks } from "@/components/dibby/when-works";
 import { BillsEntry } from "@/components/dibby/bills-entry";
+import { PlanKit } from "@/components/dibby/plan-kit";
 import { WhenRange } from "@/components/dibby/when-range";
 
 /**
@@ -185,6 +186,7 @@ function Plan({ slug, detail, apply, refresh }: { slug: string; detail: PlanDeta
 
         {going && going.length ? <WhoRow slug={slug} going={going} others={detail.others ?? []} me={me?.name ?? null} going_count={plan.going} capacity={plan.capacity} canSetHosts={Boolean(me?.can_set_hosts)} apply={apply} onBlocked={refresh} /> : null}
 
+        {!off ? <PlanKit slug={slug} detail={detail} /> : null}
         <BillsEntry slug={slug} detail={detail} />
         <WhenWorks slug={slug} detail={detail} apply={apply} />
         <WhenRange slug={slug} detail={detail} apply={apply} />

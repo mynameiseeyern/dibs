@@ -53,9 +53,12 @@ export interface EditPlanProps {
   volume: DibbyVolume;
   /** Locked but not started yet: a way to wrap it up early (it happened sooner, or got sorted elsewhere). */
   wrapEarlyHref?: string | null;
+  /** The plan kit's settings (bring list, private details, kit fields): `KitEdit`, after Who's coming. */
+  kit?: ReactNode;
   actions: {
     setTitle: (v: string) => Promise<Result>;
-    setCategory: (v: string) => Promise<Result>;
+    /** `turnedOn`: what the new kind's kit switched on (ARV-156). */
+    setCategory: (v: string) => Promise<Result & { turnedOn?: string[] }>;
     setDescription: (v: string) => Promise<Result>;
     setWhen: (v: string) => Promise<Result>;
     setArea: (v: string) => Promise<Result>;
@@ -123,6 +126,8 @@ export function EditPlan(p: EditPlanProps) {
         <PlusOnesRow on={p.plusOnes} save={p.actions.setPlusOnes} />
       </Group>
 
+      {p.kit}
+
       {extras}
 
       <Group label="Dibby">
@@ -159,7 +164,17 @@ export function EditPlan(p: EditPlanProps) {
         field={{ label: "Name", name: "title", defaultValue: p.title, maxLength: 80, required: true, autoComplete: "off" }}
         save={p.actions.setTitle}
       />
-      <TextSheet open={sheet === "category"} onClose={close} title="Category" name="category" save={p.actions.setCategory}>
+      <TextSheet
+        open={sheet === "category"}
+        onClose={close}
+        title="Category"
+        name="category"
+        save={async (v) => {
+          const r = await p.actions.setCategory(v);
+          if (!r.error && r.turnedOn?.length) setTimeout(() => toast.success(`Turned on ${r.turnedOn!.join(", ").toLowerCase()} for this kind of plan`), 400);
+          return r;
+        }}
+      >
         <CategoryPick saved={p.savedCategories} signedIn={p.signedIn} initial={p.category} />
       </TextSheet>
       <TextSheet open={sheet === "description"} onClose={close} title="Description" name="description" save={p.actions.setDescription}>
@@ -328,7 +343,7 @@ function DeleteSheet({ open, onClose, remove }: { open: boolean; onClose: () => 
   );
 }
 
-function Group({ label, children }: { label: string; children: ReactNode }) {
+export function Group({ label, children }: { label: string; children: ReactNode }) {
   const id = `group-${label.replace(/\W+/g, "-").toLowerCase()}`;
   return (
     <section className="edit-plan__group" aria-labelledby={id}>
@@ -340,7 +355,7 @@ function Group({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function Row({ label, value, onOpen }: { label: string; value: string; onOpen: () => void }) {
+export function Row({ label, value, onOpen }: { label: string; value: string; onOpen: () => void }) {
   return (
     <button type="button" className="edit-plan__row" onClick={onOpen}>
       <span className="label-md">{label}</span>
@@ -410,7 +425,7 @@ function MultiVoteRow({ on, save }: { on: boolean; save: (on: boolean) => Promis
   );
 }
 
-function ExtraRow({ label, hint, on, save }: { label: string; hint: string; on: boolean; save: (on: boolean) => Promise<Result> }) {
+export function ExtraRow({ label, hint, on, save }: { label: string; hint: string; on: boolean; save: (on: boolean) => Promise<Result> }) {
   const [pending, start] = useTransition();
   const [shown, setShown] = useOptimistic(on);
   return (
@@ -435,7 +450,7 @@ function ExtraRow({ label, hint, on, save }: { label: string; hint: string; on: 
 }
 
 /** One field in a sheet. Saves on Done; stays open with the reason if it can't. */
-function TextSheet({
+export function TextSheet({
   open,
   onClose,
   title,

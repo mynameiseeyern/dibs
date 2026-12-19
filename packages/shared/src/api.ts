@@ -430,6 +430,8 @@ export type PlanEditRequest =
 export interface PlanEditResult {
   detail: PlanDetail;
   state: PlanEditState | null;
+  /** After a category change: what the new kind's kit turned on (ARV-156), for a toast. */
+  turned_on?: string[];
 }
 
 /** `PlanDetail.when_range`: a "Which day works?" range and who's crossed out what (ARV-87). */
