@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { READ_ONLY_NOTE, cleanCustomPlace, cleanPlusOneName, countIn, extraOn, planAccess } from "@dibs/shared/plans";
 import type { PlanMember, Rsvp } from "@dibs/shared/types";
-import { asSearchMemo, BRB, mentionsDibby, replyInThread, suggestMore, type PlanDraft } from "@/lib/dibby";
+import { asSearchMemo, BRB, mentionsDibby, replyInThread, type PlanDraft } from "@/lib/dibby";
 import { clearGuestSession, createGuestSession } from "@/lib/guest";
 import { store } from "@/lib/store";
 import { REACTIONS, type Reaction } from "@/lib/store/types";
@@ -322,64 +322,6 @@ export async function addOption(slug: string, _prev: FormState, form: FormData):
   await store.addOption({ planId: view.plan.id, label, placeId: place?.placeId ?? null, note: custom ? custom.address : place!.address, addedBy: view.me.id });
   revalidatePlan(slug);
   return undefined;
-}
-
-/**
- * Dibby adds up to three more real spots to an open vote. Anyone who can add a place can ask;
- * the ask and Dibby's reply go in the chat like any other @dibby message.
- */
-export async function askDibbyMore(slug: string, form: FormData): Promise<{ error?: string; added?: string[]; asked?: boolean }> {
-  const view = await loadPlan(slug);
-  if (!view?.me) return { error: "Join the plan first." };
-  if (view.plan.status !== "voting") return { error: "Voting's closed." };
-  const no = blocked(view);
-  if (no) return { error: no };
-  if (!process.env.ANTHROPIC_API_KEY) return { error: "Dibby isn't switched on yet. Add a place from the map instead." };
-  const options = await store.listOptions(view.plan.id);
-  if (options.length >= 8) return { error: "That's plenty of options. Time to vote." };
-  const ask = clean(form.get("ask"), 500);
-  // Look where Dibby last looked on this plan (say, Hong Kong), else the plan's area.
-  const recent = await store.listMessages(view.plan.id, 30);
-  const memo = [...recent].reverse().map((m) => (m.kind === "dibby" ? asSearchMemo(m.template) : null)).find(Boolean) ?? null;
-  const near = readNear(form);
-  // A place named earlier in this plan wins; otherwise around the asker, then the plan's area.
-  const area = memo?.area ?? (near ? null : view.plan.area);
-  let more;
-  try {
-    more = await suggestMore(ask, view.plan.vibe, area, options.map((o) => ({ placeId: o.place_id, label: o.label })), near);
-  } catch (e) {
-    report("dibby more", e);
-    return { error: "brb, Dibby's having a moment. Try again, or add a place from the map." };
-  }
-  const room = Math.max(0, 8 - options.length);
-  const venues = more.venues.slice(0, room);
-  await store.addMessage({ planId: view.plan.id, memberId: view.me.id, kind: "text", body: `@dibby ${ask || "more options?"}`, mentionsDibby: true });
-  if (more.ask) {
-    // Didn't know where to look: ask, with the areas this plan has used as chips.
-    await store.addMessage({
-      planId: view.plan.id,
-      memberId: null,
-      kind: "dibby",
-      body: more.reply,
-      template: withAsk(undefined, { ...more.ask, areas: areasSeen(recent, view.plan.area) }),
-    });
-    revalidatePlan(slug);
-    return { added: [], asked: true };
-  }
-  for (const v of venues) await store.addOption({ planId: view.plan.id, label: v.name, placeId: v.placeId, note: v.address });
-  const names = venues.map((v) => v.name);
-  const body = venues.length
-    ? `${more.reply} Added ${names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`} to the vote.`
-    : "Couldn't find anything new for that on Maps. Try a different ask, or add one from the map.";
-  await store.addMessage({
-    planId: view.plan.id,
-    memberId: null,
-    kind: "dibby",
-    body,
-    template: withPlaces({ k: "search", query: more.query, area: more.area, near: more.near }, venues.map((v) => v.placeId)),
-  });
-  revalidatePlan(slug);
-  return { added: names };
 }
 
 /**

@@ -62,3 +62,4 @@
 .dibby-log a { display: flex; align-items: flex-start; gap: var(--space-2); min-height: 44px; padding: var(--space-2) 0; color: var(--text-sub-600); text-decoration: none; font: 400 14px/20px var(--font-sans); }
 .dibby-log a:hover span { color: var(--text-strong-950); }
 .dibby-log i { color: var(--primary-base); margin-top: 2px; }
+.dibby-log a.dibby-log__catch-up { color: var(--primary-dark); font-weight: 600; }

@@ -108,3 +108,9 @@ export function askLog(messages: { id: string; kind: string; body: string; templ
     .slice(0, max)
     .map((m) => ({ id: m.id, line: m.body, at: m.created_at }));
 }
+
+/** New chat messages since you last looked before the plan offers Dibby's catch-up. */
+export const CATCH_UP_AFTER = 5;
+
+/** A request named in a link (`?kind=spots`), if it's one Dibby takes. */
+export const askKindOf = (raw: unknown): AskKind | null => ((ASK_KINDS as readonly unknown[]).includes(raw) ? (raw as AskKind) : null);
