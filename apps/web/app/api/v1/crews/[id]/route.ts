@@ -17,7 +17,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   }
 }
 
-/** `PUT { name?, emoji?, muted? }`: rename or new emoji (owner), mute for yourself (anyone). */
+/** `PUT { name?, emoji?, kind?, muted? }`: rename, new emoji or kind of crew (owner), mute for yourself (anyone). */
 export async function PUT(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const me = await apiOrganiser(req);
   if (!me) return apiError("Sign in again.", 401);
