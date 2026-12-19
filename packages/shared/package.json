@@ -24,6 +24,7 @@
     "./dibby-places": "./src/dibby-places.ts",
     "./calendar": "./src/calendar.ts",
     "./merge": "./src/merge.ts",
+    "./remove-member": "./src/remove-member.ts",
     "./inapp": "./src/inapp.ts",
     "./plan-text": "./src/plan-text.ts",
     "./moderation": "./src/moderation.ts",

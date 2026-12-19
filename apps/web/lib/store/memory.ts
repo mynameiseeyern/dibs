@@ -1,5 +1,6 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { FORMER_MEMBER, makeSlug, pickColour } from "@dibs/shared/plans";
+import { REMOVED_PATCH } from "@dibs/shared/remove-member";
 import type { LoggedEvent } from "@dibs/shared/metrics";
 import { MULTI_VOTES, maxVotes, overLimit } from "@dibs/shared/votes";
 import type { Bill, BillShare, Guest, Message, NewMember, NewPlan, Plan, PlanMember, PlanOption, PlanPhoto, PlanTime, Profile, PushToken, Store, Subscription, TimeVote, Vote, RecapAnswer, Reaction, Report } from "./types";
@@ -352,6 +353,10 @@ export const memoryStore: Store = {
     await this.removePhotosBy([memberId]);
     const m = db.members.get(memberId);
     if (m) db.members.set(memberId, { ...m, display_name: FORMER_MEMBER, user_id: null, guest_id: null, rsvp: "out" });
+  },
+  async detachMember(memberId) {
+    const m = db.members.get(memberId);
+    if (m) db.members.set(memberId, { ...m, ...REMOVED_PATCH });
   },
   async addReport({ kind, planId, targetId, targetPerson, reporter, reason, note, snapshot }) {
     mod.reports.push({ id: randomUUID(), kind, plan_id: planId, target_id: targetId, target_person: targetPerson, reporter, reason, note, snapshot, status: "open", created_at: new Date().toISOString() });

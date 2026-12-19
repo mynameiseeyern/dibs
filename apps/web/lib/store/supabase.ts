@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import "server-only";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { FORMER_MEMBER, makeSlug, pickColour } from "@dibs/shared/plans";
+import { REMOVED_PATCH } from "@dibs/shared/remove-member";
 import type { LoggedEvent } from "@dibs/shared/metrics";
 import { MULTI_VOTES, overLimit } from "@dibs/shared/votes";
 import type { Bill, BillShare, Message, NewMember, NewPlan, Plan, PlanMember, PlanOption, PlanPhoto, PlanTime, PushToken, Store, Subscription, TimeVote, Vote, RecapAnswer, Reaction, Report } from "./types";
@@ -318,6 +319,9 @@ export const supabaseStore: Store = {
   async ejectMember(memberId) {
     await this.removePhotosBy([memberId]);
     must(await admin().from("plan_members").update({ display_name: FORMER_MEMBER, user_id: null, guest_id: null, rsvp: "out" }).eq("id", memberId));
+  },
+  async detachMember(memberId) {
+    must(await admin().from("plan_members").update(REMOVED_PATCH).eq("id", memberId));
   },
   async addReport({ kind, planId, targetId, targetPerson, reporter, reason, note, snapshot }) {
     must(await admin().from("reports").insert({ kind, plan_id: planId, target_id: targetId, target_person: targetPerson, reporter, reason, note, snapshot }));

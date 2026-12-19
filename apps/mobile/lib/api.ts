@@ -155,6 +155,8 @@ export const setHost = (slug: string, memberId: string, to: "cohost" | "guest" |
 /** The organiser answers for someone else on the plan. */
 export const setMemberRsvp = (slug: string, memberId: string, rsvp: "in" | "maybe" | "out") =>
   call<PlanDetail>(plan(slug, `/members/${encodeURIComponent(memberId)}/rsvp`), { method: "POST", body: { rsvp } });
+/** The organiser takes someone off the plan (not a ban). */
+export const removeMember = (slug: string, memberId: string) => call<PlanDetail>(plan(slug, `/members/${encodeURIComponent(memberId)}/remove`), { method: "POST", body: {} });
 /** "Which day works?": tick a day you're free, or (hosts) add one, take one off, or go with one. */
 export const whenWorks = (slug: string, body: { action: "free" | "remove"; id: string } | { action: "add"; day: string } | { action: "go"; id: string; time?: string | null }) =>
   call<PlanDetail>(plan(slug, "/when"), { method: "POST", body });
