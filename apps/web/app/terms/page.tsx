@@ -40,7 +40,8 @@ export default function Terms() {
       <h2 id="rules">Be decent</h2>
       <p>
         <strong>There&rsquo;s zero tolerance here for objectionable content or abusive users.</strong> That covers bullying, harassment, hate, threats, sexual content,
-        scams and anything illegal. Break it and we&rsquo;ll remove the content and can remove you from Dibby for good.
+        scams and anything illegal. Break it and we&rsquo;ll remove the content and can remove you from Dibby for good. Anything that
+        sexualises or exploits children is reported to the authorities: see our <a href="/child-safety">child safety standards</a>.
       </p>
       <ul>
         <li>Don&rsquo;t use Dibby to harass anyone, or to share anything illegal, hateful or that isn&rsquo;t yours to share.</li>
