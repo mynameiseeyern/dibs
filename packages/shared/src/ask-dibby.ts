@@ -5,7 +5,7 @@
 import type { PlanStatus } from "./types";
 
 /** The requests Dibby takes. Free text rides along with any of them. */
-export const ASK_KINDS = ["spots", "pick", "catch_up", "know", "share"] as const;
+export const ASK_KINDS = ["spots", "pick", "catch_up", "know", "share", "day", "nudge"] as const;
 export type AskKind = (typeof ASK_KINDS)[number];
 
 /**
@@ -15,7 +15,7 @@ export type AskKind = (typeof ASK_KINDS)[number];
 export const FIRST_KINDS: readonly AskKind[] = ["spots", "pick", "catch_up"];
 
 /** Ways to nudge an answer without starting a conversation. Each one re-runs the request. */
-export const REFINES = ["cheaper", "closer", "different", "again", "shorter", "funnier"] as const;
+export const REFINES = ["cheaper", "closer", "different", "again", "shorter", "funnier", "next"] as const;
 export type Refine = (typeof REFINES)[number];
 
 /** What each refine chip says, and what it adds to the ask. */
@@ -26,6 +26,7 @@ export const REFINE_COPY: Record<Refine, { label: string; ask: string }> = {
   again: { label: "Try again", ask: "" },
   shorter: { label: "Shorter", ask: "shorter" },
   funnier: { label: "Funnier", ask: "funnier" },
+  next: { label: "Next best", ask: "" },
 };
 
 /** Which refine chips go under each kind's answer. */
@@ -35,7 +36,15 @@ export const REFINES_FOR: Record<AskKind, readonly Refine[]> = {
   catch_up: [],
   know: [],
   share: ["shorter", "funnier", "again"],
+  day: ["next"],
+  nudge: ["shorter", "funnier", "again"],
 };
+
+/** At most this many pills on the menu, best first. Anything else is still a typed ask away. */
+export const MAX_ASKS = 4;
+
+/** Hosts can have Dibby nudge a plan at most once in this long. */
+export const NUDGE_EVERY_MS = 24 * 60 * 60 * 1000;
 
 export interface AskState {
   status: PlanStatus;
@@ -45,31 +54,46 @@ export interface AskState {
   room: boolean;
   /** The client can show the requests added in ARV-166. Old app versions can't. */
   v2?: boolean;
+  /** An open "Which day works?" question that people have answered, before the plan's started. */
+  dayPoll?: boolean;
+  /** People on the plan who haven't said if they're in, before it's started. */
+  toReply?: number;
 }
 
 /**
- * The requests that make sense where the plan's at, best first, so every stage has a few
- * (ARV-166). While voting: pick for us once there are two places to pick between, find spots
- * while there's room, then a catch-up and the group chat message. Locked: what you need to know,
- * the group chat message, a catch-up. Wrapped up: a catch-up. Called off: nothing.
+ * Every request that makes sense where the plan's at, best first (ARV-166). While voting: pick
+ * for us once there are two places to pick between, find spots while there's room (first when
+ * the vote's nearly empty), pick a day while people are answering the day question, nudge whoever
+ * hasn't replied, the group chat message, a catch-up. Locked: pick a day if the day's still open,
+ * what you need to know, the nudge, the message, a catch-up. Wrapped up: a catch-up. Called off:
+ * nothing. The menu shows the first `MAX_ASKS` (`menuAsks`); a request link can run any of these.
  */
 export function asksFor(s: AskState): AskKind[] {
   if (s.status === "cancelled") return [];
   let out: AskKind[] = [];
+  const nudge = (s.toReply ?? 0) > 0;
   if (s.status === "voting") {
     if (s.options >= 2) out.push("pick");
     if (s.room) out.push("spots");
     // With nothing on the vote yet, finding spots is the obvious first ask.
     if (s.options < 2) out.sort((a, b) => (a === "spots" ? -1 : b === "spots" ? 1 : 0));
-    out.push("catch_up", "share");
+    if (s.dayPoll) out.push("day");
+    if (nudge) out.push("nudge");
+    out.push("share", "catch_up");
   } else if (s.status === "locked") {
-    out.push("know", "share", "catch_up");
+    if (s.dayPoll) out.push("day");
+    out.push("know");
+    if (nudge) out.push("nudge");
+    out.push("share", "catch_up");
   } else {
     out.push("catch_up");
   }
   if (!s.v2) out = out.filter((k) => FIRST_KINDS.includes(k));
   return out;
 }
+
+/** The pills on the menu: the best few of `asksFor`. */
+export const menuAsks = (s: AskState): AskKind[] => asksFor(s).slice(0, MAX_ASKS);
 
 /** The suggestion's label on the ask screen. */
 export const ASK_COPY: Record<AskKind, { label: string; hint: string }> = {
@@ -78,6 +102,8 @@ export const ASK_COPY: Record<AskKind, { label: string; hint: string }> = {
   catch_up: { label: "Catch me up", hint: "Where the plan's at, in two lines" },
   know: { label: "What do I need to know?", hint: "When, where, who's coming and what to bring" },
   share: { label: "Make the group chat message", hint: "Something to drop in the chat with the link" },
+  day: { label: "Pick a day", hint: "The day that works for the most people" },
+  nudge: { label: "Nudge the rest", hint: "A heads-up for whoever hasn't said yet" },
 };
 
 /**
@@ -98,17 +124,40 @@ export function canAct(action: "add_spots" | "lock" | "vote", me: { access: "ful
 export function askText(kind: AskKind, typed: string, refines: readonly Refine[] = []): string {
   const base = typed.replace(/\s+/g, " ").trim().slice(0, 300);
   const extra = refines.map((r) => REFINE_COPY[r].ask).filter(Boolean);
-  const lead = { spots: "more places", pick: "pick one for us", catch_up: "catch me up", know: "what do I need to know", share: "write the group chat message" }[kind];
+  const lead = {
+    spots: "more places",
+    pick: "pick one for us",
+    catch_up: "catch me up",
+    know: "what do I need to know",
+    share: "write the group chat message",
+    day: "pick a day",
+    nudge: "nudge whoever hasn't replied",
+  }[kind];
   return [base || lead, ...extra].join(", ");
 }
 
 /** The line that logs what Dibby did, under the asker's first name. */
-export function logLine(done: { kind: "added"; names: string[] } | { kind: "locked"; name: string }, asker: string): string {
+export function logLine(
+  done: { kind: "added"; names: string[] } | { kind: "locked"; name: string } | { kind: "day"; label: string } | { kind: "nudged"; names: string[] },
+  asker: string
+): string {
   const who = asker.trim().split(/\s+/)[0] || "someone";
   if (done.kind === "locked") return `Dibby picked ${done.name} and it's locked in · asked by ${who}`;
-  const n = done.names;
-  const list = n.length <= 1 ? (n[0] ?? "a spot") : `${n.slice(0, -1).join(", ")} and ${n.at(-1)}`;
-  return `Dibby added ${list} to the vote · asked by ${who}`;
+  if (done.kind === "day") return `Dibby picked the day: ${done.label} · asked by ${who}`;
+  if (done.kind === "nudged") return `${listOf(done.names, "everyone")}, are you in? Say on the plan · asked by ${who}`;
+  return `Dibby added ${listOf(done.names, "a spot")} to the vote · asked by ${who}`;
+}
+
+/** "Sam", "Sam and Jo", "Sam, Jo and Ana", "Sam, Jo, Ana and 2 more". */
+export function listOf(names: readonly string[], none: string, max = 3): string {
+  if (!names.length) return none;
+  if (names.length > max) return `${names.slice(0, max).join(", ")} and ${names.length - max} more`;
+  return names.length === 1 ? names[0]! : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+}
+
+/** Hosts can send a nudge if Dibby hasn't nudged this plan from Ask Dibby in the last day. */
+export function canNudge(lastNudge: string | null, now = Date.now()): boolean {
+  return !lastNudge || now - Date.parse(lastNudge) >= NUDGE_EVERY_MS;
 }
 
 /** The ask text a chat message carries once @dibby is taken off it ("@dibby cheap ramen" → "cheap ramen"). */

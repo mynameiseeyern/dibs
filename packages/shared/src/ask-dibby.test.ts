@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { askText, asksFor, canAct, canAsk, logLine } from "./ask-dibby";
+import { askText, asksFor, canAct, canAsk, canNudge, listOf, logLine, menuAsks } from "./ask-dibby";
 
 describe("Ask Dibby", () => {
   it("offers what fits where the plan's at", () => {
@@ -10,11 +10,22 @@ describe("Ask Dibby", () => {
     expect(asksFor({ status: "cancelled", options: 3, room: true })).toEqual([]);
   });
   it("has something for every stage once the client can show it (ARV-166)", () => {
-    expect(asksFor({ status: "voting", options: 0, room: true, v2: true })).toEqual(["spots", "catch_up", "share"]);
-    expect(asksFor({ status: "voting", options: 3, room: true, v2: true })).toEqual(["pick", "spots", "catch_up", "share"]);
+    expect(asksFor({ status: "voting", options: 0, room: true, v2: true })).toEqual(["spots", "share", "catch_up"]);
+    expect(asksFor({ status: "voting", options: 3, room: true, v2: true })).toEqual(["pick", "spots", "share", "catch_up"]);
     expect(asksFor({ status: "locked", options: 3, room: true, v2: true })).toEqual(["know", "share", "catch_up"]);
     expect(asksFor({ status: "wrapped", options: 3, room: true, v2: true })).toEqual(["catch_up"]);
     expect(asksFor({ status: "cancelled", options: 3, room: true, v2: true })).toEqual([]);
+  });
+  it("offers picking a day and nudging only when there's something to do", () => {
+    expect(asksFor({ status: "voting", options: 0, room: true, v2: true, dayPoll: true, toReply: 2 })).toEqual(["spots", "day", "nudge", "share", "catch_up"]);
+    expect(asksFor({ status: "locked", options: 0, room: true, v2: true, dayPoll: true, toReply: 0 })).toEqual(["day", "know", "share", "catch_up"]);
+    expect(asksFor({ status: "locked", options: 0, room: true, v2: true, toReply: 1 })).toEqual(["know", "nudge", "share", "catch_up"]);
+    expect(asksFor({ status: "wrapped", options: 0, room: true, v2: true, dayPoll: true, toReply: 3 })).toEqual(["catch_up"]);
+  });
+  it("shows at most four pills, but a link can still run the rest", () => {
+    const s = { status: "voting" as const, options: 3, room: true, v2: true, dayPoll: true, toReply: 2 };
+    expect(menuAsks(s)).toEqual(["pick", "spots", "day", "nudge"]);
+    expect(asksFor(s)).toContain("catch_up");
   });
   it("never offers old app versions a request they can't draw", () => {
     for (const status of ["voting", "locked", "wrapped"] as const) {
@@ -42,6 +53,15 @@ describe("Ask Dibby", () => {
     expect(logLine({ kind: "added", names: ["A", "B", "C"] }, "Mia Chen")).toBe("Dibby added A, B and C to the vote · asked by Mia");
     expect(logLine({ kind: "added", names: ["A"] }, "Mia")).toBe("Dibby added A to the vote · asked by Mia");
     expect(logLine({ kind: "locked", name: "A" }, "Josh")).toBe("Dibby picked A and it's locked in · asked by Josh");
+    expect(logLine({ kind: "day", label: "Sat 10 Jan" }, "Josh")).toBe("Dibby picked the day: Sat 10 Jan · asked by Josh");
+    expect(logLine({ kind: "nudged", names: ["Sam", "Jo"] }, "Josh")).toBe("Sam and Jo, are you in? Say on the plan · asked by Josh");
+    expect(listOf(["A", "B", "C", "D", "E"], "nobody")).toBe("A, B, C and 2 more");
+  });
+  it("lets hosts nudge once a day", () => {
+    const now = Date.parse("2026-12-21T10:00:00Z");
+    expect(canNudge(null, now)).toBe(true);
+    expect(canNudge("2026-12-21T01:00:00Z", now)).toBe(false);
+    expect(canNudge("2026-12-20T09:00:00Z", now)).toBe(true);
   });
 });
 

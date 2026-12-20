@@ -30,7 +30,11 @@ const ICON: Record<AskKind, IconName> = {
   catch_up: "time-line",
   know: "information-line",
   share: "chat-smile-2-line",
+  day: "calendar-check-line",
+  nudge: "notification-3-line",
 };
+
+const DONE: Record<string, string> = { add_spots: "Added to the vote", lock: "Locked in", vote: "Voted", day: "Day's set", nudge: "Nudged" };
 
 /** The group chat message, shared from the device. Nothing's posted to the plan. */
 const shareMessage = (m: { text: string; url: string }) =>
@@ -97,7 +101,7 @@ export default function AskDibby() {
     if (screen.at !== "answer") return;
     const { ask, answer } = screen;
     // Try again skips what Dibby just showed; the others add to the ask.
-    const shown = answer.places?.map((p) => p.place_id) ?? (answer.pick ? [answer.pick.option_id] : []);
+    const shown = answer.places?.map((p) => p.place_id) ?? (answer.pick ? [answer.pick.option_id] : answer.day ? [answer.day.ref] : []);
     run({ ...ask, refines: r === "again" ? ask.refines : [...new Set([...ask.refines, r])], skip: [...ask.skip, ...shown] });
   };
 
@@ -110,10 +114,13 @@ export default function AskDibby() {
     }
     setBusy(true);
     try {
-      if (answer.action!.kind === "add_spots") await askDibbyAct(slug, { action: "add_spots", place_ids: (answer.places ?? []).map((p) => p.place_id) });
-      else await askDibbyAct(slug, { action: answer.action!.kind, option_id: answer.pick!.option_id });
+      const kind = answer.action!.kind;
+      if (kind === "add_spots") await askDibbyAct(slug, { action: "add_spots", place_ids: (answer.places ?? []).map((p) => p.place_id) });
+      else if (kind === "day") await askDibbyAct(slug, { action: "day", day_source: answer.day!.source, day_ref: answer.day!.ref });
+      else if (kind === "nudge") await askDibbyAct(slug, { action: "nudge" });
+      else if (kind === "lock" || kind === "vote") await askDibbyAct(slug, { action: kind, option_id: answer.pick!.option_id });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      toast.success(answer.action!.kind === "add_spots" ? "Added to the vote" : answer.action!.kind === "lock" ? "Locked in" : "Voted");
+      toast.success(DONE[kind] ?? "Done");
       close();
     } catch (e) {
       toast.error((e as Error).message);

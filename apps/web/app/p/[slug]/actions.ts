@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { logLine } from "@dibs/shared/ask-dibby";
 import { redirect } from "next/navigation";
 import { READ_ONLY_NOTE, cleanCustomPlace, cleanPlusOneName, countIn, extraOn, planAccess } from "@dibs/shared/plans";
 import type { PlanMember, Rsvp } from "@dibs/shared/types";
@@ -12,7 +13,7 @@ import { closeVote, fillFromWaitlist } from "@/lib/plan-ops";
 import { changeRsvp } from "@/lib/rsvp";
 import { loadPlan } from "@/lib/viewer";
 import { whenRanges } from "@/lib/when-range";
-import { formatWhen, isoToLocal, localToIso } from "@/lib/time";
+import { formatDay, formatWhen, isoToLocal, localToIso } from "@/lib/time";
 import { MAX_TIMES, sydneyDate, startOnDay } from "@dibs/shared/when";
 import { picksAllowed, voteStep } from "@dibs/shared/votes";
 import { DIBBY_HEADS_UP } from "@/lib/thread-links";
@@ -400,7 +401,7 @@ export async function removeTime(slug: string, timeId: string): Promise<Result> 
  * The host goes with a day: with the time they pick (or the plan's own time) it becomes the
  * plan's start, and the question's done. Never makes up a time: no time, no start.
  */
-export async function goWithTime(slug: string, timeId: string, time?: string | null): Promise<Result & { label?: string }> {
+export async function goWithTime(slug: string, timeId: string, time?: string | null, asked = false): Promise<Result & { label?: string }> {
   const view = await loadPlan(slug);
   if (!view?.isHost || !pollOpen(view.plan.status)) return { error: "Only hosts can set the day." };
   const option = (await store.listTimes(view.plan.id)).find((t) => t.id === timeId);
@@ -413,7 +414,9 @@ export async function goWithTime(slug: string, timeId: string, time?: string | n
   const label = formatWhen(startsAt) ?? "";
   await store.updatePlan(view.plan.id, { starts_at: startsAt, version: view.plan.version + 1, updated_note: `It's ${label}.` });
   await store.clearTimes(view.plan.id);
-  await store.addMessage({ planId: view.plan.id, memberId: null, kind: "system", body: `${view.me!.display_name.split(" ")[0]} picked the day: ${label}.` });
+  // From Ask Dibby (ARV-169): Dibby logs it, with who asked, so it shows in what Dibby did.
+  if (asked) await store.addMessage({ planId: view.plan.id, memberId: null, kind: "dibby", body: logLine({ kind: "day", label: formatDay(startsAt) ?? label }, view.me!.display_name), template: withBy({ k: "ask" }, view.me!.id) });
+  else await store.addMessage({ planId: view.plan.id, memberId: null, kind: "system", body: `${view.me!.display_name.split(" ")[0]} picked the day: ${label}.` });
   revalidatePlan(slug);
   revalidatePath(`/p/${slug}/manage`);
   return { label };
