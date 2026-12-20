@@ -483,24 +483,37 @@ export interface WhenRangeDetail {
  * action (`POST …/ask/act`) changes the plan.
  */
 export interface AskDibbyAnswer {
-  kind: "spots" | "pick" | "catch_up";
+  /** "know" and "share" only reach clients that asked for the menu with `?v=2` (ARV-166). */
+  kind: "spots" | "pick" | "catch_up" | "know" | "share";
   /** Dibby's line, one or two short sentences. */
   line: string;
   /** spots: real places from Google (load cards with `GET /api/v1/places/:id`). */
   places?: { place_id: string; name: string; address: string | null }[];
   /** pick: the option on the vote Dibby picked. */
   pick?: { option_id: string; label: string; place_id: string | null } | null;
-  /** The main action, if there is one: what the button does and says. Missing when you can't take it. */
-  action?: { kind: "add_spots" | "lock" | "vote"; label: string } | null;
+  /** know: the essentials, one per row. `icon` is a Remix Icon name without the `ri-` prefix. */
+  facts?: { icon: string; text: string; sub: string | null }[];
+  /** know: a Google Maps link to the place, when it has one. */
+  directions?: string | null;
+  /** share: the message to drop in the group chat, and the plan link that goes with it. */
+  message?: { text: string; url: string } | null;
+  /**
+   * The main action, if there is one: what the button does and says. Missing when you can't take it.
+   * "share" is handled on the device (share sheet or copy) and never posts to `/ask/act`.
+   */
+  action?: { kind: "add_spots" | "lock" | "vote" | "share"; label: string } | null;
   /** Refine chips to show under the answer. */
-  refines: ("cheaper" | "closer" | "different" | "again")[];
+  refines: ("cheaper" | "closer" | "different" | "again" | "shorter" | "funnier")[];
   /** Dibby needs one thing first (where to look): pick a chip, and the same request runs again with it. */
   question?: { text: string; chips: string[] } | null;
 }
 
-/** `GET /api/v1/plans/:slug/ask`: what to offer on the ask screen. `can_ask` false: show why. */
+/**
+ * `GET /api/v1/plans/:slug/ask`: what to offer on the ask screen. `can_ask` false: show why.
+ * Add `?v=2` to be offered the requests from ARV-166 ("know", "share"); without it, only the first three.
+ */
 export interface AskDibbyMenu {
   can_ask: boolean;
   note: string | null;
-  asks: { kind: "spots" | "pick" | "catch_up"; label: string; hint: string }[];
+  asks: { kind: AskDibbyAnswer["kind"]; label: string; hint: string }[];
 }

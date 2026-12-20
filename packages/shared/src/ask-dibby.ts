@@ -5,11 +5,17 @@
 import type { PlanStatus } from "./types";
 
 /** The requests Dibby takes. Free text rides along with any of them. */
-export const ASK_KINDS = ["spots", "pick", "catch_up"] as const;
+export const ASK_KINDS = ["spots", "pick", "catch_up", "know", "share"] as const;
 export type AskKind = (typeof ASK_KINDS)[number];
 
+/**
+ * The requests app versions before ARV-166 know how to show. The menu only offers the newer ones
+ * to clients that ask for them (`?v=2`), so an installed old app never gets a pill it can't draw.
+ */
+export const FIRST_KINDS: readonly AskKind[] = ["spots", "pick", "catch_up"];
+
 /** Ways to nudge an answer without starting a conversation. Each one re-runs the request. */
-export const REFINES = ["cheaper", "closer", "different", "again"] as const;
+export const REFINES = ["cheaper", "closer", "different", "again", "shorter", "funnier"] as const;
 export type Refine = (typeof REFINES)[number];
 
 /** What each refine chip says, and what it adds to the ask. */
@@ -18,6 +24,8 @@ export const REFINE_COPY: Record<Refine, { label: string; ask: string }> = {
   closer: { label: "Closer", ask: "closer by" },
   different: { label: "Different vibe", ask: "a different kind of place" },
   again: { label: "Try again", ask: "" },
+  shorter: { label: "Shorter", ask: "shorter" },
+  funnier: { label: "Funnier", ask: "funnier" },
 };
 
 /** Which refine chips go under each kind's answer. */
@@ -25,6 +33,8 @@ export const REFINES_FOR: Record<AskKind, readonly Refine[]> = {
   spots: ["cheaper", "closer", "different", "again"],
   pick: ["again"],
   catch_up: [],
+  know: [],
+  share: ["shorter", "funnier", "again"],
 };
 
 export interface AskState {
@@ -33,21 +43,32 @@ export interface AskState {
   options: number;
   /** The plan's vote has room for more (at most 8). */
   room: boolean;
+  /** The client can show the requests added in ARV-166. Old app versions can't. */
+  v2?: boolean;
 }
 
 /**
- * The requests that make sense where the plan's at, best first. Find spots while the vote's
- * open and has room, pick for us once there are at least two places to pick between, and a
- * catch-up any time the plan's still on.
+ * The requests that make sense where the plan's at, best first, so every stage has a few
+ * (ARV-166). While voting: pick for us once there are two places to pick between, find spots
+ * while there's room, then a catch-up and the group chat message. Locked: what you need to know,
+ * the group chat message, a catch-up. Wrapped up: a catch-up. Called off: nothing.
  */
 export function asksFor(s: AskState): AskKind[] {
   if (s.status === "cancelled") return [];
-  const out: AskKind[] = [];
-  if (s.status === "voting" && s.options >= 2) out.push("pick");
-  if (s.status === "voting" && s.room) out.push("spots");
-  out.push("catch_up");
-  // With nothing on the vote yet, finding spots is the obvious first ask.
-  return s.options < 2 ? out.sort((a, b) => (a === "spots" ? -1 : b === "spots" ? 1 : 0)) : out;
+  let out: AskKind[] = [];
+  if (s.status === "voting") {
+    if (s.options >= 2) out.push("pick");
+    if (s.room) out.push("spots");
+    // With nothing on the vote yet, finding spots is the obvious first ask.
+    if (s.options < 2) out.sort((a, b) => (a === "spots" ? -1 : b === "spots" ? 1 : 0));
+    out.push("catch_up", "share");
+  } else if (s.status === "locked") {
+    out.push("know", "share", "catch_up");
+  } else {
+    out.push("catch_up");
+  }
+  if (!s.v2) out = out.filter((k) => FIRST_KINDS.includes(k));
+  return out;
 }
 
 /** The suggestion's label on the ask screen. */
@@ -55,6 +76,8 @@ export const ASK_COPY: Record<AskKind, { label: string; hint: string }> = {
   spots: { label: "Find spots", hint: "Three places that fit the plan" },
   pick: { label: "Pick for us", hint: "Dibby makes the call from the vote" },
   catch_up: { label: "Catch me up", hint: "Where the plan's at, in two lines" },
+  know: { label: "What do I need to know?", hint: "When, where, who's coming and what to bring" },
+  share: { label: "Make the group chat message", hint: "Something to drop in the chat with the link" },
 };
 
 /**
@@ -75,7 +98,7 @@ export function canAct(action: "add_spots" | "lock" | "vote", me: { access: "ful
 export function askText(kind: AskKind, typed: string, refines: readonly Refine[] = []): string {
   const base = typed.replace(/\s+/g, " ").trim().slice(0, 300);
   const extra = refines.map((r) => REFINE_COPY[r].ask).filter(Boolean);
-  const lead = kind === "spots" ? "more places" : kind === "pick" ? "pick one for us" : "catch me up";
+  const lead = { spots: "more places", pick: "pick one for us", catch_up: "catch me up", know: "what do I need to know", share: "write the group chat message" }[kind];
   return [base || lead, ...extra].join(", ");
 }
 

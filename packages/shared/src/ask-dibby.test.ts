@@ -9,6 +9,18 @@ describe("Ask Dibby", () => {
     expect(asksFor({ status: "locked", options: 3, room: true })).toEqual(["catch_up"]);
     expect(asksFor({ status: "cancelled", options: 3, room: true })).toEqual([]);
   });
+  it("has something for every stage once the client can show it (ARV-166)", () => {
+    expect(asksFor({ status: "voting", options: 0, room: true, v2: true })).toEqual(["spots", "catch_up", "share"]);
+    expect(asksFor({ status: "voting", options: 3, room: true, v2: true })).toEqual(["pick", "spots", "catch_up", "share"]);
+    expect(asksFor({ status: "locked", options: 3, room: true, v2: true })).toEqual(["know", "share", "catch_up"]);
+    expect(asksFor({ status: "wrapped", options: 3, room: true, v2: true })).toEqual(["catch_up"]);
+    expect(asksFor({ status: "cancelled", options: 3, room: true, v2: true })).toEqual([]);
+  });
+  it("never offers old app versions a request they can't draw", () => {
+    for (const status of ["voting", "locked", "wrapped"] as const) {
+      expect(asksFor({ status, options: 3, room: true }).every((k) => ["spots", "pick", "catch_up"].includes(k))).toBe(true);
+    }
+  });
   it("lets people taking part with an account ask", () => {
     expect(canAsk({ access: "full", hasAccount: true })).toBe(true);
     expect(canAsk({ access: "full", hasAccount: false })).toBe(false);

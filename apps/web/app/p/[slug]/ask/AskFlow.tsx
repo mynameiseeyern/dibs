@@ -19,7 +19,16 @@ import "./ask.css";
 // Ask Dibby on the web (P-ARV-8), the app's ask screen (apps/mobile/app/p/[slug]/ask.tsx): one
 // request, one answer. Nothing reaches the plan or its chat until the answer's action is taken.
 
-const ICON: Record<AskKind, string> = { spots: "ri-map-pin-line", pick: "ri-thumb-up-line", catch_up: "ri-time-line" };
+const ICON: Record<AskKind, string> = {
+  spots: "ri-map-pin-line",
+  pick: "ri-thumb-up-line",
+  catch_up: "ri-time-line",
+  know: "ri-information-line",
+  share: "ri-chat-smile-2-line",
+};
+
+/** The message and its link, as they'll land in the group chat. */
+const withLink = (m: { text: string; url: string }) => `${m.text}\n${m.url}`;
 
 type Asked = { kind: AskKind; text: string; refines: Refine[]; skip: string[]; area?: string };
 type Screen = { at: "menu" } | { at: "thinking"; ask: Asked } | { at: "answer"; ask: Asked; answer: AskDibbyAnswer };
@@ -61,10 +70,36 @@ export function AskFlow({ slug, menu, initialText, start = null }: { slug: strin
     run({ ...ask, refines: r === "again" ? ask.refines : [...new Set([...ask.refines, r])], skip: [...ask.skip, ...shown] });
   }
 
+  /** Share sheet where there is one, else copy. Nothing's posted to the plan either way. */
+  async function share(m: { text: string; url: string }) {
+    try {
+      if (typeof navigator.share === "function") {
+        await navigator.share({ text: m.text, url: m.url });
+        return;
+      }
+    } catch (e) {
+      if ((e as Error).name === "AbortError") return;
+    }
+    await copy(m);
+  }
+
+  async function copy(m: { text: string; url: string }) {
+    try {
+      await navigator.clipboard.writeText(withLink(m));
+      toast.success("Copied. Paste it in the group chat");
+    } catch {
+      toast.error("Couldn't copy that. Press and hold the message to copy it.");
+    }
+  }
+
   async function take() {
     if (screen.at !== "answer" || !screen.answer.action || busy) return;
     const { answer } = screen;
     const action = answer.action!;
+    if (action.kind === "share") {
+      if (answer.message) await share(answer.message);
+      return;
+    }
     setBusy(true);
     const res =
       action.kind === "add_spots"
@@ -160,6 +195,37 @@ export function AskFlow({ slug, menu, initialText, start = null }: { slug: strin
               </div>
             ) : null}
             {screen.answer.pick ? <PlaceCard placeId={screen.answer.pick.place_id} name={screen.answer.pick.label} /> : null}
+            {screen.answer.facts?.length ? (
+              <ul className="ask-facts">
+                {screen.answer.facts.map((f, i) => (
+                  <li key={i}>
+                    <i className={`ri-${f.icon} db-icon`} aria-hidden="true" />
+                    <span>
+                      <b>{f.text}</b>
+                      {f.sub ? <span className="paragraph-sm muted">{f.sub}</span> : null}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {screen.answer.directions ? (
+              <Button.Root asChild variant="neutral" mode="stroke" size="medium">
+                <a href={screen.answer.directions} target="_blank" rel="noreferrer">
+                  <Button.Icon as="i" className="ri-direction-line" />
+                  Open in Maps
+                </a>
+              </Button.Root>
+            ) : null}
+            {screen.answer.message ? (
+              <div className="ask-message">
+                <p>{screen.answer.message.text}</p>
+                <p className="ask-message__link">{screen.answer.message.url}</p>
+                <Button.Root type="button" variant="neutral" mode="ghost" size="small" onClick={() => copy(screen.answer.message!)}>
+                  <Button.Icon as="i" className="ri-file-copy-line" />
+                  Copy
+                </Button.Root>
+              </div>
+            ) : null}
             {screen.answer.refines.length ? (
               <div className="pf-chips" role="group" aria-label="Change the answer">
                 {screen.answer.refines.map((r) => (

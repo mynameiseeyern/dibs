@@ -5,3 +5,14 @@
 .ask-extra { display: flex; flex-direction: column; gap: var(--space-1); padding-top: var(--space-2); }
 .ask-places { display: flex; flex-direction: column; gap: var(--space-3); }
 .ask-thinking { display: flex; justify-content: center; padding-top: var(--space-6); margin: 0; }
+
+/* What do I need to know? (ARV-167): one fact a row, icon on the left. */
+.ask-facts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-3); }
+.ask-facts li { display: flex; gap: var(--space-3); align-items: flex-start; }
+.ask-facts li > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.ask-facts .db-icon { font-size: 20px; color: var(--primary-base); margin-top: 2px; }
+
+/* Make the group chat message (ARV-170): the words as they'll land, link underneath. */
+.ask-message { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); padding: var(--space-4); border: 1px solid var(--stroke-soft-200); border-radius: var(--radius-lg); background: var(--bg-weak-50); }
+.ask-message p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ask-message__link { color: var(--text-sub-600); font-size: 14px; }

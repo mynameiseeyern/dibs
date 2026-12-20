@@ -11,7 +11,7 @@ export const metadata = { title: "Ask Dibby", robots: { index: false } };
 export default async function AskPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ text?: string; kind?: string }> }) {
   const { slug } = await params;
   const { text, kind } = await searchParams;
-  const menu = await askMenu(slug);
+  const menu = await askMenu(slug, { v2: true });
   if (!menu) notFound();
   return (
     <main className="page">
