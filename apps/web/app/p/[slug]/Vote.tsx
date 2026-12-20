@@ -11,9 +11,6 @@ import { PlaceCard } from "@/components/maps/PlaceCard";
 import { PlaceDetailsSheet } from "@/components/maps/PlaceDetailsSheet";
 import { GoogleMaps } from "@/components/maps/GoogleMaps";
 import { RestRowLead } from "./RestRowLead";
-import { DibbyWorking } from "@/components/DibbyWorking";
-import { locate } from "@/lib/locate";
-import * as Input from "@/components/ui/input";
 import * as Button from "@/components/ui/button";
 import * as Modal from "@/components/ui/modal";
 import * as Dropdown from "@/components/ui/dropdown";
@@ -41,7 +38,7 @@ export function VoteList({
   readOnly = null,
   addNote = null,
   area,
-  askDibby,
+  askHref,
   decide,
   lock,
   closes = null,
@@ -65,7 +62,8 @@ export function VoteList({
   /** The plan's area, to start the map search near it. */
   area?: string | null;
   /** Dibby adds up to three more spots. Set when this person can add places and Dibby's on. */
-  askDibby?: (f: FormData) => Promise<{ error?: string; added?: string[]; asked?: boolean }>;
+  /** Ask Dibby (P-ARV-8) for people who can ask: "Let Dibby suggest a few" and "Let Dibby pick" open it. */
+  askHref?: string;
   /** Host only: skip the vote and lock in a place from the map. */
   decide?: (pick: string | CustomPlace) => Promise<{ error?: string }>;
   /** Host only: close the vote now and go with whatever's in front. */
@@ -107,9 +105,6 @@ export function VoteList({
   const total = shownRows.reduce((n, r) => n + r.votes, 0);
   const top = Math.max(0, ...shownRows.map((r) => r.votes));
   const [picking, setPicking] = useState(false);
-  const [asking, setAsking] = useState(false);
-  const [ask, setAsk] = useState("");
-  const [dibbyBusy, startDibby] = useTransition();
   const [deciding, setDeciding] = useState(false);
   const [viewing, setViewing] = useState<VoteRow | null>(null);
   const [confirming, setConfirming] = useState<VoteRow | null>(null);
@@ -240,11 +235,11 @@ export function VoteList({
         variant="neutral"
         mode={as === "row" ? "ghost" : "stroke"}
         className={as === "row" ? "vote-row__add" : undefined}
-        disabled={adding || dibbyBusy}
-        onClick={() => (readOnly ? toast.info(readOnly) : askDibby ? setChoosingAdd(true) : setPicking(true))}
+        disabled={adding}
+        onClick={() => (readOnly ? toast.info(readOnly) : askHref ? setChoosingAdd(true) : setPicking(true))}
       >
         <Button.Icon as="i" className="ri-add-line" />
-        {adding ? "Adding…" : dibbyBusy ? "Dibby's on it…" : "Add a place"}
+        {adding ? "Adding…" : "Add a place"}
       </Button.Root>
     ) : null;
 
@@ -263,6 +258,14 @@ export function VoteList({
             </span>
             <span className="paragraph-xs muted">{auto}</span>
           </div>
+          {askHref && rows.length >= 2 && (tied || !leader) && (
+            <Button.Root asChild variant="primary" mode="lighter" size="small">
+              <a href={`${askHref}?kind=pick`}>
+                <DibbyMark size={16} />
+                Let Dibby pick
+              </a>
+            </Button.Root>
+          )}
           <Button.Root type="button" variant="primary" size="small" disabled={lockBusy} onClick={() => (leader && lock ? setLocking(true) : setDeciding(true))}>
             <i className="ri-lock-2-line db-icon" aria-hidden="true" />
             {lockBusy ? "Locking…" : leader ? "Lock it in" : "Pick it"}
@@ -270,6 +273,14 @@ export function VoteList({
         </div>
       )}
       {rows.length === 0 && <p className="paragraph-sm muted">{addNote ? "No options yet." : "No options yet. Add a place, or ask Dibby."}</p>}
+      {rows.length === 0 && open && canVote && !readOnly && askHref && (
+        <Button.Root asChild variant="primary" mode="lighter" size="large" block>
+          <a href={`${askHref}?kind=spots`}>
+            <DibbyMark size={20} />
+            Find spots with Dibby
+          </a>
+        </Button.Root>
+      )}
       {open && canVote && !readOnly && (maxPicks > 1 || picked > 1) && rows.length > 1 && (
         <p className="paragraph-xs muted" aria-live="polite">
           {picked > maxPicks
@@ -327,10 +338,14 @@ export function VoteList({
                 <Button.Icon as="i" className="ri-search-line" />
                 Search a place
               </Button.Root>
-              <Button.Root type="button" variant="primary" mode="lighter" size="large" block onClick={() => { setChoosingAdd(false); setAsking(true); }}>
-                <DibbyMark size={20} />
-                Let Dibby suggest a few
-              </Button.Root>
+              {askHref && (
+                <Button.Root asChild variant="primary" mode="lighter" size="large" block>
+                  <a href={`${askHref}?kind=spots`}>
+                    <DibbyMark size={20} />
+                    Let Dibby suggest a few
+                  </a>
+                </Button.Root>
+              )}
             </div>
           </Modal.Body>
         </Modal.Content>
@@ -372,49 +387,6 @@ export function VoteList({
         </Modal.Root>
       )}
 
-      <Modal.Root open={asking} onOpenChange={(o) => !dibbyBusy && setAsking(o)}>
-        <Modal.Content>
-          <Modal.Header title="What else are we after?" />
-          <Modal.Body>
-            <form
-              id="ask-more"
-              className="flex flex-col gap-3"
-              onSubmit={(e) => {
-                e.preventDefault();
-                const f = new FormData();
-                f.set("ask", ask);
-                startDibby(async () => {
-                  const here = await locate({ ask: true });
-                  if (here) {
-                    f.set("near_lat", String(here.lat));
-                    f.set("near_lng", String(here.lng));
-                  }
-                  const res = await askDibby!(f);
-                  setAsking(false);
-                  if (res.error) toast.error(res.error);
-                  else if (res.asked) toast.info("Dibby needs an area. Pick one in the chat");
-                  else if (res.added?.length) toast.success(`Dibby added ${res.added.length} more to the vote`);
-                  else toast.info("Dibby couldn't find anything new for that");
-                  setAsk("");
-                });
-              }}
-            >
-              <Input.Root>
-                <Input.Wrapper>
-                  <Input.Input name="ask" value={ask} onChange={(e) => setAsk(e.target.value)} placeholder="Somewhere cheaper, a rooftop, more ramen…" maxLength={500} autoComplete="off" autoFocus />
-                </Input.Wrapper>
-              </Input.Root>
-              <p className="paragraph-xs muted">Dibby adds up to three real spots{rows.length ? " it hasn't already suggested" : ""}, near you unless you name a place. What you type goes to an AI provider.</p>
-              {dibbyBusy && <DibbyWorking where={area ?? null} />}
-            </form>
-          </Modal.Body>
-          <Modal.Footer>
-            <Button.Root type="submit" form="ask-more" variant="dibs" size="large" block disabled={dibbyBusy}>
-              {dibbyBusy ? "Dibby's on it…" : "Let Dibby pick"}
-            </Button.Root>
-          </Modal.Footer>
-        </Modal.Content>
-      </Modal.Root>
 
       {decide && (
         <PlacePicker
