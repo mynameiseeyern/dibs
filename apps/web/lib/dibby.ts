@@ -454,3 +454,19 @@ export async function catchUp(vibe: Vibe, facts: string[]): Promise<string> {
 }
 
 export const mentionsDibby = (text: string) => /(^|\s)@dibby\b/i.test(text);
+
+/**
+ * The words to drop in the group chat with a plan's link (Ask Dibby, ARV-170). Starts from the
+ * share-text rules' message, so the facts (spots left, who's still to reply, everyone's in) stay
+ * exactly as they are; Dibby only rewords it. No link: the screen adds it. Plain text out.
+ */
+export async function groupChatMessage(vibe: Vibe, base: string, ask: string): Promise<string> {
+  const res = await claude(
+    `${RULES}\nVoice: ${VOICE[vibe]}\nRewrite this message for a friend group's chat, from the person sharing the plan. Keep every fact exactly as given (day, time, place, numbers, who's in). Add nothing new, no money, no link, no hashtags, at most one emoji. One or two short lines. Reply with the message only.`,
+    [{ role: "user", content: `Message: ${base.slice(0, 600)}\nThe ask: ${ask.slice(0, 300)}` }],
+    []
+  );
+  const text = res.content.filter((b): b is Extract<Block, { type: "text" }> => b.type === "text").map((b) => b.text).join(" ").trim();
+  // Never send a link Dibby wrote: the plan's own link goes on separately.
+  return text.replace(/https?:\/\/\S+/g, "").replace(/\s+/g, " ").trim().slice(0, 400) || base;
+}

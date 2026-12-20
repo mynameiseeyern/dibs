@@ -3,13 +3,17 @@ import { revalidatePath } from "next/cache";
 import type { AskDibbyAnswer, AskDibbyMenu } from "@dibs/shared/api";
 import { ASK_COPY, ASK_KINDS, REFINES, REFINES_FOR, askText, asksFor, canAct, canAsk, logLine, type AskKind, type Refine } from "@dibs/shared/ask-dibby";
 import { planAccess } from "@dibs/shared/plans";
+import { isGone } from "@dibs/shared/remove-member";
 import { isFiltered } from "@dibs/shared/moderation";
-import { asSearchMemo, catchUp, pickOne, suggestMore } from "./dibby";
+import { asSearchMemo, catchUp, groupChatMessage, pickOne, suggestMore } from "./dibby";
 import { areaChoices } from "./area";
 import { crewBrief } from "./crew-memory";
 import { crews } from "./crews";
-import { formatWhen } from "./time";
-import { getPlace } from "./places";
+import { countdown, formatWhen } from "./time";
+import { kitDetailFor } from "./plan-kit-view";
+import { shareTextFor } from "./share-text";
+import { siteUrl } from "./site";
+import { getPlace, mapsLink } from "./places";
 import { lockTo } from "./plan-ops";
 import { report } from "./report";
 import { store } from "./store";
@@ -33,8 +37,11 @@ function who(view: View) {
   return { access: planAccess(me).level, hasAccount: Boolean(me.user_id), host: view.isHost };
 }
 
-/** What the ask screen offers for this plan, and whether this person can ask at all. */
-export async function askMenu(slug: string): Promise<AskDibbyMenu | null> {
+/**
+ * What the ask screen offers for this plan, and whether this person can ask at all. `v2`: the
+ * client can show the requests from ARV-166 (the web always can; the app says so with `?v=2`).
+ */
+export async function askMenu(slug: string, { v2 = false }: { v2?: boolean } = {}): Promise<AskDibbyMenu | null> {
   const view = await loadPlan(slug);
   if (!view) return null;
   const me = who(view);
@@ -47,7 +54,7 @@ export async function askMenu(slug: string): Promise<AskDibbyMenu | null> {
     return { can_ask: false, note, asks: [] };
   }
   const options = view.plan.status === "voting" ? (await store.listOptions(view.plan.id)).length : 0;
-  const kinds = asksFor({ status: view.plan.status, options, room: options < MAX_OPTIONS });
+  const kinds = asksFor({ status: view.plan.status, options, room: options < MAX_OPTIONS, v2 });
   return { can_ask: kinds.length > 0, note: kinds.length ? null : "This plan's been called off.", asks: kinds.map((k) => ({ kind: k, ...ASK_COPY[k] })) };
 }
 
@@ -72,14 +79,15 @@ export async function ask(slug: string, input: AskInput): Promise<AskDibbyAnswer
   if (!canAsk(me) || !view.me) return { error: "Say you're going (with your email added) to ask Dibby.", status: 403 };
   // Nothing goes to the AI without their OK (App Store 5.1.2(i)); the app asks first.
   if (input.ai_consent !== true) return { error: "Dibby needs your OK before it reads this. Tap Allow when it asks.", status: 403 };
-  if (!process.env.ANTHROPIC_API_KEY) return { error: "Dibby isn't switched on yet.", status: 503 };
   const kind = (ASK_KINDS as readonly unknown[]).includes(input.kind) ? (input.kind as AskKind) : null;
   if (!kind) return { error: "Dibby doesn't know that one yet.", status: 400 };
+  // What do I need to know? is read straight off the plan, so it works without the AI.
+  if (kind !== "know" && !process.env.ANTHROPIC_API_KEY) return { error: "Dibby isn't switched on yet.", status: 503 };
   const typed = str(input.text, 300);
   if (isFiltered(typed)) return { error: "Dibby can't help with that one.", status: 400 };
   const refines = strs(input.refines).filter((r): r is Refine => (REFINES as readonly string[]).includes(r));
   const options = await store.listOptions(view.plan.id);
-  if (!asksFor({ status: view.plan.status, options: options.length, room: options.length < MAX_OPTIONS }).includes(kind)) {
+  if (!asksFor({ status: view.plan.status, options: options.length, room: options.length < MAX_OPTIONS, v2: true }).includes(kind)) {
     return { error: kind === "catch_up" ? "This plan's been called off." : "That's not one for where the plan's at now.", status: 409 };
   }
 
@@ -90,6 +98,8 @@ export async function ask(slug: string, input: AskInput): Promise<AskDibbyAnswer
   try {
     if (kind === "spots") return await spots(view, text, input, options, refines);
     if (kind === "pick") return await pick(view, text, options, strs(input.skip));
+    if (kind === "know") return await needToKnow(view);
+    if (kind === "share") return await chatMessage(view, text);
     return await caughtUp(view);
   } catch (e) {
     report("ask dibby", e);
@@ -158,6 +168,50 @@ async function caughtUp(view: View): Promise<AskDibbyAnswer> {
   }
   facts.push(`Going: ${going.join(", ") || "nobody yet"}. Maybe: ${maybe}. Haven't replied: ${quiet}.`);
   return { kind: "catch_up", line: await catchUp(plan.vibe, facts), refines: [] };
+}
+
+/**
+ * What do I need to know? (ARV-167): the essentials for a locked plan, straight from the plan, no
+ * AI. The address and the private note only ever reach people going, as on the plan page.
+ */
+async function needToKnow(view: View): Promise<AskDibbyAnswer> {
+  const { plan, members, me } = view;
+  const going = members.filter((m) => m.rsvp === "in" && !m.waitlisted && !isGone(m));
+  const names = going.map((m) => m.display_name.split(" ")[0]);
+  const named = names.length <= 4 ? names.join(", ") : `${names.slice(0, 3).join(", ")} and ${names.length - 3} more`;
+  const when = formatWhen(plan.starts_at);
+  const left = countdown(plan.starts_at);
+  const facts: NonNullable<AskDibbyAnswer["facts"]> = [];
+  facts.push({ icon: "time-line", text: when ?? "Time's not set yet", sub: when && left ? left : null });
+  if (plan.venue_name) facts.push({ icon: "map-pin-line", text: plan.venue_name, sub: plan.venue_address ?? null });
+  facts.push({ icon: "group-line", text: going.length === 1 ? "1 going" : `${going.length} going`, sub: named || null });
+  const kit = await kitDetailFor(view);
+  for (const d of kit?.details ?? []) facts.push({ icon: d.icon.replace(/^ri-/, ""), text: d.value, sub: d.label });
+  if (kit?.private_note) facts.push({ icon: "lock-2-line", text: kit.private_note, sub: "Only for people going" });
+  const mine = kit?.bring.filter((b) => b.mine).map((b) => b.label) ?? [];
+  if (mine.length) facts.push({ icon: "shopping-basket-2-line", text: `You're bringing ${mine.join(", ")}`, sub: null });
+  const directions = plan.venue_place_id && plan.venue_name ? mapsLink(plan.venue_place_id, plan.venue_name) : me && plan.venue_address ? mapsLink(null, plan.venue_address) : null;
+  const line = left === "Tonight" || left === "Tomorrow" ? `${left}'s the day. Here's what you need.` : "Here's the lowdown.";
+  return { kind: "know", line, facts, directions, refines: [] };
+}
+
+/**
+ * Make the group chat message (ARV-170): the share text for where the plan's at, reworded by
+ * Dibby. Sharing it happens on the device; nothing's posted or changed here.
+ */
+async function chatMessage(view: View, text: string): Promise<AskDibbyAnswer> {
+  const url = `${siteUrl()}/p/${view.plan.slug}?v=${view.plan.version}`;
+  const words = await shareTextFor(view.plan, view.members, view.me, url);
+  // The share text ends with the link; Dibby rewords the rest and the link goes back on separately.
+  const base = (await words.withWeather).replace(url, "").replace(/https?:\/\/\S+/g, "").trim();
+  const message = await groupChatMessage(view.plan.vibe, base, text);
+  return {
+    kind: "share",
+    line: "Here's one for the group chat.",
+    message: { text: message, url },
+    action: { kind: "share", label: "Share to the group chat" },
+    refines: [...REFINES_FOR.share],
+  };
 }
 
 // ---------- Taking the answer's action ----------

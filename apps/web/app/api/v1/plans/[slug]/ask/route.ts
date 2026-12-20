@@ -5,11 +5,11 @@ import { ask, askMenu } from "@/lib/ask-dibby";
 
 export const dynamic = "force-dynamic";
 
-/** `GET`: what the ask screen offers for this plan (P-ARV-8). → `AskDibbyMenu`. */
+/** `GET`: what the ask screen offers for this plan (P-ARV-8). `?v=2` adds the ARV-166 requests. → `AskDibbyMenu`. */
 export async function GET(req: Request, { params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
   return forApp(req, async () => {
-    const menu = await askMenu(slug);
+    const menu = await askMenu(slug, { v2: new URL(req.url).searchParams.get("v") === "2" });
     return menu ? apiJson(menu) : apiError("This plan doesn't exist any more.", 404);
   });
 }

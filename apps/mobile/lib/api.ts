@@ -192,7 +192,8 @@ export const dibbyAction = (slug: string, messageId: string, action: "make" | "s
   call<PlanDetail>(plan(slug, `/dibby/${encodeURIComponent(messageId)}`), { method: "POST", body: { action } });
 
 /** Ask Dibby (P-ARV-8): what the ask screen offers for this plan. */
-export const getAskMenu = (slug: string) => call<AskDibbyMenu>(plan(slug, "/ask"));
+/** `?v=2`: this build can show the requests added in ARV-166. */
+export const getAskMenu = (slug: string) => call<AskDibbyMenu>(plan(slug, "/ask?v=2"));
 /** One request to Dibby. Nothing's posted; the answer comes back for the screen. */
 export const askDibby = (
   slug: string,

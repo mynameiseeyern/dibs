@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, Share, Text, TextInput, View } from "react-native";
+import * as Clipboard from "expo-clipboard";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -11,7 +12,8 @@ import { DibbyHero } from "@/components/dibby/hero";
 import { Choice, Option, Thinking, usePace, type Pose } from "@/components/dibby/flow";
 import { PlacePhoto, placeLine } from "@/components/dibby/place";
 import * as Button from "@/components/ui/button";
-import type { IconName } from "@/components/ui/icon";
+import { Icon, type IconName } from "@/components/ui/icon";
+import { glyphs } from "@/components/ui/icon-glyphs";
 import { toast } from "@/components/ui/toast";
 import { ApiError, askDibby, askDibbyAct, getAskMenu } from "@/lib/api";
 import { locate } from "@/lib/locate";
@@ -22,7 +24,23 @@ import { useColour } from "@/lib/theme";
 // thinks, the answer takes over the screen with one thing to do about it. Nothing reaches the
 // plan or its chat until you tap that; then one line in the chat says what Dibby did and who asked.
 
-const ICON: Record<AskKind, IconName> = { spots: "map-pin-line", pick: "thumb-up-line", catch_up: "time-line" };
+const ICON: Record<AskKind, IconName> = {
+  spots: "map-pin-line",
+  pick: "thumb-up-line",
+  catch_up: "time-line",
+  know: "information-line",
+  share: "chat-smile-2-line",
+};
+
+/** The group chat message, shared from the device. Nothing's posted to the plan. */
+const shareMessage = (m: { text: string; url: string }) =>
+  Share.share(Platform.OS === "ios" ? { message: m.text, url: m.url } : { message: `${m.text}\n${m.url}` }).catch(() => {});
+
+const copyMessage = async (m: { text: string; url: string }) => {
+  await Clipboard.setStringAsync(`${m.text}\n${m.url}`);
+  Haptics.selectionAsync();
+  toast.success("Copied. Paste it in the group chat");
+};
 
 type Asked = { kind: AskKind; text: string; refines: Refine[]; skip: string[]; area?: string };
 type Screen =
@@ -86,6 +104,10 @@ export default function AskDibby() {
   const take = async () => {
     if (screen.at !== "answer" || !screen.answer.action || busy) return;
     const { answer } = screen;
+    if (answer.action!.kind === "share") {
+      if (answer.message) await shareMessage(answer.message);
+      return;
+    }
     setBusy(true);
     try {
       if (answer.action!.kind === "add_spots") await askDibbyAct(slug, { action: "add_spots", place_ids: (answer.places ?? []).map((p) => p.place_id) });
@@ -216,6 +238,41 @@ function Answer({ answer, onRefine, onArea }: { answer: AskDibbyAnswer; onRefine
         </View>
       ) : null}
       {answer.pick ? <PlaceRow placeId={answer.pick.place_id} name={answer.pick.label} address={null} big /> : null}
+      {answer.facts?.length ? (
+        <View className="gap-4">
+          {answer.facts.map((f, i) => (
+            <View key={i} className="flex-row items-start gap-3">
+              <Icon name={f.icon in glyphs ? (f.icon as IconName) : "information-line"} className="mt-0.5 text-[20px] text-primary-base" />
+              <View className="min-w-0 flex-1 gap-0.5">
+                <Text className="text-label-md text-text-strong-950">{f.text}</Text>
+                {f.sub ? <Text className="text-paragraph-sm text-text-sub-600">{f.sub}</Text> : null}
+              </View>
+            </View>
+          ))}
+        </View>
+      ) : null}
+      {answer.directions ? (
+        <View className="flex-row">
+          <Button.Root variant="neutral" mode="stroke" size="medium" onPress={() => Linking.openURL(answer.directions!)}>
+            <Button.Icon name="direction-line" />
+            Open in Maps
+          </Button.Root>
+        </View>
+      ) : null}
+      {answer.message ? (
+        <View className="items-start gap-2 rounded-lg border border-stroke-soft-200 bg-bg-weak-50 p-4">
+          <Text selectable className="text-paragraph-md text-text-strong-950">
+            {answer.message.text}
+          </Text>
+          <Text selectable className="text-paragraph-sm text-text-sub-600">
+            {answer.message.url}
+          </Text>
+          <Button.Root variant="neutral" mode="ghost" size="small" onPress={() => copyMessage(answer.message!)}>
+            <Button.Icon name="file-copy-line" />
+            Copy
+          </Button.Root>
+        </View>
+      ) : null}
       {answer.refines.length ? (
         <View className="flex-row flex-wrap gap-2" accessibilityLabel="Change the answer">
           {answer.refines.map((r) => (
