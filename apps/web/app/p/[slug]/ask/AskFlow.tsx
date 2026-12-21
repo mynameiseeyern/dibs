@@ -27,12 +27,19 @@ const ICON: Record<AskKind, string> = {
   share: "ri-chat-smile-2-line",
   day: "ri-calendar-check-line",
   nudge: "ri-notification-3-line",
+  next: "ri-repeat-line",
 };
 
 const DONE: Record<string, string> = { add_spots: "Added to the vote", lock: "Locked in", vote: "Voted", day: "Day's set", nudge: "Nudged" };
 
 /** The message and its link, as they'll land in the group chat. */
 const withLink = (m: { text: string; url: string }) => `${m.text}\n${m.url}`;
+
+/** Add a refine to the ask. Same spot and Somewhere new replace each other. */
+const swap = (refines: Refine[], r: Refine): Refine[] => {
+  const pair: Refine[] = ["same_spot", "somewhere_new"];
+  return [...new Set([...refines.filter((x) => !pair.includes(r) || !pair.includes(x)), r])];
+};
 
 type Asked = { kind: AskKind; text: string; refines: Refine[]; skip: string[]; area?: string };
 type Screen = { at: "menu" } | { at: "thinking"; ask: Asked } | { at: "answer"; ask: Asked; answer: AskDibbyAnswer };
@@ -71,7 +78,7 @@ export function AskFlow({ slug, menu, initialText, start = null }: { slug: strin
     if (screen.at !== "answer") return;
     const { ask, answer } = screen;
     const shown = answer.places?.map((p) => p.place_id) ?? (answer.pick ? [answer.pick.option_id] : answer.day ? [answer.day.ref] : []);
-    run({ ...ask, refines: r === "again" ? ask.refines : [...new Set([...ask.refines, r])], skip: [...ask.skip, ...shown] });
+    run({ ...ask, refines: r === "again" ? ask.refines : swap(ask.refines, r), skip: [...ask.skip, ...shown] });
   }
 
   /** Share sheet where there is one, else copy. Nothing's posted to the plan either way. */
@@ -102,6 +109,16 @@ export function AskFlow({ slug, menu, initialText, start = null }: { slug: strin
     const action = answer.action!;
     if (action.kind === "share") {
       if (answer.message) await share(answer.message);
+      return;
+    }
+    if (action.kind === "next") {
+      // Opens make-a-plan, filled in. Nothing's made until they finish it.
+      const n = answer.next;
+      const q = new URLSearchParams();
+      if (n?.title) q.set("q", n.title);
+      if (n?.place_name) q.set("place_name", n.place_name);
+      if (n?.place_id) q.set("place_id", n.place_id);
+      router.push(`/new?${q}`);
       return;
     }
     setBusy(true);

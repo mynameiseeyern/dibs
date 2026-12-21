@@ -89,7 +89,18 @@ const ORDER: Step[] = ["what", "when", "where", "dibby", "who"];
  * Dibby's after, if Dibby's finding spots), then your name if this browser's never organised.
  * Everything posts together to createPlan.
  */
-export function PlanFlow({ organising, searchPass, initialAsk }: { organising: Organising; searchPass?: string; initialAsk?: string }) {
+export function PlanFlow({
+  organising,
+  searchPass,
+  initialAsk,
+  initialPlace,
+}: {
+  organising: Organising;
+  searchPass?: string;
+  initialAsk?: string;
+  /** Start with this place picked (Plan the next one). No ID: a typed-in place. */
+  initialPlace?: { placeId: string | null; name: string };
+}) {
   // Someone new, starting from nothing: Dibby says hi first (DibbyHello decides if this browser has met him).
   const [hello, setHello] = useState(organising.kind === "new" && !initialAsk?.trim());
   const [step, setStep] = useState<Step>("what");
@@ -104,8 +115,14 @@ export function PlanFlow({ organising, searchPass, initialAsk }: { organising: O
   const [time, setTime] = useState<string | null>(null);
   const [exact, setExact] = useState(false);
   // Nothing picked until someone picks: no option is the "right" one.
-  const [where, setWhere] = useState<Where | null>(null);
-  const [place, setPlace] = useState<PlacePick | null>(null);
+  const [where, setWhere] = useState<Where | null>(initialPlace ? "place" : null);
+  const [place, setPlace] = useState<PlacePick | null>(() =>
+    !initialPlace
+      ? null
+      : initialPlace.placeId
+        ? { placeId: initialPlace.placeId, name: initialPlace.name, address: null, lat: 0, lng: 0, rating: null, kind: null }
+        : { custom: true, name: initialPlace.name, address: null }
+  );
   const [picking, setPicking] = useState(false);
   const [area, setArea] = useState("");
   const [ask, setAsk] = useState("");
