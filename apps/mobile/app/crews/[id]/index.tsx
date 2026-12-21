@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import { afterSheetCloses } from "@/components/ui/sheet";
 import { Alert, Platform, Pressable, RefreshControl, ScrollView, Share, Text, View } from "react-native";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -228,6 +229,8 @@ function InviteSheet({ open, onOpenChange, crew, onMade }: { open: boolean; onOp
       const link = await newInvite(crew.id, { expiry, max_uses: uses });
       onOpenChange(false);
       onMade();
+      // The share sheet waits for this sheet to be gone, or iOS takes it down with it and the screen freezes.
+      await afterSheetCloses();
       await Share.share(Platform.OS === "ios" ? { message: inviteMessage(crew, ""), url: link.url } : { message: inviteMessage(crew, link.url) }).catch(() => {});
     } catch (e) {
       toast.error("Couldn't make a link", { description: (e as Error).message });
