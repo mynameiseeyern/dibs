@@ -10,6 +10,7 @@ export const metadata: Metadata = { title: "Make a plan", robots: { index: true,
 /**
  * Making a plan: one question a screen, Dibby asking each (PlanFlow, the same as the app), no
  * sign-up. The home page's box sends what you typed here as ?q=, and the flow starts from it.
+ * `?place_id=&place_name=` (Ask Dibby's Plan the next one) starts with that place picked.
  * A guest gives their name last, like checking out. (PlanChat, the chat version, is kept but unused.)
  */
 export default async function NewPlan({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
@@ -18,11 +19,15 @@ export default async function NewPlan({ searchParams }: { searchParams: Promise<
   if (here.organiser && !here.canOrganise) redirect("/onboarding?next=/new");
   const who: Organising = here.organiser ? { kind: "account" } : here.guest ? { kind: "guest", name: here.name ?? "you" } : { kind: "new" };
   const q = (sp.q ?? "").slice(0, 200);
+  // From Ask Dibby's Plan the next one: start with the same spot picked. The server checks a map place before saving.
+  const placeName = (sp.place_name ?? "").replace(/\s+/g, " ").trim().slice(0, 120);
+  const placeId = (sp.place_id ?? "").trim().slice(0, 300);
+  const initialPlace = placeName ? { placeId: placeId || null, name: placeName } : undefined;
 
   return (
     // Full screen, like the app: the flow's own close (top left) goes home.
     <main className="page">
-      <PlanFlow organising={who} initialAsk={q || undefined} searchPass={who.kind === "new" ? placesPass() : undefined} />
+      <PlanFlow organising={who} initialAsk={q || undefined} initialPlace={initialPlace} searchPass={who.kind === "new" ? placesPass() : undefined} />
     </main>
   );
 }

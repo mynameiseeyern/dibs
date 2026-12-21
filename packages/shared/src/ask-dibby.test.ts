@@ -13,14 +13,14 @@ describe("Ask Dibby", () => {
     expect(asksFor({ status: "voting", options: 0, room: true, v2: true })).toEqual(["spots", "share", "catch_up"]);
     expect(asksFor({ status: "voting", options: 3, room: true, v2: true })).toEqual(["pick", "spots", "share", "catch_up"]);
     expect(asksFor({ status: "locked", options: 3, room: true, v2: true })).toEqual(["know", "share", "catch_up"]);
-    expect(asksFor({ status: "wrapped", options: 3, room: true, v2: true })).toEqual(["catch_up"]);
+    expect(asksFor({ status: "wrapped", options: 3, room: true, v2: true })).toEqual(["next", "catch_up"]);
     expect(asksFor({ status: "cancelled", options: 3, room: true, v2: true })).toEqual([]);
   });
   it("offers picking a day and nudging only when there's something to do", () => {
     expect(asksFor({ status: "voting", options: 0, room: true, v2: true, dayPoll: true, toReply: 2 })).toEqual(["spots", "day", "nudge", "share", "catch_up"]);
     expect(asksFor({ status: "locked", options: 0, room: true, v2: true, dayPoll: true, toReply: 0 })).toEqual(["day", "know", "share", "catch_up"]);
     expect(asksFor({ status: "locked", options: 0, room: true, v2: true, toReply: 1 })).toEqual(["know", "nudge", "share", "catch_up"]);
-    expect(asksFor({ status: "wrapped", options: 0, room: true, v2: true, dayPoll: true, toReply: 3 })).toEqual(["catch_up"]);
+    expect(asksFor({ status: "wrapped", options: 0, room: true, v2: true, dayPoll: true, toReply: 3 })).toEqual(["next", "catch_up"]);
   });
   it("shows at most four pills, but a link can still run the rest", () => {
     const s = { status: "voting" as const, options: 3, room: true, v2: true, dayPoll: true, toReply: 2 };

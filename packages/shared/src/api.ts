@@ -484,7 +484,7 @@ export interface WhenRangeDetail {
  */
 export interface AskDibbyAnswer {
   /** Everything after "catch_up" only reaches clients that asked for the menu with `?v=2` (ARV-166). */
-  kind: "spots" | "pick" | "catch_up" | "know" | "share" | "day" | "nudge";
+  kind: "spots" | "pick" | "catch_up" | "know" | "share" | "day" | "nudge" | "next";
   /** Dibby's line, one or two short sentences. */
   line: string;
   /** spots: real places from Google (load cards with `GET /api/v1/places/:id`). */
@@ -493,6 +493,11 @@ export interface AskDibbyAnswer {
   pick?: { option_id: string; label: string; place_id: string | null } | null;
   /** day: the day Dibby picked. `ref` is the day option's id ("times") or the day, YYYY-MM-DD ("range"). */
   day?: { source: "times" | "range"; ref: string; label: string } | null;
+  /**
+   * next: what to start the next plan with, for make-a-plan (the app's `/new?place_id=&place_name=&crew=`,
+   * the web's `/new?q=&place_id=&place_name=`). Nothing's made until they finish making the plan.
+   */
+  next?: { title: string; place_id: string | null; place_name: string | null; crew_id: string | null } | null;
   /** know: the essentials, one per row. day: the best days. nudge: who hasn't said. `icon` is a Remix Icon name without the `ri-` prefix. */
   facts?: { icon: string; text: string; sub: string | null }[];
   /** know: a Google Maps link to the place, when it has one. */
@@ -501,18 +506,18 @@ export interface AskDibbyAnswer {
   message?: { text: string; url: string } | null;
   /**
    * The main action, if there is one: what the button does and says. Missing when you can't take it.
-   * "share" is handled on the device (share sheet or copy) and never posts to `/ask/act`.
+   * "share" and "next" are handled on the device (share sheet or copy; opening make-a-plan) and never post to `/ask/act`.
    */
-  action?: { kind: "add_spots" | "lock" | "vote" | "share" | "day" | "nudge"; label: string } | null;
+  action?: { kind: "add_spots" | "lock" | "vote" | "share" | "day" | "nudge" | "next"; label: string } | null;
   /** Refine chips to show under the answer. */
-  refines: ("cheaper" | "closer" | "different" | "again" | "shorter" | "funnier" | "next")[];
+  refines: ("cheaper" | "closer" | "different" | "again" | "shorter" | "funnier" | "next" | "same_spot" | "somewhere_new")[];
   /** Dibby needs one thing first (where to look): pick a chip, and the same request runs again with it. */
   question?: { text: string; chips: string[] } | null;
 }
 
 /**
  * `GET /api/v1/plans/:slug/ask`: what to offer on the ask screen. `can_ask` false: show why.
- * Add `?v=2` to be offered the requests from ARV-166 on ("know", "share", "day", "nudge"); without it, only the first three.
+ * Add `?v=2` to be offered the requests from ARV-166 on ("know", "share", "day", "nudge", "next"); without it, only the first three.
  */
 export interface AskDibbyMenu {
   can_ask: boolean;

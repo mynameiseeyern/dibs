@@ -32,6 +32,7 @@ const ICON: Record<AskKind, IconName> = {
   share: "chat-smile-2-line",
   day: "calendar-check-line",
   nudge: "notification-3-line",
+  next: "repeat-line",
 };
 
 const DONE: Record<string, string> = { add_spots: "Added to the vote", lock: "Locked in", vote: "Voted", day: "Day's set", nudge: "Nudged" };
@@ -44,6 +45,12 @@ const copyMessage = async (m: { text: string; url: string }) => {
   await Clipboard.setStringAsync(`${m.text}\n${m.url}`);
   Haptics.selectionAsync();
   toast.success("Copied. Paste it in the group chat");
+};
+
+/** Add a refine to the ask. Same spot and Somewhere new replace each other. */
+const swap = (refines: Refine[], r: Refine): Refine[] => {
+  const pair: Refine[] = ["same_spot", "somewhere_new"];
+  return [...new Set([...refines.filter((x) => !pair.includes(r) || !pair.includes(x)), r])];
 };
 
 type Asked = { kind: AskKind; text: string; refines: Refine[]; skip: string[]; area?: string };
@@ -102,7 +109,7 @@ export default function AskDibby() {
     const { ask, answer } = screen;
     // Try again skips what Dibby just showed; the others add to the ask.
     const shown = answer.places?.map((p) => p.place_id) ?? (answer.pick ? [answer.pick.option_id] : answer.day ? [answer.day.ref] : []);
-    run({ ...ask, refines: r === "again" ? ask.refines : [...new Set([...ask.refines, r])], skip: [...ask.skip, ...shown] });
+    run({ ...ask, refines: r === "again" ? ask.refines : swap(ask.refines, r), skip: [...ask.skip, ...shown] });
   };
 
   const take = async () => {
@@ -110,6 +117,15 @@ export default function AskDibby() {
     const { answer } = screen;
     if (answer.action!.kind === "share") {
       if (answer.message) await shareMessage(answer.message);
+      return;
+    }
+    if (answer.action!.kind === "next") {
+      // Opens make-a-plan, filled in. Nothing's made until they finish it.
+      const n = answer.next;
+      router.replace({
+        pathname: "/new",
+        params: { ...(n?.crew_id ? { crew: n.crew_id } : {}), ...(n?.place_name ? { place_name: n.place_name } : {}), ...(n?.place_id ? { place_id: n.place_id } : {}) },
+      });
       return;
     }
     setBusy(true);

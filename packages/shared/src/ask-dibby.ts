@@ -5,7 +5,7 @@
 import type { PlanStatus } from "./types";
 
 /** The requests Dibby takes. Free text rides along with any of them. */
-export const ASK_KINDS = ["spots", "pick", "catch_up", "know", "share", "day", "nudge"] as const;
+export const ASK_KINDS = ["spots", "pick", "catch_up", "know", "share", "day", "nudge", "next"] as const;
 export type AskKind = (typeof ASK_KINDS)[number];
 
 /**
@@ -15,7 +15,7 @@ export type AskKind = (typeof ASK_KINDS)[number];
 export const FIRST_KINDS: readonly AskKind[] = ["spots", "pick", "catch_up"];
 
 /** Ways to nudge an answer without starting a conversation. Each one re-runs the request. */
-export const REFINES = ["cheaper", "closer", "different", "again", "shorter", "funnier", "next"] as const;
+export const REFINES = ["cheaper", "closer", "different", "again", "shorter", "funnier", "next", "same_spot", "somewhere_new"] as const;
 export type Refine = (typeof REFINES)[number];
 
 /** What each refine chip says, and what it adds to the ask. */
@@ -27,6 +27,8 @@ export const REFINE_COPY: Record<Refine, { label: string; ask: string }> = {
   shorter: { label: "Shorter", ask: "shorter" },
   funnier: { label: "Funnier", ask: "funnier" },
   next: { label: "Next best", ask: "" },
+  same_spot: { label: "Same spot", ask: "" },
+  somewhere_new: { label: "Somewhere new", ask: "" },
 };
 
 /** Which refine chips go under each kind's answer. */
@@ -38,6 +40,8 @@ export const REFINES_FOR: Record<AskKind, readonly Refine[]> = {
   share: ["shorter", "funnier", "again"],
   day: ["next"],
   nudge: ["shorter", "funnier", "again"],
+  // The server shows whichever of the two isn't the answer already.
+  next: ["same_spot", "somewhere_new"],
 };
 
 /** At most this many pills on the menu, best first. Anything else is still a typed ask away. */
@@ -65,7 +69,7 @@ export interface AskState {
  * for us once there are two places to pick between, find spots while there's room (first when
  * the vote's nearly empty), pick a day while people are answering the day question, nudge whoever
  * hasn't replied, the group chat message, a catch-up. Locked: pick a day if the day's still open,
- * what you need to know, the nudge, the message, a catch-up. Wrapped up: a catch-up. Called off:
+ * what you need to know, the nudge, the message, a catch-up. Wrapped up: plan the next one, a catch-up. Called off:
  * nothing. The menu shows the first `MAX_ASKS` (`menuAsks`); a request link can run any of these.
  */
 export function asksFor(s: AskState): AskKind[] {
@@ -86,7 +90,7 @@ export function asksFor(s: AskState): AskKind[] {
     if (nudge) out.push("nudge");
     out.push("share", "catch_up");
   } else {
-    out.push("catch_up");
+    out.push("next", "catch_up");
   }
   if (!s.v2) out = out.filter((k) => FIRST_KINDS.includes(k));
   return out;
@@ -104,6 +108,7 @@ export const ASK_COPY: Record<AskKind, { label: string; hint: string }> = {
   share: { label: "Make the group chat message", hint: "Something to drop in the chat with the link" },
   day: { label: "Pick a day", hint: "The day that works for the most people" },
   nudge: { label: "Nudge the rest", hint: "A heads-up for whoever hasn't said yet" },
+  next: { label: "Plan the next one", hint: "Round two, same crew" },
 };
 
 /**
@@ -132,6 +137,7 @@ export function askText(kind: AskKind, typed: string, refines: readonly Refine[]
     share: "write the group chat message",
     day: "pick a day",
     nudge: "nudge whoever hasn't replied",
+    next: "plan the next one",
   }[kind];
   return [base || lead, ...extra].join(", ");
 }

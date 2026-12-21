@@ -83,8 +83,8 @@ export async function ask(slug: string, input: AskInput): Promise<AskDibbyAnswer
   if (input.ai_consent !== true) return { error: "Dibby needs your OK before it reads this. Tap Allow when it asks.", status: 403 };
   const kind = (ASK_KINDS as readonly unknown[]).includes(input.kind) ? (input.kind as AskKind) : null;
   if (!kind) return { error: "Dibby doesn't know that one yet.", status: 400 };
-  // What do I need to know? is read straight off the plan, so it works without the AI.
-  if (kind !== "know" && !process.env.ANTHROPIC_API_KEY) return { error: "Dibby isn't switched on yet.", status: 503 };
+  // These are read straight off the plan, so they work without the AI.
+  if (!(["know", "day", "next"] as AskKind[]).includes(kind) && !process.env.ANTHROPIC_API_KEY) return { error: "Dibby isn't switched on yet.", status: 503 };
   const typed = str(input.text, 300);
   if (isFiltered(typed)) return { error: "Dibby can't help with that one.", status: 400 };
   const refines = strs(input.refines).filter((r): r is Refine => (REFINES as readonly string[]).includes(r));
@@ -104,6 +104,7 @@ export async function ask(slug: string, input: AskInput): Promise<AskDibbyAnswer
     if (kind === "share") return await chatMessage(view, text);
     if (kind === "day") return await pickDay(view, strs(input.skip));
     if (kind === "nudge") return await nudgeRest(view, text);
+    if (kind === "next") return await planNext(view, refines);
     return await caughtUp(view);
   } catch (e) {
     report("ask dibby", e);
@@ -216,6 +217,36 @@ async function nudgeRest(view: View, text: string): Promise<AskDibbyAnswer> {
     message: { text: message, url },
     action: fresh ? { kind: "nudge", label: "Nudge them here" } : { kind: "share", label: "Share to the group chat" },
     refines: [...REFINES_FOR.nudge],
+  };
+}
+
+/**
+ * Plan the next one (ARV-171): round two, started from this plan, no AI. Same spot by default
+ * (Somewhere new drops it); a crew plan stays with the crew. It only opens make-a-plan, filled
+ * in: Dibby never makes a plan or invites anyone on its own.
+ */
+async function planNext(view: View, refines: Refine[]): Promise<AskDibbyAnswer> {
+  const { plan } = view;
+  const { crewId } = await crews.planCrew(plan).catch(() => ({ crewId: null as string | null }));
+  const crew = crewId ? await crews.getCrew(crewId).catch(() => null) : null;
+  const had = plan.venue_name;
+  // The later of Same spot and Somewhere new wins.
+  const last = [...refines].reverse().find((r) => r === "same_spot" || r === "somewhere_new");
+  const same = Boolean(had) && last !== "somewhere_new";
+  const facts: NonNullable<AskDibbyAnswer["facts"]> = [];
+  if (same) facts.push({ icon: "map-pin-line", text: had!, sub: "Same spot as last time" });
+  facts.push(
+    crew
+      ? { icon: "group-line", text: `${crew.emoji} ${crew.name}`.trim(), sub: "It goes to the crew" }
+      : { icon: "group-line", text: "Same group chat", sub: "Drop the new link where you dropped this one" }
+  );
+  return {
+    kind: "next",
+    line: same ? `Round two at ${had}?` : had ? "Somewhere new it is." : "Round two?",
+    next: { title: plan.title, place_id: same ? plan.venue_place_id : null, place_name: same ? had : null, crew_id: crew ? crewId : null },
+    facts,
+    action: { kind: "next", label: "Plan it" },
+    refines: had ? [same ? "somewhere_new" : "same_spot"] : [],
   };
 }
 
