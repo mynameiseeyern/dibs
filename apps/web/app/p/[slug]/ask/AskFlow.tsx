@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { AskDibbyAnswer, AskDibbyMenu } from "@dibs/shared/api";
+import type { AskDibbyAnswer, AskDibbyKind, AskDibbyMenu } from "@dibs/shared/api";
 import { REFINE_COPY, type AskKind, type Refine } from "@dibs/shared/ask-dibby";
 import { DibbyAsks, type Pose } from "@/app/new/DibbyAsks";
 import { Chip } from "@/app/new/chips";
@@ -28,6 +28,8 @@ const ICON: Record<AskKind, string> = {
   day: "ri-calendar-check-line",
   nudge: "ri-notification-3-line",
   next: "ri-repeat-line",
+  auto: "ri-sparkling-line",
+  answer: "ri-question-answer-line",
 };
 
 const DONE: Record<string, string> = { add_spots: "Added to the vote", lock: "Locked in", vote: "Voted", day: "Day's set", nudge: "Nudged" };
@@ -41,7 +43,7 @@ const swap = (refines: Refine[], r: Refine): Refine[] => {
   return [...new Set([...refines.filter((x) => !pair.includes(r) || !pair.includes(x)), r])];
 };
 
-type Asked = { kind: AskKind; text: string; refines: Refine[]; skip: string[]; area?: string };
+type Asked = { kind: AskDibbyKind; text: string; refines: Refine[]; skip: string[]; area?: string };
 type Screen = { at: "menu" } | { at: "thinking"; ask: Asked } | { at: "answer"; ask: Asked; answer: AskDibbyAnswer };
 
 export function AskFlow({ slug, menu, initialText, start = null }: { slug: string; menu: AskDibbyMenu; initialText: string; start?: AskKind | null }) {
@@ -55,14 +57,21 @@ export function AskFlow({ slug, menu, initialText, start = null }: { slug: strin
     // Nothing goes to the AI without their OK, once per browser.
     if (!(await consent.ensure())) return;
     setScreen({ at: "thinking", ask });
-    const near = ask.kind === "spots" ? await locate({ ask: false }) : null;
+    const near = ask.kind === "spots" || ask.kind === "auto" ? await locate({ ask: false }) : null;
     const res = await askAction(slug, { kind: ask.kind, text: ask.text, refines: ask.refines, skip: ask.skip, area: ask.area, near });
     if (!res.answer) {
       toast.error(res.error ?? "brb, Dibby's having a moment. Try again in a sec.");
       setScreen({ at: "menu" });
       return;
     }
-    setScreen({ at: "answer", ask, answer: res.answer });
+    // A freeform ask carries on as the request Dibby picked, so its refine chips work.
+    setScreen({ at: "answer", ask: ask.kind === "auto" ? { ...ask, kind: res.answer.kind } : ask, answer: res.answer });
+  }
+
+  function send(e?: React.FormEvent) {
+    e?.preventDefault();
+    if (!typed.trim()) return;
+    run({ kind: "auto", text: typed, refines: [], skip: [] });
   }
 
   // Opened for one request (Find spots from the vote, Catch me up from the plan): run it once, if it's on offer.
@@ -169,6 +178,23 @@ export function AskFlow({ slug, menu, initialText, start = null }: { slug: strin
       <section className="pf-step" aria-labelledby="ask-q" aria-live="polite" aria-busy={screen.at === "thinking"}>
         {screen.at === "menu" && menu.can_ask ? (
           <>
+            <form className="ask-free" onSubmit={send}>
+              <label className="sr-only" htmlFor="ask-free">Ask Dibby anything</label>
+              <input
+                id="ask-free"
+                className="pf-big"
+                placeholder="Ask me anything…"
+                maxLength={300}
+                autoComplete="off"
+                enterKeyHint="send"
+                value={typed}
+                onChange={(e) => setTyped(e.target.value)}
+              />
+              <Button.Root type="submit" iconOnly size="large" aria-label="Ask" disabled={!typed.trim()}>
+                <Button.Icon as="i" className="ri-arrow-up-line" />
+              </Button.Root>
+            </form>
+            <p className="label-sm muted ask-or">Or tap one</p>
             <div className="pf-choices" role="group" aria-label="What to ask">
               {menu.asks.map((a) => (
                 <button key={a.kind} type="button" className="pf-choice" onClick={() => run({ kind: a.kind, text: typed, refines: [], skip: [] })}>
@@ -182,11 +208,6 @@ export function AskFlow({ slug, menu, initialText, start = null }: { slug: strin
                 </button>
               ))}
             </div>
-            <label className="ask-extra">
-              <span className="label-sm muted">Anything to add? (optional)</span>
-              <input className="pf-big" placeholder="Cheap and close to Central" maxLength={300} autoComplete="off" value={typed} onChange={(e) => setTyped(e.target.value)} />
-              <span className="paragraph-sm muted">Then pick what you&rsquo;re after.</span>
-            </label>
           </>
         ) : null}
 

@@ -1,12 +1,12 @@
 "use server";
 
-import type { AskDibbyAnswer } from "@dibs/shared/api";
+import type { AskDibbyAnswer, AskDibbyKind } from "@dibs/shared/api";
 import { act, ask } from "@/lib/ask-dibby";
 
 /** The web's Ask Dibby (P-ARV-8): the same request and action as the app's routes. */
 export async function askAction(
   slug: string,
-  input: { kind: AskDibbyAnswer["kind"]; text?: string; refines?: string[]; skip?: string[]; area?: string; near?: { lat: number; lng: number } | null }
+  input: { kind: AskDibbyKind; text?: string; refines?: string[]; skip?: string[]; area?: string; near?: { lat: number; lng: number } | null }
 ): Promise<{ answer?: AskDibbyAnswer; error?: string }> {
   const near = input.near && Number.isFinite(input.near.lat) && Number.isFinite(input.near.lng) ? { lat: input.near.lat, lng: input.near.lng } : null;
   const out = await ask(slug, { ...input, near, ai_consent: true });

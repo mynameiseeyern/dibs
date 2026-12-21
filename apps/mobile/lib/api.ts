@@ -1,5 +1,5 @@
 import Constants from "expo-constants";
-import type { AccountInfo, AskDibbyAnswer, AskDibbyMenu, AuthSession, JoinResponse, Me, MyPlans, NewPlanRequest, NewPlanResponse, PlaceHit, PlaceInfo, PlanDetail, PlanSummary } from "@dibs/shared/api";
+import type { AccountInfo, AskDibbyAnswer, AskDibbyKind, AskDibbyMenu, AuthSession, JoinResponse, Me, MyPlans, NewPlanRequest, NewPlanResponse, PlaceHit, PlaceInfo, PlanDetail, PlanSummary } from "@dibs/shared/api";
 
 /** The web app is the backend: the phone never talks to the database directly. */
 export const API_URL: string = process.env.EXPO_PUBLIC_API_URL ?? Constants.expoConfig?.extra?.apiUrl ?? "https://dibby.social";
@@ -197,7 +197,7 @@ export const getAskMenu = (slug: string) => call<AskDibbyMenu>(plan(slug, "/ask?
 /** One request to Dibby. Nothing's posted; the answer comes back for the screen. */
 export const askDibby = (
   slug: string,
-  body: { kind: AskDibbyAnswer["kind"]; text?: string; refines?: AskDibbyAnswer["refines"]; skip?: string[]; area?: string; near?: { lat: number; lng: number } | null }
+  body: { kind: AskDibbyKind; text?: string; refines?: AskDibbyAnswer["refines"]; skip?: string[]; area?: string; near?: { lat: number; lng: number } | null }
 ) => call<AskDibbyAnswer>(plan(slug, "/ask"), { method: "POST", body: { ...body, near: body.near ?? undefined, ai_consent: true } });
 /** Take the answer's action: the only time asking Dibby changes the plan. */
 export const askDibbyAct = (

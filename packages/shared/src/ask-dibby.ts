@@ -5,7 +5,7 @@
 import type { PlanStatus } from "./types";
 
 /** The requests Dibby takes. Free text rides along with any of them. */
-export const ASK_KINDS = ["spots", "pick", "catch_up", "know", "share", "day", "nudge", "next"] as const;
+export const ASK_KINDS = ["spots", "pick", "catch_up", "know", "share", "day", "nudge", "next", "auto", "answer"] as const;
 export type AskKind = (typeof ASK_KINDS)[number];
 
 /**
@@ -13,6 +13,12 @@ export type AskKind = (typeof ASK_KINDS)[number];
  * to clients that ask for them (`?v=2`), so an installed old app never gets a pill it can't draw.
  */
 export const FIRST_KINDS: readonly AskKind[] = ["spots", "pick", "catch_up"];
+
+/**
+ * Freeform (not pills): "auto" is what a client sends for whatever someone typed; Dibby picks the
+ * request that fits (`routeAsk`) or answers it from the plan ("answer"). v2 clients only.
+ */
+export const FREEFORM: readonly AskKind[] = ["auto", "answer"];
 
 /** Ways to nudge an answer without starting a conversation. Each one re-runs the request. */
 export const REFINES = ["cheaper", "closer", "different", "again", "shorter", "funnier", "next", "same_spot", "somewhere_new"] as const;
@@ -42,6 +48,8 @@ export const REFINES_FOR: Record<AskKind, readonly Refine[]> = {
   nudge: ["shorter", "funnier", "again"],
   // The server shows whichever of the two isn't the answer already.
   next: ["same_spot", "somewhere_new"],
+  auto: [],
+  answer: ["again"],
 };
 
 /** At most this many pills on the menu, best first. Anything else is still a typed ask away. */
@@ -109,6 +117,8 @@ export const ASK_COPY: Record<AskKind, { label: string; hint: string }> = {
   day: { label: "Pick a day", hint: "The day that works for the most people" },
   nudge: { label: "Nudge the rest", hint: "A heads-up for whoever hasn't said yet" },
   next: { label: "Plan the next one", hint: "Round two, same crew" },
+  auto: { label: "Ask anything", hint: "Dibby works out what you're after" },
+  answer: { label: "Ask a question", hint: "About this plan" },
 };
 
 /**
@@ -138,6 +148,8 @@ export function askText(kind: AskKind, typed: string, refines: readonly Refine[]
     day: "pick a day",
     nudge: "nudge whoever hasn't replied",
     next: "plan the next one",
+    auto: "",
+    answer: "",
   }[kind];
   return [base || lead, ...extra].join(", ");
 }

@@ -470,3 +470,48 @@ export async function groupChatMessage(vibe: Vibe, base: string, ask: string): P
   // Never send a link Dibby wrote: the plan's own link goes on separately.
   return text.replace(/https?:\/\/\S+/g, "").replace(/\s+/g, " ").trim().slice(0, 400) || base;
 }
+
+// ---------- Ask Dibby, freeform ----------
+
+/**
+ * Freeform Ask Dibby: which request fits what someone typed. `choices` are the requests that make
+ * sense where the plan's at, plus "answer" (a question about the plan) and "none" (something Dibby
+ * can't do here). Only ever returns one of those; anything else counts as "answer".
+ */
+export async function routeAsk(ask: string, choices: { kind: string; hint: string }[]): Promise<string> {
+  const kinds = [...choices.map((c) => c.kind), "answer", "none"];
+  const tool: Tool = {
+    name: "route",
+    description: "Pick the one request that best does what the person asked.",
+    input_schema: {
+      type: "object",
+      properties: { kind: { type: "string", enum: kinds } },
+      required: ["kind"],
+    },
+  };
+  const menu = [...choices.map((c) => `- ${c.kind}: ${c.hint}`), "- answer: a question about this plan you can answer from its details", "- none: anything else (booking, paying, messaging people, things outside this plan)"].join("\n");
+  const res = await claude(
+    `You route requests in a group plans app. Pick the one request that does what the person asked. Prefer a request that acts over "answer" when one clearly fits.\nRequests:\n${menu}`,
+    [{ role: "user", content: ask.slice(0, 300) }],
+    [tool],
+    { type: "tool", name: "route" }
+  );
+  const call = res.content.find((b): b is Extract<Block, { type: "tool_use" }> => b.type === "tool_use");
+  const kind = String((call?.input as { kind?: unknown } | undefined)?.kind ?? "");
+  return kinds.includes(kind) ? kind : "answer";
+}
+
+/**
+ * A question about the plan, answered from the plan's own facts (never the chat, never money owed,
+ * never the private note). Says so when the facts don't cover it, and says what the person can do
+ * in the app instead when it's something Dibby can't do for them.
+ */
+export async function answerPlan(vibe: Vibe, facts: string[], ask: string, cant: string[]): Promise<string> {
+  const res = await claude(
+    `${RULES}\nVoice: ${VOICE[vibe]}\nAnswer the person's question about this plan in at most two short sentences, only from these facts. If the facts don't cover it, say you're not sure and suggest asking the host. Never make up a day, a time, a place, a price or who's going.${cant.length ? `\nThings you can't do for them here, and what to say instead: ${cant.join(" ")}` : ""}`,
+    [{ role: "user", content: `${facts.join("\n")}\n\nThe question: ${ask.slice(0, 300)}` }],
+    []
+  );
+  const text = res.content.filter((b): b is Extract<Block, { type: "text" }> => b.type === "text").map((b) => b.text).join(" ").trim();
+  return text.slice(0, 400) || "Not sure about that one. Best to ask the host.";
+}

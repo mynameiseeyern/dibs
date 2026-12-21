@@ -486,7 +486,7 @@ export interface WhenRangeDetail {
  */
 export interface AskDibbyAnswer {
   /** Everything after "catch_up" only reaches clients that asked for the menu with `?v=2` (ARV-166). */
-  kind: "spots" | "pick" | "catch_up" | "know" | "share" | "day" | "nudge" | "next";
+  kind: "spots" | "pick" | "catch_up" | "know" | "share" | "day" | "nudge" | "next" | "answer";
   /** Dibby's line, one or two short sentences. */
   line: string;
   /** spots: real places from Google (load cards with `GET /api/v1/places/:id`). */
@@ -516,6 +516,12 @@ export interface AskDibbyAnswer {
   /** Dibby needs one thing first (where to look): pick a chip, and the same request runs again with it. */
   question?: { text: string; chips: string[] } | null;
 }
+
+/**
+ * What a client sends to `POST /api/v1/plans/:slug/ask`: one of the menu's kinds, or "auto" with
+ * `text` for whatever someone typed (v2 clients), which Dibby routes to a request or answers.
+ */
+export type AskDibbyKind = AskDibbyAnswer["kind"] | "auto";
 
 /**
  * `GET /api/v1/plans/:slug/ask`: what to offer on the ask screen. `can_ask` false: show why.
