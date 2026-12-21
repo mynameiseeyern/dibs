@@ -1,5 +1,7 @@
 import type { Message, PlanMember, Vibe } from "@dibs/shared/types";
+import { NOTE_PLACEHOLDER } from "@dibs/shared/activity";
 import { ChatEmailGate } from "./ChatEmailGate";
+import { TalkItOut } from "./TalkItOut";
 import { REACTIONS, type Reaction } from "@/lib/store/types";
 import { DibbyMark } from "@/components/Logo";
 import { Dibby } from "@/components/Dibby";
@@ -40,6 +42,7 @@ export function Thread({
   react,
   summary,
   emailGate,
+  groupChat,
   slug,
   isHost = false,
   voting = false,
@@ -61,6 +64,8 @@ export function Thread({
   post: (s: FormState, f: FormData) => Promise<FormState>;
   /** A guest going on this plan: ask for an email (which lets them chat) instead of a dead end. */
   emailGate?: { planId: string; demo: boolean };
+  /** Activity (ARV-172): for everyone who can't post a note, hand off to the group chat with the plan's link. */
+  groupChat?: { text: string; url: string; canAsk: boolean } | null;
   /** Report, block and delete need to know the plan and who's running it. */
   slug: string;
   isHost?: boolean;
@@ -83,7 +88,7 @@ export function Thread({
           </p>
         )}
         {messages.length === 0 ? (
-          <p className="paragraph-sm muted thread__empty"><Dibby mood="look" size="sm" className="thread__empty-dibby" />Nothing yet. {canPost ? "Try “@dibby find us somewhere cheap”." : ""}</p>
+          <p className="paragraph-sm muted thread__empty"><Dibby mood="look" size="sm" className="thread__empty-dibby" />{groupChat ? "Nothing yet. Who's in, what's picked and notes from the hosts show up here." : `Nothing yet. ${canPost ? "Try “@dibby find us somewhere cheap”." : ""}`}</p>
         ) : (
           <div className="db-chat" role="log" aria-live="polite">
             <Fresh sounds>
@@ -165,7 +170,12 @@ export function Thread({
         {readOnly ? (
           <ReadOnlyComposer note={readOnly} />
         ) : canPost ? (
-          <Composer action={post} askHref={`/p/${slug}/ask`} />
+          <Composer action={post} askHref={`/p/${slug}/ask`} placeholder={groupChat ? NOTE_PLACEHOLDER : undefined} />
+        ) : isHost && emailGate ? (
+          // A host who hasn't added an email yet: that's all it takes to post notes.
+          <ChatEmailGate planId={emailGate.planId} demo={emailGate.demo} />
+        ) : groupChat ? (
+          <TalkItOut text={groupChat.text} url={groupChat.url} askHref={groupChat.canAsk ? `/p/${slug}/ask` : null} />
         ) : emailGate ? (
           <ChatEmailGate planId={emailGate.planId} demo={emailGate.demo} />
         ) : (

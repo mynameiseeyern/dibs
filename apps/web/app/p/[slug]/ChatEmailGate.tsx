@@ -28,7 +28,7 @@ export function ChatEmailGate({ planId, demo }: { planId: string; demo: boolean 
           {state?.sent ? "Check your email" : "Want to say something?"}
         </h2>
         <p className="paragraph-sm muted">
-          {state?.sent ? `Tap the link we sent to ${state.sent} and you'll be back here, ready to chat.` : "Add your email to chat. One sign-in link, no password."}
+          {state?.sent ? `Tap the link we sent to ${state.sent} and you'll be back here, ready to post.` : "Add your email to post notes for everyone. One sign-in link, no password."}
         </p>
       </div>
       {!state?.sent && (

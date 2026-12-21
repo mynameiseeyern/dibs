@@ -225,8 +225,10 @@ export interface PlanDetail {
     /** full: vote and chat. read: see it, can't act (`note` says why). hidden: said can't go. */
     access: "full" | "read" | "hidden";
     note: string | null;
-    /** Chat needs an account (guests read along). */
+    /** Chat needs an account (guests read along). Older apps' composer; since Activity (ARV-172) the server only takes notes from hosts. */
     canPost: boolean;
+    /** Activity (ARV-172): you can post a note (the organiser or a co-host, with an account). Everyone else gets the group chat hand-off. Missing on older servers. */
+    can_note?: boolean;
     /** You're the organiser, not a co-host, and the plan's still on: you can make co-hosts and hand it over (`POST …/host`). Missing on older servers. */
     can_set_hosts?: boolean;
     /** You're a co-host, and the plan's still on: you can say you can't go, which ends co-hosting. Missing on older servers. */

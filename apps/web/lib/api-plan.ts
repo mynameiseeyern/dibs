@@ -1,4 +1,5 @@
 import "server-only";
+import { canPostNote } from "@dibs/shared/activity";
 import { askLog, canAsk } from "@dibs/shared/ask-dibby";
 import { whenRanges } from "./when-range";
 import { billsEntry } from "./bills-view";
@@ -121,6 +122,7 @@ export async function planDetail(slug: string): Promise<PlanDetail | null> {
             access: access.level,
             note: access.level === "read" ? READ_ONLY_NOTE[access.why] : access.level === "hidden" ? "You're down as can't go. Tap I'm in to take part." : null,
             canPost: Boolean(me.user_id) && extraOn(plan, "chat"),
+            can_note: extraOn(plan, "chat") && canPostNote(me, access.level),
             can_set_hosts: canSetHosts,
             can_step_down: me.role === "cohost" && plan.status !== "cancelled" && plan.status !== "wrapped",
             // Everyone but co-hosts (who have can_step_down) answers going, maybe or can't go, the organiser too.

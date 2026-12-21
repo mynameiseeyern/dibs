@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { logLine } from "@dibs/shared/ask-dibby";
+import { NOTES_ONLY, canPostNote } from "@dibs/shared/activity";
 import { redirect } from "next/navigation";
 import { READ_ONLY_NOTE, cleanCustomPlace, cleanPlusOneName, countIn, extraOn, planAccess } from "@dibs/shared/plans";
 import type { PlanMember, Rsvp } from "@dibs/shared/types";
@@ -185,6 +186,8 @@ export async function postMessage(slug: string, _prev: FormState, form: FormData
   if (isFiltered(body)) return { error: FILTERED_NOTE };
   if (await isBanned(personKey(view.me), view.plan.id)) return { error: BANNED_NOTE };
   const tagged = mentionsDibby(body);
+  // Activity (ARV-172): only hosts post notes. Older app versions still send @dibby here, so that still works for anyone.
+  if (!tagged && !canPostNote(view.me, planAccess(view.me).level)) return { error: NOTES_ONLY };
   // Nothing goes to the AI without the person's OK (ARV-59, App Store 5.1.2(i)). The composer
   // and the app ask first and send ai_consent; without it, the message isn't posted.
   if (tagged && form.get("ai_consent") !== "1") return { error: AI_CONSENT_NOTE };
