@@ -31,7 +31,7 @@ export default function Privacy() {
           paid, who were confirmed as there on the day, can see it.
         </li>
         <li>
-          <strong>What you do on a plan:</strong> your RSVP, votes, the times you&rsquo;re free, places you add, chat messages, reactions, bills and
+          <strong>What you do on a plan:</strong> your RSVP, votes, the times you&rsquo;re free, places you add, notes and messages, reactions, bills and
           who&rsquo;s paid, and recap answers. People on the plan see these.
         </li>
         <li>
@@ -65,11 +65,13 @@ export default function Privacy() {
         own share, the person who paid sees their bill, and everyone else sees how many have settled.
       </p>
 
-      <h2>The AI in your chat</h2>
+      <h2>The AI on your plans</h2>
       <p>
-        Dibby has an AI member in every plan&rsquo;s chat, marked &ldquo;AI&rdquo; next to its name so it&rsquo;s never mistaken for a person. It only works when someone tags @dibby or types in &ldquo;Ask Dibby&rdquo;. Then what they typed, the plan&rsquo;s
-        details, the names of the people on it and the last 20 messages in that plan&rsquo;s chat go to our AI provider, Anthropic, so it can reply. Your email and payment details never do. Anthropic
-        handles this on our behalf and doesn&rsquo;t train its models on it. The app asks for your OK the first time. It doesn&rsquo;t remember anything between plans and never mentions money or anything
+        Every plan has Dibby, an AI helper, marked &ldquo;AI&rdquo; wherever it answers so it&rsquo;s never mistaken for a person. It only works when someone asks it something in
+        &ldquo;Ask Dibby&rdquo;. Then what they asked, the plan&rsquo;s details (what, when, where, the vote, who&rsquo;s going) and the names of the people on it go to our AI
+        provider, Anthropic, so it can answer. It doesn&rsquo;t read people&rsquo;s notes or messages. Some answers, like what you need to know or which day works, are worked out
+        here and don&rsquo;t go to the AI at all. Older versions of the app let people tag @dibby in a message; then the last 20 messages on that plan go too. Your email and payment
+        details never do. Anthropic handles this on our behalf and doesn&rsquo;t train its models on it. The app asks for your OK the first time. It doesn&rsquo;t remember anything between plans and never mentions money or anything
         personal. The one exception is crews, below.
       </p>
       <p>
@@ -101,7 +103,7 @@ export default function Privacy() {
       <ul>
         <li>Supabase: our database and sign-in.</li>
         <li>Vercel: hosts the app.</li>
-        <li>Anthropic: the AI&rsquo;s replies, for messages that tag @dibby, and reading receipts when whoever paid says OK.</li>
+        <li>Anthropic: Dibby&rsquo;s answers when someone asks it something, and reading receipts when whoever paid says OK.</li>
         <li>Google Maps Platform: place search, place details and weather.</li>
         <li>Resend: sends sign-in links and, if you opt in, beta updates.</li>
         <li>Sentry: crash reports, so we can fix what breaks. We don&rsquo;t send it names, messages or amounts.</li>
@@ -132,7 +134,7 @@ export default function Privacy() {
         <li>
           <strong>Accounts:</strong> go to the <a href="/account">You</a> tab and tap &ldquo;Delete my account&rdquo;. Your sign-in, email, payment details, calendar link and any date of
           birth you gave in the early beta are deleted. On plans you were part of, you show as &ldquo;Former member&rdquo;, so everyone else&rsquo;s bills still add up.
-          Messages you sent in a plan&rsquo;s chat stay there for the group, under that name. If you&rsquo;d rather they went too, email us and
+          Notes and messages you posted on a plan stay there for the group, under that name. If you&rsquo;d rather they went too, email us and
           we&rsquo;ll delete them.
         </li>
       </ul>
@@ -171,7 +173,7 @@ export default function Privacy() {
       </p>
       <ul>
         <li>
-          <strong>To run the service you asked for:</strong> your name, email, plans, votes, chat, photos, bills and payment details, place search,
+          <strong>To run the service you asked for:</strong> your name, email, plans, votes, notes and messages, photos, bills and payment details, place search,
           sign-in emails and crash reports.
         </li>
         <li>

@@ -33,7 +33,7 @@ export default function Terms() {
 
       <h2>The AI and places</h2>
       <p>
-        Dibby, the helper in your chat, is an AI, and it&rsquo;s marked &ldquo;AI&rdquo; wherever it talks. It can get things wrong, so check a place&rsquo;s details before you go. Place details come from Google Maps and may be
+        Dibby, the helper on every plan, is an AI, and it&rsquo;s marked &ldquo;AI&rdquo; wherever it answers. It can get things wrong, so check a place&rsquo;s details before you go. Place details come from Google Maps and may be
         out of date. Dibby isn&rsquo;t responsible for venues, bookings or what happens on the day.
       </p>
 

@@ -7,4 +7,4 @@ export const EU_REPRESENTATIVE = process.env.EU_REPRESENTATIVE?.trim() || null;
 export const UK_REPRESENTATIVE = process.env.UK_REPRESENTATIVE?.trim() || null;
 
 /** When the privacy policy and terms last changed. */
-export const LEGAL_UPDATED = "11 December 2026";
+export const LEGAL_UPDATED = "21 December 2026";
