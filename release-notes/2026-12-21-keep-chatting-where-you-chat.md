@@ -5,7 +5,7 @@ date: 2026-12-21
 version: 1.4.0
 features:
   - title: Ask Dibby does more
-    body: Pick a day, nudge whoever hasn't said, write the group chat message, what you need to know, and plan the next one.
+    body: Type anything and Dibby works it out. Pick a day, nudge whoever hasn't said, the group chat message, and more.
     icon: sparkling-2-line
   - title: Activity
     body: The chat is now Activity. Who's in, what got locked in, what Dibby did and notes from the hosts, all in one place.
@@ -21,7 +21,7 @@ No App Store update needed this time. It's there next time you open the app (clo
 
 ## Ask Dibby does more
 
-Tap **Ask Dibby** on a plan you're going to. What it offers changes with where the plan's at:
+Tap **Ask Dibby** on a plan you're going to and just type what you're after: "somewhere cheaper", "who hasn't replied?", "what should I wear?". Dibby works out what to do, or answers from the plan. Or tap one of the shortcuts, which change with where the plan's at:
 
 - **Pick a day:** Dibby goes through which days people can make and picks the best one. Hosts can go with it in one tap.
 - **Nudge the rest:** see who hasn't said if they're in, and get a message to drop in the group chat. Hosts can have Dibby give them a nudge here too, once a day.
