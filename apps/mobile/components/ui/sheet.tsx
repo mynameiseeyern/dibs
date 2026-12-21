@@ -121,6 +121,16 @@ export function SheetClose({
   return <>{pressThrough(children, () => setOpen(false))}</>;
 }
 
+/** How long a sheet takes to slide away. */
+const CLOSE_MS = 150;
+
+/**
+ * Resolves once a sheet you've just closed is gone, overlay and all. Wait for it before opening
+ * anything iOS presents over the top (the share sheet, an alert): presented from a sheet that's
+ * still closing, it goes away with the sheet and can leave the screen stuck (the crew invite freeze).
+ */
+export const afterSheetCloses = () => new Promise<void>((done) => setTimeout(done, CLOSE_MS + 350));
+
 // ---------- the frame ----------
 
 export type SheetFrameProps = {
@@ -160,7 +170,7 @@ export function SheetFrame({
     } else if (mounted) {
       Animated.timing(progress, {
         toValue: 0,
-        duration: 150,
+        duration: CLOSE_MS,
         easing: Easing.bezier(0.4, 0, 1, 1),
         useNativeDriver: true,
       }).start(({ finished }) => {
