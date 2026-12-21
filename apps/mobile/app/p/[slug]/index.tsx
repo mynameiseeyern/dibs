@@ -100,7 +100,7 @@ function Plan({ slug, detail, apply, refresh }: { slug: string; detail: PlanDeta
         {detail.calendar ? <CircleAction icon="calendar-line" label="Calendar" onPress={() => setCalendarOpen(true)} /> : null}
         {detail.directions ? <CircleAction icon="direction-line" label="Directions" onPress={() => Linking.openURL(detail.directions!)} /> : null}
         {(detail.can_ask_dibby ?? (me.access === "full" && me.canPost)) ? <CircleAction icon="sparkling-line" label="Ask Dibby" onPress={() => router.push(`/p/${slug}/ask`)} /> : null}
-        {chat ? <CircleAction icon="chat-3-line" label="Chat" badge={detail.unread || undefined} onPress={() => router.push(`/p/${slug}/chat`)} /> : null}
+        {chat ? <CircleAction icon="pulse-line" label="Activity" badge={detail.unread || undefined} onPress={() => router.push(`/p/${slug}/chat`)} /> : null}
         {detail.calendar ? <CalendarSheet slug={slug} detail={detail} open={calendarOpen} onOpenChange={setCalendarOpen} /> : null}
       </View>
     ) : null;

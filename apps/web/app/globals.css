@@ -123,6 +123,9 @@
 .thread .db-msg { max-width: 92%; }
 .thread__system { font: 400 13px/20px var(--font-sans); color: var(--text-sub-600); text-align: center; padding: 0 var(--space-4); margin: var(--space-2) 0; }
 .thread__readonly { border-top: 1px solid var(--stroke-soft-200); padding-top: var(--space-3); }
+/* Activity (ARV-172): where the composer was, for everyone but the hosts. */
+.talk-it-out { display: flex; flex-direction: column; gap: var(--space-2); border-top: 1px solid var(--stroke-soft-200); padding-top: var(--space-3); }
+.talk-it-out__row { display: flex; flex-wrap: wrap; gap: var(--space-2); }
 .ai-tag { height: 18px; padding: 0 6px; font-size: 11px; margin-left: 4px; vertical-align: 1px; }
 .composer { display: flex; flex-direction: column; gap: var(--space-2); border-top: 1px solid var(--stroke-soft-200); padding-top: var(--space-3); }
 .composer__row { display: flex; gap: var(--space-2); }
@@ -520,7 +523,7 @@ gmp-place-details {
 .chat-page .thread__pin { position: static; flex: none; margin: 0; border-radius: 0; padding: var(--space-2) var(--space-4); border-bottom: 1px solid var(--stroke-soft-200); }
 .chat-page .db-chat { flex: 1; min-height: 0; max-height: none; padding: var(--space-4); overscroll-behavior: contain; }
 .chat-page .thread__empty { flex: 1; margin: 0; padding: var(--space-8) var(--space-4); text-align: center; }
-.chat-page .composer, .chat-page .thread__readonly { flex: none; margin: 0; padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom)); background: var(--bg-white-0); }
+.chat-page .composer, .chat-page .thread__readonly, .chat-page .talk-it-out { flex: none; margin: 0; padding: var(--space-3) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom)); background: var(--bg-white-0); }
 @media (min-width: 640px) { .chat-page { border-inline: 1px solid var(--stroke-soft-200); } }
 
 /* The Dibby camera: three shots each, developing until wrap-up, then a roll with film stamps. */

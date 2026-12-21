@@ -1,5 +1,5 @@
 import { forwardRef, useCallback, useMemo, useRef, useState, type ComponentRef } from "react";
-import { ActivityIndicator, FlatList, Image, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View, type ScrollViewProps } from "react-native";
+import { ActivityIndicator, FlatList, Image, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View, type ScrollViewProps } from "react-native";
 import Animated, { useAnimatedStyle, type SharedValue } from "react-native-reanimated";
 import type { KeyboardChatScrollViewProps, KeyboardChatScrollViewRef } from "react-native-keyboard-controller";
 import { keyboardController, useKeyboardFromEvents } from "@/lib/keyboard";
@@ -14,12 +14,14 @@ import * as Button from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 import * as Input from "@/components/ui/input";
 import { toast } from "@/components/ui/toast";
-import { dibbyAction, reactTo, sendMessage, toggleDibbyMute } from "@/lib/api";
+import { API_URL, dibbyAction, reactTo, sendMessage, toggleDibbyMute } from "@/lib/api";
 import { locate } from "@/lib/locate";
 import { AI_CONSENT_CHAT, AiConsent, hasAiConsent } from "@/components/dibby/ai-consent";
 import * as LinkButton from "@/components/ui/link-button";
 import { chatStamp } from "@/lib/dates";
 import { withoutTag } from "@dibs/shared/ask-dibby";
+import { ACTIVITY, NOTES_ONLY, NOTE_PLACEHOLDER } from "@dibs/shared/activity";
+
 import { useColour } from "@/lib/theme";
 import { usePlan } from "@/lib/use-plan";
 import { MotionView } from "@/lib/motion";
@@ -94,7 +96,9 @@ function PlanChat() {
 
   if (!detail) return <ActivityIndicator className="flex-1" color={spinner} />;
   const { me, chat } = detail;
-  const canPost = Boolean(me?.canPost && me.access === "full");
+  // Activity (ARV-172): only hosts post notes. `can_note` is missing on older servers, where the composer stays as it was.
+  const activity = me?.can_note !== undefined;
+  const canPost = Boolean((activity ? me?.can_note : me?.canPost) && me?.access === "full");
 
   async function send(allowed = false) {
     const body = (consentFor ?? draft).trim();
@@ -161,10 +165,19 @@ function PlanChat() {
     <ReadOnly note={me.note ?? "Say you're in to chat."} />
   ) : me?.access !== "full" ? (
     <Text className="text-paragraph-sm text-text-sub-600">{me?.note ?? "Say you're in to chat."}</Text>
+  ) : activity && !canPost && !(me.host && !me.canPost) ? (
+    <TalkItOut
+      onShare={() => {
+        const message = detail.plan.share_text ?? `${detail.plan.title}\n${API_URL}/p/${slug}`;
+        Share.share({ message }).catch(() => {});
+      }}
+      onAsk={detail.can_ask_dibby ? () => router.push(`/p/${slug}/ask`) : null}
+    />
   ) : !me.canPost ? (
     <EmailGate slug={slug} />
   ) : (
     <Composer
+      placeholder={activity ? NOTE_PLACEHOLDER : undefined}
       value={draft}
       onChange={setDraft}
       onSend={() => send()}
@@ -191,7 +204,7 @@ function PlanChat() {
         <View className="flex-1 items-center px-4 py-8">
           <Image source={DIBBY.look} accessibilityIgnoresInvertColors style={{ width: 80, height: 80 }} resizeMode="contain" />
           <Text className="mt-2 text-center text-paragraph-sm text-text-sub-600">
-            Nothing yet. {canPost ? "Try “@dibby find us somewhere cheap”." : ""}
+            {activity ? "Nothing yet. Who's in, what's picked and notes from the hosts show up here." : `Nothing yet. ${canPost ? "Try “@dibby find us somewhere cheap”." : ""}`}
           </Text>
         </View>
       ) : null}
@@ -297,7 +310,7 @@ function Lift({ height, less }: { height: SharedValue<number>; less: number }) {
 /** How much of the overlay scrim the dim uses: lighter than a sheet's, the thread stays readable. */
 const DIM = 0.6;
 
-/** The web's chat topbar: round back button, the plan's name with "Chat" under it, and the bell. */
+/** The web's Activity topbar: round back button, the plan's name with "Activity" under it, and the bell. */
 function ChatBar({ title, muted, onMute }: { title: string; muted: boolean | null; onMute: () => void }) {
   const insets = useSafeAreaInsets();
   const back = () => (router.canGoBack() ? router.back() : router.replace("/"));
@@ -310,7 +323,7 @@ function ChatBar({ title, muted, onMute }: { title: string; muted: boolean | nul
         <Text numberOfLines={1} accessibilityRole="header" className="text-label-lg text-text-strong-950">
           {title}
         </Text>
-        <Text className="text-paragraph-xs text-text-sub-600">Chat</Text>
+        <Text className="text-paragraph-xs text-text-sub-600">{ACTIVITY}</Text>
       </View>
       {muted !== null ? (
         <Button.Root
@@ -329,7 +342,21 @@ function ChatBar({ title, muted, onMute }: { title: string; muted: boolean | nul
 }
 
 /** The web's Composer: Ask Dibby above the input (where a thumb finds it), then the input and send. */
-function Composer({ value, onChange, onSend, onAsk, busy }: { value: string; onChange: (t: string) => void; onSend: () => void; onAsk: () => void; busy: boolean }) {
+function Composer({
+  value,
+  onChange,
+  onSend,
+  onAsk,
+  busy,
+  placeholder,
+}: {
+  value: string;
+  onChange: (t: string) => void;
+  onSend: () => void;
+  onAsk: () => void;
+  busy: boolean;
+  placeholder?: string;
+}) {
   const tagging = /(^|\s)@dibby\b/i.test(value);
   const input = useRef<ComponentRef<typeof TextInput>>(null);
   return (
@@ -353,7 +380,7 @@ function Composer({ value, onChange, onSend, onAsk, busy }: { value: string; onC
               ref={input}
               value={value}
               onChangeText={onChange}
-              placeholder="Message, or @dibby…"
+              placeholder={placeholder ?? "Message, or @dibby…"}
               accessibilityLabel="Message"
               maxLength={2000}
               returnKeyType="send"
@@ -376,6 +403,30 @@ function Composer({ value, onChange, onSend, onAsk, busy }: { value: string; onC
   );
 }
 
+/**
+ * Where the composer was, for everyone but the hosts (Activity, ARV-172; the web's TalkItOut):
+ * talking it out happens in the group chat, so this hands the plan to it, and Ask Dibby is a tap away.
+ */
+function TalkItOut({ onShare, onAsk }: { onShare: () => void; onAsk: (() => void) | null }) {
+  return (
+    <View className="gap-2">
+      <Text className="text-paragraph-sm text-text-sub-600">{NOTES_ONLY}</Text>
+      <View className="flex-row flex-wrap gap-2">
+        <Button.Root size="medium" onPress={onShare}>
+          <Button.Icon name="share-forward-line" />
+          Share to the group chat
+        </Button.Root>
+        {onAsk ? (
+          <Button.Root variant="neutral" mode="stroke" size="medium" onPress={onAsk}>
+            <Button.Icon name="sparkling-line" />
+            Ask Dibby
+          </Button.Root>
+        ) : null}
+      </View>
+    </View>
+  );
+}
+
 /** Where a guest's composer would be: an email is all it takes to chat (the web's ChatEmailGate). */
 function EmailGate({ slug }: { slug: string }) {
   const [email, setEmail] = useState("");
@@ -392,7 +443,7 @@ function EmailGate({ slug }: { slug: string }) {
         <Text accessibilityRole="header" className="text-label-sm text-text-strong-950">
           Want to say something?
         </Text>
-        <Text className="text-paragraph-sm text-text-sub-600">Add your email to chat. One sign-in link, no password.</Text>
+        <Text className="text-paragraph-sm text-text-sub-600">Add your email to post notes for everyone. One sign-in link, no password.</Text>
       </View>
       <View className="flex-row gap-2">
         <Input.Root hasError={Boolean(error)} className="min-w-0 flex-1">

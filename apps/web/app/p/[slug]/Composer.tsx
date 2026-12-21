@@ -17,7 +17,7 @@ import { withoutTag } from "@dibs/shared/ask-dibby";
  * `askHref`: on a plan, @dibby doesn't go in the chat any more. It opens Ask Dibby (P-ARV-8) with
  * the rest of the message filled in, and the chip goes there too. Without it, the old way.
  */
-export function Composer({ action, askHref }: { action: (s: FormState, f: FormData) => Promise<FormState>; askHref?: string }) {
+export function Composer({ action, askHref, placeholder }: { action: (s: FormState, f: FormData) => Promise<FormState>; askHref?: string; placeholder?: string }) {
   const router = useRouter();
   const [text, setText] = useState("");
   const [askedDibby, setAskedDibby] = useState(false);
@@ -114,7 +114,7 @@ export function Composer({ action, askHref }: { action: (s: FormState, f: FormDa
               name="body"
               value={text}
               onChange={(e) => setText(e.target.value)}
-              placeholder="Message, or @dibby…"
+              placeholder={placeholder ?? "Message, or @dibby…"}
               autoComplete="off"
               maxLength={2000}
             />

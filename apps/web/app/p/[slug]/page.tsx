@@ -264,11 +264,11 @@ export default async function PlanPage({ params, searchParams }: Props) {
       {askOn && <CircleAction icon="ri-sparkling-line" label="Ask Dibby" href={`/p/${slug}/ask`} />}
       {chatOpen && (
         <CircleAction
-          icon="ri-chat-3-line"
-          label="Chat"
+          icon="ri-pulse-line"
+          label="Activity"
           href={`/p/${slug}/chat`}
           badge={unread ? (unread > 9 ? "9+" : unread) : undefined}
-          badgeLabel={unread ? `${unread} new ${unread === 1 ? "message" : "messages"}` : undefined}
+          badgeLabel={unread ? `${unread} new ${unread === 1 ? "update" : "updates"}` : undefined}
         />
       )}
       {/* Last: guests mostly need the other three. */}
