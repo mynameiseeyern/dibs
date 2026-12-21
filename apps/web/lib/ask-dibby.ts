@@ -1,7 +1,8 @@
 import "server-only";
 import { revalidatePath } from "next/cache";
 import type { AskDibbyAnswer, AskDibbyMenu } from "@dibs/shared/api";
-import { ASK_COPY, ASK_KINDS, REFINES, REFINES_FOR, askText, asksFor, canAct, canAsk, logLine, type AskKind, type Refine } from "@dibs/shared/ask-dibby";
+import { ASK_COPY, ASK_KINDS, REFINES, REFINES_FOR, askText, asksFor, canAct, canAsk, canNudge, listOf, logLine, menuAsks, type AskKind, type AskState, type Refine } from "@dibs/shared/ask-dibby";
+import { rankTimes, startOnDay } from "@dibs/shared/when";
 import { planAccess } from "@dibs/shared/plans";
 import { isGone } from "@dibs/shared/remove-member";
 import { isFiltered } from "@dibs/shared/moderation";
@@ -9,7 +10,8 @@ import { asSearchMemo, catchUp, groupChatMessage, pickOne, suggestMore } from ".
 import { areaChoices } from "./area";
 import { crewBrief } from "./crew-memory";
 import { crews } from "./crews";
-import { countdown, formatWhen } from "./time";
+import { countdown, formatDay, formatWhen, isoToLocal } from "./time";
+import { rangeFor } from "./when-range-view";
 import { kitDetailFor } from "./plan-kit-view";
 import { shareTextFor } from "./share-text";
 import { siteUrl } from "./site";
@@ -21,7 +23,8 @@ import { track } from "./events";
 import { withBy } from "./dibby-card";
 import { withPlaces } from "./place-ids";
 import { loadPlan } from "./viewer";
-import { vote } from "@/app/p/[slug]/actions";
+import { goWithTime, vote } from "@/app/p/[slug]/actions";
+import { goWithDay } from "@/app/p/[slug]/when-range-actions";
 
 // Ask Dibby (P-ARV-8): one request, one answer, nothing in the chat until the asker acts on it.
 // The request reads the plan (its vote, who's in, the crew's memory), never the chat history.
@@ -53,8 +56,7 @@ export async function askMenu(slug: string, { v2 = false }: { v2?: boolean } = {
         : "Say you're going to ask Dibby.";
     return { can_ask: false, note, asks: [] };
   }
-  const options = view.plan.status === "voting" ? (await store.listOptions(view.plan.id)).length : 0;
-  const kinds = asksFor({ status: view.plan.status, options, room: options < MAX_OPTIONS, v2 });
+  const kinds = menuAsks(await stateOf(view, v2));
   return { can_ask: kinds.length > 0, note: kinds.length ? null : "This plan's been called off.", asks: kinds.map((k) => ({ kind: k, ...ASK_COPY[k] })) };
 }
 
@@ -87,7 +89,7 @@ export async function ask(slug: string, input: AskInput): Promise<AskDibbyAnswer
   if (isFiltered(typed)) return { error: "Dibby can't help with that one.", status: 400 };
   const refines = strs(input.refines).filter((r): r is Refine => (REFINES as readonly string[]).includes(r));
   const options = await store.listOptions(view.plan.id);
-  if (!asksFor({ status: view.plan.status, options: options.length, room: options.length < MAX_OPTIONS, v2: true }).includes(kind)) {
+  if (!asksFor(await stateOf(view, true)).includes(kind)) {
     return { error: kind === "catch_up" ? "This plan's been called off." : "That's not one for where the plan's at now.", status: 409 };
   }
 
@@ -100,11 +102,121 @@ export async function ask(slug: string, input: AskInput): Promise<AskDibbyAnswer
     if (kind === "pick") return await pick(view, text, options, strs(input.skip));
     if (kind === "know") return await needToKnow(view);
     if (kind === "share") return await chatMessage(view, text);
+    if (kind === "day") return await pickDay(view, strs(input.skip));
+    if (kind === "nudge") return await nudgeRest(view, text);
     return await caughtUp(view);
   } catch (e) {
     report("ask dibby", e);
     return { error: "brb, Dibby's having a moment. Try again in a sec.", status: 502 };
   }
+}
+
+/** Where the plan's at, for working out which requests fit. */
+async function stateOf(view: View, v2: boolean): Promise<AskState> {
+  const options = view.plan.status === "voting" ? (await store.listOptions(view.plan.id)).length : 0;
+  const before = !view.plan.starts_at || Date.parse(view.plan.starts_at) > Date.now();
+  return {
+    status: view.plan.status,
+    options,
+    room: options < MAX_OPTIONS,
+    v2,
+    dayPoll: v2 && before ? Boolean(await dayQuestion(view)) : false,
+    toReply: v2 && before ? notReplied(view).length : 0,
+  };
+}
+
+/** People on the plan who haven't said if they're in. */
+const notReplied = (view: View) => view.members.filter((m) => !m.rsvp && !m.waitlisted && !isGone(m));
+
+const firstOf = (name: string) => name.trim().split(/\s+/)[0] || "Someone";
+
+type DayPick = { source: "times" | "range"; ref: string; label: string; note: string; ready: boolean };
+
+/**
+ * The plan's open day question, best days first, once someone's answered: either the days poll
+ * ("I'm free", ranked by most free) or the date range (crossed-out days, fewest out). `ready`:
+ * the host can go with it now, without picking a time. Dibby never makes up a day or a time.
+ */
+async function dayQuestion(view: View): Promise<DayPick[] | null> {
+  const { plan, members } = view;
+  if (plan.status !== "voting" && plan.status !== "locked") return null;
+  const planTime = plan.starts_at ? isoToLocal(plan.starts_at).slice(11, 16) : null;
+  const range = await rangeFor(view);
+  if (range) {
+    if (!range.answered_count || !range.best.length) return null;
+    return range.best.map((b) => ({ source: "range" as const, ref: b.day, label: b.label, note: b.note, ready: Boolean(range.plan_time) }));
+  }
+  const [times, votes] = await Promise.all([store.listTimes(plan.id), store.listTimeVotes(plan.id)]);
+  if (times.length < 2) return null;
+  const counted = new Set(members.filter((m) => planAccess(m).level === "full").map((m) => m.id));
+  const { rows, bestId } = rankTimes(times, votes, counted);
+  if (!bestId) return null;
+  const now = Date.now();
+  return [...rows]
+    .filter((r) => r.free.length > 0)
+    .sort((a, b) => b.free.length - a.free.length || Date.parse(a.time.starts_at) - Date.parse(b.time.starts_at))
+    .slice(0, 3)
+    .map((r) => {
+      const local = startOnDay(isoToLocal(r.time.starts_at), null, planTime);
+      const whole = isoToLocal(r.time.starts_at).slice(11, 16) === "00:00";
+      return {
+        source: "times" as const,
+        ref: r.time.id,
+        label: (whole ? formatDay(r.time.starts_at) : formatWhen(r.time.starts_at)) ?? "",
+        note: `${r.free.length} of ${counted.size} free`,
+        ready: Boolean(local) && Date.parse(r.time.starts_at) > now,
+      };
+    });
+}
+
+/** Pick a day (ARV-169): the best day from the answers, straight off the plan, no AI. Hosts can go with it. */
+async function pickDay(view: View, skip: string[]): Promise<AskDibbyAnswer> {
+  const days = (await dayQuestion(view)) ?? [];
+  const pool = days.filter((d) => !skip.includes(d.ref));
+  const best = pool[0] ?? days[0];
+  if (!best) return { kind: "day", line: "Nobody's said which days work yet. Give it a bit.", refines: [] };
+  const action = canAct("lock", who(view)) && best.ready ? { kind: "day" as const, label: `Go with ${best.label.split(" · ")[0]}` } : null;
+  const more = (pool.length ? pool : days).slice(1);
+  return {
+    kind: "day",
+    line: `${best.label.split(" · ")[0]}'s the one. ${best.note}.`,
+    day: { source: best.source, ref: best.ref, label: best.label },
+    facts: [best, ...more].map((d, i) => ({ icon: i === 0 ? "calendar-check-line" : "calendar-line", text: d.label, sub: d.note })),
+    action,
+    refines: pool.length > 1 ? [...REFINES_FOR.day] : [],
+  };
+}
+
+/** When Dibby last nudged this plan from Ask Dibby, if it has. */
+async function lastNudge(view: View): Promise<string | null> {
+  const recent = await store.listMessages(view.plan.id, 100);
+  const hit = recent
+    .filter((m) => m.kind === "dibby" && m.template && typeof m.template === "object" && (m.template as { nudge?: unknown }).nudge === true)
+    .sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
+  return hit?.created_at ?? null;
+}
+
+/**
+ * Nudge the rest (ARV-168): who hasn't said, and a message for the group chat. Hosts can also
+ * have Dibby nudge them here, once a day; that's one Dibby line, which pushes like any other.
+ */
+async function nudgeRest(view: View, text: string): Promise<AskDibbyAnswer> {
+  const names = notReplied(view).map((m) => firstOf(m.display_name));
+  if (!names.length) return { kind: "nudge", line: "Everyone's said already. Nice.", refines: [] };
+  const url = `${siteUrl()}/p/${view.plan.slug}?v=${view.plan.version}`;
+  const when = view.plan.starts_at ? formatDay(view.plan.starts_at) : null;
+  const base = `${listOf(names, "everyone")}, are you in for ${view.plan.title}${when ? ` on ${when}` : ""}? Say on the plan`;
+  const message = await groupChatMessage(view.plan.vibe, base, text);
+  const host = canAct("lock", who(view));
+  const fresh = host && canNudge(await lastNudge(view));
+  return {
+    kind: "nudge",
+    line: names.length === 1 ? `${names[0]} hasn't said yet.` : `${names.length} people haven't said yet.`,
+    facts: [{ icon: "group-line", text: listOf(names, "everyone", 6), sub: host && !fresh ? "Dibby nudged them in the last day, so share this one instead" : "Haven't said if they're in" }],
+    message: { text: message, url },
+    action: fresh ? { kind: "nudge", label: "Nudge them here" } : { kind: "share", label: "Share to the group chat" },
+    refines: [...REFINES_FOR.nudge],
+  };
 }
 
 async function memoryFor(view: View) {
@@ -220,6 +332,9 @@ export interface ActInput {
   action: unknown;
   place_ids?: unknown;
   option_id?: unknown;
+  /** day: which source and which day (`AskDibbyAnswer.day`). */
+  day_source?: unknown;
+  day_ref?: unknown;
 }
 
 /** Do what the answer offered. This is the only point anything changes, and it logs one line. */
@@ -237,6 +352,27 @@ async function acting(slug: string, input: ActInput): Promise<{ ok: true; line: 
   if (!view?.me) return { error: "Join the plan first.", status: 403 };
   const me = who(view);
   const asker = view.me;
+
+  if (input.action === "day") {
+    if (!canAct("lock", me)) return { error: "Only hosts can set the day.", status: 403 };
+    const ref = str(input.day_ref, 80);
+    const res = input.day_source === "range" ? await goWithDay(slug, ref, null, true) : await goWithTime(slug, ref, null, true);
+    if (res.error) return { error: res.error, status: 409 };
+    return { ok: true, line: null };
+  }
+
+  if (input.action === "nudge") {
+    if (!canAct("lock", me)) return { error: "Only hosts can send a nudge.", status: 403 };
+    if (view.plan.status !== "voting" && view.plan.status !== "locked") return { error: "This plan's not taking answers any more.", status: 409 };
+    if (!canNudge(await lastNudge(view))) return { error: "Dibby already nudged them today. Share it to the group chat instead.", status: 429 };
+    const names = notReplied(view).map((m) => firstOf(m.display_name));
+    if (!names.length) return { error: "Everyone's said already.", status: 409 };
+    // One Dibby line: it pushes to the plan like Dibby's other nudges (people who muted those skip it).
+    const line = logLine({ kind: "nudged", names }, asker.display_name);
+    await store.addMessage({ planId: view.plan.id, memberId: null, kind: "dibby", body: line, auto: true, template: withBy({ k: "ask", nudge: true }, asker.id) });
+    return { ok: true, line };
+  }
+
   if (view.plan.status !== "voting") return { error: "Voting's closed.", status: 409 };
 
   if (input.action === "add_spots") {

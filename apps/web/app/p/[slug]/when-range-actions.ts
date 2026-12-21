@@ -1,11 +1,13 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { logLine } from "@dibs/shared/ask-dibby";
+import { withBy } from "@/lib/dibby-card";
 import { READ_ONLY_NOTE, planAccess } from "@dibs/shared/plans";
 import { startOnDay, sydneyDate } from "@dibs/shared/when";
 import { checkRange, rangeDays } from "@dibs/shared/when-range";
 import { store } from "@/lib/store";
-import { formatWhen, isoToLocal, localToIso } from "@/lib/time";
+import { formatDay, formatWhen, isoToLocal, localToIso } from "@/lib/time";
 import { loadPlan } from "@/lib/viewer";
 import { whenRanges } from "@/lib/when-range";
 
@@ -96,7 +98,7 @@ export async function anyDay(slug: string): Promise<Result> {
  * The host goes with a day from the range: with the time they pick (or the plan's own time) it
  * becomes the plan's start, and the range comes down. Never makes up a time.
  */
-export async function goWithDay(slug: string, day: string, time?: string | null): Promise<Result & { label?: string }> {
+export async function goWithDay(slug: string, day: string, time?: string | null, asked = false): Promise<Result & { label?: string }> {
   const view = await loadPlan(slug);
   if (!view?.isHost || !pollOpen(view.plan.status)) return { error: "Only hosts can set the day." };
   const range = await whenRanges.get(view.plan.id);
@@ -110,7 +112,9 @@ export async function goWithDay(slug: string, day: string, time?: string | null)
   const label = formatWhen(startsAt) ?? "";
   await store.updatePlan(view.plan.id, { starts_at: startsAt, version: view.plan.version + 1, updated_note: `It's ${label}.` });
   await whenRanges.clear(view.plan.id);
-  await store.addMessage({ planId: view.plan.id, memberId: null, kind: "system", body: `${firstName(view.me!.display_name)} picked the day: ${label}.` });
+  // From Ask Dibby (ARV-169): Dibby logs it, with who asked, so it shows in what Dibby did.
+  if (asked) await store.addMessage({ planId: view.plan.id, memberId: null, kind: "dibby", body: logLine({ kind: "day", label: formatDay(startsAt) ?? label }, view.me!.display_name), template: withBy({ k: "ask" }, view.me!.id) });
+  else await store.addMessage({ planId: view.plan.id, memberId: null, kind: "system", body: `${firstName(view.me!.display_name)} picked the day: ${label}.` });
   refresh(slug);
   revalidatePath(`/p/${slug}/manage`);
   return { label };

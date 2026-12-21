@@ -5,7 +5,7 @@ import { act } from "@/lib/ask-dibby";
 export const dynamic = "force-dynamic";
 
 /**
- * `POST { action: "add_spots", place_ids } | { action: "lock" | "vote", option_id }`: take the
+ * `POST { action: "add_spots", place_ids } | { action: "lock" | "vote", option_id } | { action: "day", day_source, day_ref } | { action: "nudge" }`: take the
  * answer's action. The only time Ask Dibby changes the plan; it logs one line in the chat. → `PlanDetail`.
  */
 export async function POST(req: Request, { params }: { params: Promise<{ slug: string }> }) {

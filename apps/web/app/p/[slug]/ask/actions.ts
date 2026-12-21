@@ -13,7 +13,10 @@ export async function askAction(
   return "error" in out ? { error: out.error } : { answer: out };
 }
 
-export async function actAction(slug: string, input: { action: "add_spots"; place_ids: string[] } | { action: "lock" | "vote"; option_id: string }): Promise<{ error?: string }> {
+export async function actAction(
+  slug: string,
+  input: { action: "add_spots"; place_ids: string[] } | { action: "lock" | "vote"; option_id: string } | { action: "day"; day_source: "times" | "range"; day_ref: string } | { action: "nudge" }
+): Promise<{ error?: string }> {
   const out = await act(slug, input);
   return "error" in out ? { error: out.error } : {};
 }

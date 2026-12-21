@@ -200,7 +200,10 @@ export const askDibby = (
   body: { kind: AskDibbyAnswer["kind"]; text?: string; refines?: AskDibbyAnswer["refines"]; skip?: string[]; area?: string; near?: { lat: number; lng: number } | null }
 ) => call<AskDibbyAnswer>(plan(slug, "/ask"), { method: "POST", body: { ...body, near: body.near ?? undefined, ai_consent: true } });
 /** Take the answer's action: the only time asking Dibby changes the plan. */
-export const askDibbyAct = (slug: string, body: { action: "add_spots"; place_ids: string[] } | { action: "lock" | "vote"; option_id: string }) =>
+export const askDibbyAct = (
+  slug: string,
+  body: { action: "add_spots"; place_ids: string[] } | { action: "lock" | "vote"; option_id: string } | { action: "day"; day_source: "times" | "range"; day_ref: string } | { action: "nudge" }
+) =>
   call<PlanDetail>(plan(slug, "/ask/act"), { method: "POST", body });
 
 /** "https://dibby.social/p/k7m2qx9a", "dibby.social/p/k7m2qx9a" or just "k7m2qx9a". */

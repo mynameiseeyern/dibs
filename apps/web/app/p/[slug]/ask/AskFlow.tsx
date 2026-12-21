@@ -25,7 +25,11 @@ const ICON: Record<AskKind, string> = {
   catch_up: "ri-time-line",
   know: "ri-information-line",
   share: "ri-chat-smile-2-line",
+  day: "ri-calendar-check-line",
+  nudge: "ri-notification-3-line",
 };
+
+const DONE: Record<string, string> = { add_spots: "Added to the vote", lock: "Locked in", vote: "Voted", day: "Day's set", nudge: "Nudged" };
 
 /** The message and its link, as they'll land in the group chat. */
 const withLink = (m: { text: string; url: string }) => `${m.text}\n${m.url}`;
@@ -66,7 +70,7 @@ export function AskFlow({ slug, menu, initialText, start = null }: { slug: strin
   function refine(r: Refine) {
     if (screen.at !== "answer") return;
     const { ask, answer } = screen;
-    const shown = answer.places?.map((p) => p.place_id) ?? (answer.pick ? [answer.pick.option_id] : []);
+    const shown = answer.places?.map((p) => p.place_id) ?? (answer.pick ? [answer.pick.option_id] : answer.day ? [answer.day.ref] : []);
     run({ ...ask, refines: r === "again" ? ask.refines : [...new Set([...ask.refines, r])], skip: [...ask.skip, ...shown] });
   }
 
@@ -104,13 +108,17 @@ export function AskFlow({ slug, menu, initialText, start = null }: { slug: strin
     const res =
       action.kind === "add_spots"
         ? await actAction(slug, { action: "add_spots", place_ids: (answer.places ?? []).map((p) => p.place_id) })
-        : await actAction(slug, { action: action.kind, option_id: answer.pick!.option_id });
+        : action.kind === "day"
+          ? await actAction(slug, { action: "day", day_source: answer.day!.source, day_ref: answer.day!.ref })
+          : action.kind === "nudge"
+            ? await actAction(slug, { action: "nudge" })
+            : await actAction(slug, { action: action.kind, option_id: answer.pick!.option_id });
     if (res.error) {
       toast.error(res.error);
       setBusy(false);
       return;
     }
-    toast.success(action.kind === "add_spots" ? "Added to the vote" : action.kind === "lock" ? "Locked in" : "Voted");
+    toast.success(DONE[action.kind] ?? "Done");
     router.push(`/p/${slug}`);
     router.refresh();
   }
