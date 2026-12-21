@@ -5,7 +5,7 @@ import { router, Stack, useLocalSearchParams } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, { FadeIn, FadeInDown } from "react-native-reanimated";
-import type { AskDibbyAnswer, AskDibbyMenu } from "@dibs/shared/api";
+import type { AskDibbyAnswer, AskDibbyKind, AskDibbyMenu } from "@dibs/shared/api";
 import { REFINE_COPY, type AskKind, type Refine } from "@dibs/shared/ask-dibby";
 import { AI_CONSENT_ASK, AiConsent, hasAiConsent } from "@/components/dibby/ai-consent";
 import { DibbyHero } from "@/components/dibby/hero";
@@ -33,6 +33,8 @@ const ICON: Record<AskKind, IconName> = {
   day: "calendar-check-line",
   nudge: "notification-3-line",
   next: "repeat-line",
+  auto: "sparkling-line",
+  answer: "question-answer-line",
 };
 
 const DONE: Record<string, string> = { add_spots: "Added to the vote", lock: "Locked in", vote: "Voted", day: "Day's set", nudge: "Nudged" };
@@ -53,7 +55,7 @@ const swap = (refines: Refine[], r: Refine): Refine[] => {
   return [...new Set([...refines.filter((x) => !pair.includes(r) || !pair.includes(x)), r])];
 };
 
-type Asked = { kind: AskKind; text: string; refines: Refine[]; skip: string[]; area?: string };
+type Asked = { kind: AskDibbyKind; text: string; refines: Refine[]; skip: string[]; area?: string };
 type Screen =
   | { at: "menu" }
   | { at: "thinking"; ask: Asked }
@@ -92,10 +94,11 @@ export default function AskDibby() {
       }
       setScreen({ at: "thinking", ask });
       try {
-        const near = ask.kind === "spots" ? await locate({ ask: false }) : null;
+        const near = ask.kind === "spots" || ask.kind === "auto" ? await locate({ ask: false }) : null;
         const answer = await askDibby(slug, { kind: ask.kind, text: ask.text, refines: ask.refines, skip: ask.skip, area: ask.area, near });
         Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-        setScreen({ at: "answer", ask, answer });
+        // A freeform ask carries on as the request Dibby picked, so its refine chips work.
+        setScreen({ at: "answer", ask: ask.kind === "auto" ? { ...ask, kind: answer.kind } : ask, answer });
       } catch (e) {
         toast.error(e instanceof ApiError ? e.message : "brb, Dibby's having a moment. Try again in a sec.");
         setScreen({ at: "menu" });
@@ -177,6 +180,24 @@ export default function AskDibby() {
         ) : screen.at === "menu" ? (
           menu.can_ask ? (
             <Animated.View entering={pace.reduce ? undefined : FadeInDown.duration(320)} className="gap-3">
+              <View className="flex-row items-end gap-2 pb-2">
+                <TextInput
+                  value={typed}
+                  onChangeText={setTyped}
+                  placeholder="Ask me anything…"
+                  maxLength={300}
+                  selectionColor={caret}
+                  accessibilityLabel="Ask Dibby anything"
+                  returnKeyType="send"
+                  submitBehavior="blurAndSubmit"
+                  onSubmitEditing={() => typed.trim() && run({ kind: "auto", text: typed, refines: [], skip: [] })}
+                  className="min-w-0 flex-1 border-b-2 border-primary-base py-2 font-title text-[22px] leading-[28px] text-text-strong-950"
+                />
+                <Button.Root iconOnly accessibilityLabel="Ask" disabled={!typed.trim()} onPress={() => run({ kind: "auto", text: typed, refines: [], skip: [] })}>
+                  <Button.Icon name="arrow-up-line" />
+                </Button.Root>
+              </View>
+              <Text className="text-label-sm text-text-sub-600">Or tap one</Text>
               {menu.asks.map((a) => (
                 <Option
                   key={a.kind}
@@ -186,19 +207,6 @@ export default function AskDibby() {
                   onPress={() => run({ kind: a.kind, text: typed, refines: [], skip: [] })}
                 />
               ))}
-              <View className="gap-1 pt-2">
-                <Text className="text-label-sm text-text-sub-600">Anything to add? (optional)</Text>
-                <TextInput
-                  value={typed}
-                  onChangeText={setTyped}
-                  placeholder="Cheap and close to Central"
-                  maxLength={300}
-                  selectionColor={caret}
-                  accessibilityLabel="Anything to add"
-                  className="border-b-2 border-primary-base py-2 font-title text-[22px] leading-[28px] text-text-strong-950"
-                />
-                <Text className="text-paragraph-sm text-text-soft-400">Then tap what you&rsquo;re after.</Text>
-              </View>
             </Animated.View>
           ) : null
         ) : screen.at === "thinking" ? (

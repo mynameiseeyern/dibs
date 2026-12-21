@@ -27,6 +27,13 @@ describe("Ask Dibby", () => {
     expect(menuAsks(s)).toEqual(["pick", "spots", "day", "nudge"]);
     expect(asksFor(s)).toContain("catch_up");
   });
+  it("never puts freeform on the menu", () => {
+    for (const status of ["voting", "locked", "wrapped"] as const) {
+      const all = asksFor({ status, options: 3, room: true, v2: true, dayPoll: true, toReply: 2 });
+      expect(all).not.toContain("auto");
+      expect(all).not.toContain("answer");
+    }
+  });
   it("never offers old app versions a request they can't draw", () => {
     for (const status of ["voting", "locked", "wrapped"] as const) {
       expect(asksFor({ status, options: 3, room: true }).every((k) => ["spots", "pick", "catch_up"].includes(k))).toBe(true);

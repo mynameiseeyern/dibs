@@ -1,12 +1,12 @@
 import "server-only";
 import { revalidatePath } from "next/cache";
 import type { AskDibbyAnswer, AskDibbyMenu } from "@dibs/shared/api";
-import { ASK_COPY, ASK_KINDS, REFINES, REFINES_FOR, askText, asksFor, canAct, canAsk, canNudge, listOf, logLine, menuAsks, type AskKind, type AskState, type Refine } from "@dibs/shared/ask-dibby";
+import { ASK_COPY, ASK_KINDS, FREEFORM, REFINES, REFINES_FOR, askText, asksFor, canAct, canAsk, canNudge, listOf, logLine, menuAsks, type AskKind, type AskState, type Refine } from "@dibs/shared/ask-dibby";
 import { rankTimes, startOnDay } from "@dibs/shared/when";
 import { planAccess } from "@dibs/shared/plans";
 import { isGone } from "@dibs/shared/remove-member";
 import { isFiltered } from "@dibs/shared/moderation";
-import { asSearchMemo, catchUp, groupChatMessage, pickOne, suggestMore } from "./dibby";
+import { answerPlan, asSearchMemo, catchUp, groupChatMessage, pickOne, routeAsk, suggestMore } from "./dibby";
 import { areaChoices } from "./area";
 import { crewBrief } from "./crew-memory";
 import { crews } from "./crews";
@@ -57,7 +57,7 @@ export async function askMenu(slug: string, { v2 = false }: { v2?: boolean } = {
     return { can_ask: false, note, asks: [] };
   }
   const kinds = menuAsks(await stateOf(view, v2));
-  return { can_ask: kinds.length > 0, note: kinds.length ? null : "This plan's been called off.", asks: kinds.map((k) => ({ kind: k, ...ASK_COPY[k] })) };
+  return { can_ask: kinds.length > 0, note: kinds.length ? null : "This plan's been called off.", asks: kinds.filter((k): k is Exclude<AskKind, "auto"> => k !== "auto").map((k) => ({ kind: k, ...ASK_COPY[k] })) };
 }
 
 export interface AskInput {
@@ -81,20 +81,31 @@ export async function ask(slug: string, input: AskInput): Promise<AskDibbyAnswer
   if (!canAsk(me) || !view.me) return { error: "Say you're going (with your email added) to ask Dibby.", status: 403 };
   // Nothing goes to the AI without their OK (App Store 5.1.2(i)); the app asks first.
   if (input.ai_consent !== true) return { error: "Dibby needs your OK before it reads this. Tap Allow when it asks.", status: 403 };
-  const kind = (ASK_KINDS as readonly unknown[]).includes(input.kind) ? (input.kind as AskKind) : null;
-  if (!kind) return { error: "Dibby doesn't know that one yet.", status: 400 };
+  const asked = (ASK_KINDS as readonly unknown[]).includes(input.kind) ? (input.kind as AskKind) : null;
+  if (!asked) return { error: "Dibby doesn't know that one yet.", status: 400 };
   // These are read straight off the plan, so they work without the AI.
-  if (!(["know", "day", "next"] as AskKind[]).includes(kind) && !process.env.ANTHROPIC_API_KEY) return { error: "Dibby isn't switched on yet.", status: 503 };
+  if (!(["know", "day", "next"] as AskKind[]).includes(asked) && !process.env.ANTHROPIC_API_KEY) return { error: "Dibby isn't switched on yet.", status: 503 };
   const typed = str(input.text, 300);
   if (isFiltered(typed)) return { error: "Dibby can't help with that one.", status: 400 };
   const refines = strs(input.refines).filter((r): r is Refine => (REFINES as readonly string[]).includes(r));
   const options = await store.listOptions(view.plan.id);
-  if (!asksFor(await stateOf(view, true)).includes(kind)) {
-    return { error: kind === "catch_up" ? "This plan's been called off." : "That's not one for where the plan's at now.", status: 409 };
+  const offered = asksFor(await stateOf(view, true));
+  if (view.plan.status === "cancelled") return { error: "This plan's been called off.", status: 409 };
+
+  let kind = asked;
+  if (FREEFORM.includes(asked)) {
+    // Freeform: Dibby works out which request fits what they typed, or answers it from the plan.
+    if (!typed) return { error: "Type what you're after first.", status: 400 };
+    if (asked === "auto") {
+      const routed = await routeAsk(typed, offered.map((k) => ({ kind: k, hint: ROUTE_HINT[k] })));
+      kind = (offered as string[]).includes(routed) ? (routed as AskKind) : "answer";
+    }
+  } else if (!offered.includes(kind)) {
+    return { error: "That's not one for where the plan's at now.", status: 409 };
   }
 
   // Counted for /admin/usage like an @dibby message: charged to whoever asked.
-  await track({ name: "dibby_asked", planId: view.plan.id, userId: view.me.user_id, props: { kind, member: view.me.id } });
+  await track({ name: "dibby_asked", planId: view.plan.id, userId: view.me.user_id, props: { kind, member: view.me.id, freeform: asked === "auto" } });
 
   const text = askText(kind, typed, refines);
   try {
@@ -105,11 +116,56 @@ export async function ask(slug: string, input: AskInput): Promise<AskDibbyAnswer
     if (kind === "day") return await pickDay(view, strs(input.skip));
     if (kind === "nudge") return await nudgeRest(view, text);
     if (kind === "next") return await planNext(view, refines);
+    if (kind === "answer") return await planAnswer(view, typed);
     return await caughtUp(view);
   } catch (e) {
     report("ask dibby", e);
     return { error: "brb, Dibby's having a moment. Try again in a sec.", status: 502 };
   }
+}
+
+/** What each request does, for routing a freeform ask (`routeAsk`). */
+const ROUTE_HINT: Record<AskKind, string> = {
+  spots: "suggest new places to add to the vote (cheaper, closer, a kind of food, an area, more options)",
+  pick: "choose one place from what's already on the vote",
+  catch_up: "sum up where the plan's at",
+  know: "the essentials for the day: time, place, who's coming, what to wear or bring, directions",
+  share: "write a message to send to the group chat with the plan's link",
+  day: "choose the best day from people's answers",
+  nudge: "see who hasn't replied and nudge them",
+  next: "plan another one like this",
+  auto: "",
+  answer: "",
+};
+
+/**
+ * Anything else someone types (freeform): a question answered from the plan's facts, or, for
+ * something Dibby can't do, what they can do instead. Never the chat, the private note or money owed.
+ */
+async function planAnswer(view: View, typed: string): Promise<AskDibbyAnswer> {
+  const { plan, members } = view;
+  const going = members.filter((m) => m.rsvp === "in" && !m.waitlisted && !isGone(m)).map((m) => firstOf(m.display_name));
+  const facts = [
+    `Plan: ${plan.title}. Status: ${plan.status}.`,
+    `When: ${plan.starts_at ? formatWhen(plan.starts_at) : "not set yet"}.`,
+  ];
+  if (plan.status === "voting") {
+    const [options, votes] = await Promise.all([store.listOptions(plan.id), store.listVotes(plan.id)]);
+    facts.push(`Where: still voting. ${options.map((o) => `${o.label} (${votes.filter((v) => v.option_id === o.id).length} votes)`).join("; ") || "Nothing on the vote yet."}`);
+  } else {
+    facts.push(`Where: ${plan.venue_name ?? plan.area ?? "not set"}.`);
+  }
+  facts.push(`Going: ${going.join(", ") || "nobody yet"}. Spots: ${plan.capacity ?? "no limit"}. Waitlist: ${members.filter((m) => m.waitlisted).length}.`);
+  // Kit fields (dress code, meeting point…) are for everyone on the plan; the private note never goes.
+  const kit = await kitDetailFor(view);
+  for (const d of kit?.details ?? []) facts.push(`${d.label}: ${d.value}.`);
+  if (kit?.bring.length) facts.push(`Bring list: ${kit.bring.map((b) => `${b.label}${b.claimed_by ? ` (${b.claimed_by.name})` : " (nobody yet)"}`).join(", ")}.`);
+  const cant = [
+    plan.status !== "voting" ? "Adding places or changing the vote: the place is set, so a host can change it in Edit plan." : "",
+    "Booking or paying for anything: people do that themselves.",
+    "Messaging people: share the plan to the group chat from the plan page.",
+  ].filter(Boolean);
+  return { kind: "answer", line: await answerPlan(plan.vibe, facts, typed, cant), refines: [...REFINES_FOR.answer] };
 }
 
 /** Where the plan's at, for working out which requests fit. */

@@ -16,3 +16,8 @@
 .ask-message { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-2); padding: var(--space-4); border: 1px solid var(--stroke-soft-200); border-radius: var(--radius-lg); background: var(--bg-weak-50); }
 .ask-message p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 .ask-message__link { color: var(--text-sub-600); font-size: 14px; }
+
+/* Freeform (type anything, Dibby works out what you're after): the box and its send button, then the pills. */
+.ask-free { display: flex; align-items: flex-end; gap: var(--space-2); }
+.ask-free .pf-big { flex: 1; min-width: 0; }
+.ask-or { margin: var(--space-2) 0 0; }
