@@ -1,0 +1,47 @@
+# Puts the iOS version up for App Store review with the App Store Connect API, no browser needed
+# (Apple won't let you add a version from a phone). Run it by hand from the Actions tab →
+# "Submit iOS for review" → Run workflow, once "Build iOS for TestFlight" has finished and
+# TestFlight has processed the build.
+#
+# What goes on the version page comes from apps/mobile/store/app-store.json: edit it (What's new for
+# the new version under "versions"), merge, then run this. Leave Submit unticked to fill in the
+# page and check it first; tick it to send for review. It's always released manually.
+#
+# Needs three repo secrets, from an App Store Connect API key (Users and Access → Integrations →
+# App Store Connect API → Team Keys → +, access App Manager): ASC_KEY_ID, ASC_ISSUER_ID and
+# ASC_PRIVATE_KEY (the whole text of the .p8 file). See apps/mobile/scripts/asc-submit.mjs.
+name: Submit iOS for review
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version (leave empty for the one in apps/mobile/app.json)
+        type: string
+        required: false
+      submit:
+        description: Send it for review (unticked fills in the page only)
+        type: boolean
+        default: false
+
+concurrency:
+  group: submit-ios
+  cancel-in-progress: false
+
+jobs:
+  submit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Version page, copy, build and review notes
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          ASC_PRIVATE_KEY: ${{ secrets.ASC_PRIVATE_KEY }}
+        run: node apps/mobile/scripts/asc-submit.mjs ${{ inputs.version && format('--version {0}', inputs.version) || '' }} ${{ inputs.submit && '--submit' || '' }}
