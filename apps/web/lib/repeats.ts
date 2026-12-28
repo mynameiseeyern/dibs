@@ -170,6 +170,7 @@ export async function makeNext(r: Repeat, now = Date.now()): Promise<string | nu
   });
   const lastCrew = await crews.planCrew(last);
   await crews.setPlanCrew(plan.id, { crewId: r.crew_id, visibility: lastCrew.visibility });
+  if (last.scene) await store.updatePlan(plan.id, { scene: last.scene });
   if (last.capacity) await store.updatePlan(plan.id, { capacity: last.capacity });
 
   if (r.mode === "vote") {

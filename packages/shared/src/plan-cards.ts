@@ -1,7 +1,9 @@
 // The plan page's info cards (When, Where, Who, and the bill afterwards), like a station
 // departure board: one big fact each, a few plain lines, one number bottom right. Exactly one is
-// lit: whatever matters right now. The web (PlanCards.tsx) and the app (plan-cards.tsx) draw
+// lit: whatever matters right now. The lit one sits on a painted scene (scenes.ts), except the bill. The web (PlanCards.tsx) and the app (plan-cards.tsx) draw
 // what this says, so they always agree. Tested in plan-cards.test.ts.
+
+import { planOver } from "./scenes";
 
 const TZ = "Australia/Sydney";
 
@@ -13,6 +15,8 @@ export interface PlanInfoCard {
   /** The one big fact. */
   big: string;
   lines: string[];
+  /** The lines when it's over a scene, where there's less room: two at most. */
+  short: string[];
   /** Bottom right: a small label over a number. `arrow`: an arrow instead of the number (directions). */
   metric: string | null;
   num: string | null;
@@ -47,7 +51,12 @@ export interface PlanCardFacts {
 const day = (ms: number) =>
   Date.parse(`${new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(ms))}T00:00:00Z`) / 86_400_000;
 
-const card = (c: Pick<PlanInfoCard, "kind" | "label" | "big"> & Partial<PlanInfoCard>): PlanInfoCard => ({ lines: [], metric: null, num: null, arrow: false, ...c });
+const card = (c: Pick<PlanInfoCard, "kind" | "label" | "big"> & Partial<PlanInfoCard>): PlanInfoCard => ({ lines: [], short: brief(c.lines ?? []), metric: null, num: null, arrow: false, ...c });
+
+/** Two lines at most: both, or the first and how many more. */
+function brief(lines: string[]): string[] {
+  return lines.length <= 2 ? lines : [lines[0]!, `+${lines.length - 1} more`];
+}
 
 function whenCard(f: PlanCardFacts, now: number): PlanInfoCard {
   if (!f.starts_at) return card({ kind: "when", label: "When", big: "TBA", lines: ["Day still to", "be decided"] });
@@ -55,7 +64,9 @@ function whenCard(f: PlanCardFacts, now: number): PlanInfoCard {
   const say = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-AU", { timeZone: TZ, ...o }).format(at);
   const base = { kind: "when" as const, label: "When", big: say({ hour: "numeric", minute: "2-digit" }), lines: [say({ weekday: "long" }), say({ day: "numeric", month: "long" })] };
   const ms = at.getTime() - now;
-  if (f.status === "wrapped" || ms <= 0) return card(base);
+  // It's been: ask how it went, instead of a countdown to nothing.
+  if (f.status === "wrapped" || planOver(f.starts_at, now)) return card({ kind: "when", label: ms <= 0 ? `That was ${say({ weekday: "long" })}` : "All wrapped up", big: "How was it?", lines: [say({ day: "numeric", month: "long" })] });
+  if (ms <= 0) return card({ ...base, metric: "On", num: "Now" });
   const days = day(at.getTime()) - day(now);
   if (days > 0) return card({ ...base, metric: days === 1 ? "Day to go" : "Days to go", num: String(days) });
   const hours = Math.round(ms / 3_600_000);
@@ -75,14 +86,17 @@ function whereCard(f: PlanCardFacts): PlanInfoCard {
   const ranked = [...f.options].sort((a, b) => b.votes - a.votes);
   const voted = { metric: "Voted", num: `${f.voters} of ${f.voter_total}` };
   // Your turn: say so, with the places as the stops.
-  if (f.can_vote && !f.options.some((o) => o.mine)) return card({ ...base, big: "Vote now", lines: names(ranked.map((o) => o.label)), ...voted });
+  if (f.can_vote && !f.options.some((o) => o.mine)) return card({ ...base, big: "Vote now", ...stops(ranked), ...voted });
   const first = ranked[0]!;
   const top = first.votes;
   const leaders = ranked.filter((o) => o.votes === top);
-  if (top === 0) return card({ ...base, big: "Up for a vote", lines: names(ranked.map((o) => o.label)), ...voted });
-  if (leaders.length > 1) return card({ ...base, big: "It's a tie", lines: names(leaders.map((o) => o.label)), ...voted });
+  if (top === 0) return card({ ...base, big: "Up for a vote", ...stops(ranked), ...voted });
+  if (leaders.length > 1) return card({ ...base, big: "It's a tie", ...stops(leaders), ...voted });
   return card({ ...base, big: first.label, lines: ["Ahead so far"], ...voted });
 }
+
+/** Places as the stops on the board. */
+const stops = (o: { label: string }[]) => ({ lines: names(o.map((x) => x.label)), short: brief(o.map((x) => x.label)) });
 
 /** Up to four lines: four names, or three and "+N more". */
 function names(all: string[]): string[] {
@@ -97,6 +111,12 @@ function whoCard(f: PlanCardFacts): PlanInfoCard {
   const left = Math.max(f.capacity - f.going, 0);
   if (left === 0) return card({ ...base, big, ...(f.waiting ? { metric: "Waiting", num: String(f.waiting) } : { metric: "Spots", num: "Full" }) });
   return card({ ...base, big, metric: left === 1 ? "Spot left" : "Spots left", num: String(left) });
+}
+
+/** Who's number as a few words, for when the faces take the bottom of the card: "1 spot left". */
+export function spots(c: PlanInfoCard): string | null {
+  if (c.kind !== "who" || !c.metric) return null;
+  return c.num === "Full" ? "Full" : `${c.num} ${c.metric.toLowerCase()}`;
 }
 
 function billCard(b: NonNullable<PlanCardFacts["bill"]>): PlanInfoCard | null {

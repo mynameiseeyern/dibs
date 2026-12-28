@@ -9,7 +9,7 @@
 /* One lit card across the top, the rest side by side under it. */
 .info-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .info-card {
-  all: unset; box-sizing: border-box; min-width: 0; min-height: 212px; padding: var(--space-4); border-radius: 24px;
+  all: unset; box-sizing: border-box; min-width: 0; min-height: 164px; padding: var(--space-4); border-radius: 24px;
   border: 1px solid var(--stroke-soft-200); background: var(--bg-white-0); color: var(--text-strong-950);
   display: flex; flex-direction: column; justify-content: space-between; gap: var(--space-4);
   transition: transform 160ms cubic-bezier(.34, 1.56, .64, 1); -webkit-tap-highlight-color: transparent;
@@ -33,6 +33,31 @@ a.info-card:active, button.info-card:active { transform: scale(0.97); }
 .info-card__arrow { font-size: 36px; line-height: 36px; margin-right: -4px; color: var(--text-strong-950); }
 .info-card--lit .info-card__metric strong { font-size: 52px; line-height: 52px; }
 .info-card--lit :is(.info-card__label, .info-card__lines, .info-card__lines *, .info-card__metric, .info-card__metric strong, .info-card__arrow) { color: var(--static-white); }
+
+/* The lit card's painted scene. The picture's 358 by 300 at any width, and so are the words: --u is
+   one of its pixels, never more than a real one, so they stay clear of the drawing on a small phone. */
+.info-card--scene { --u: min(1px, 100cqw / 358); grid-column: 1 / -1; position: relative; min-height: 0; padding: 0; border: 0; overflow: hidden; }
+.info-cards { container-type: inline-size; }
+.info-card__words { position: relative; display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); aspect-ratio: 358 / 300; padding: calc(18 * var(--u)) calc(20 * var(--u)); }
+.info-card--scene :is(.info-card__label, .info-card__lines, .info-card__lines *, .info-card__metric, .info-card__metric *) { color: inherit; }
+.info-card--scene .info-card__label, .info-card--scene .info-card__metric { font-size: calc(14 * var(--u)); line-height: calc(20 * var(--u)); }
+.info-card--scene .info-card__big, .info-card--scene .info-card__metric strong { font-size: calc(44 * var(--u)); line-height: calc(50 * var(--u)); }
+.info-card--scene .info-card__big--long { font-size: calc(30 * var(--u)); line-height: calc(34 * var(--u)); -webkit-line-clamp: 2; }
+.info-card--scene .info-card__metric .info-card__num--long { font-size: calc(30 * var(--u)); line-height: calc(34 * var(--u)); }
+.info-card--scene .info-card__lines { font-size: calc(16 * var(--u)); line-height: calc(22 * var(--u)); }
+.info-card--scene .info-card__lines > span { -webkit-line-clamp: 1; }
+.plan-scene { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.plan-scene > svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.plan-scene__dibby { position: absolute; display: block; }
+.plan-scene__dibby img { display: block; width: 100%; height: 100%; }
+/* Once, as the page opens: Dibby springs up, then a window lights (or a balloon goes up) for each person. */
+@media (prefers-reduced-motion: no-preference) {
+  .plan-scene--pop .plan-scene__dibby { animation: scene-up 500ms cubic-bezier(.34, 1.56, .64, 1) 100ms both; }
+  .plan-scene--pop .scene-one { animation: scene-on 250ms cubic-bezier(.2, 0, 0, 1) both; }
+}
+@keyframes scene-up { from { transform: translateY(45%); opacity: 0; } 40% { opacity: 1; } }
+@keyframes scene-on { from { opacity: 0; } }
+
 .info-cards__sheet { max-height: 60vh; overflow-y: auto; margin: 0 calc(-1 * var(--space-4)); padding: 0 var(--space-4); }
 @media (max-width: 359px) { .info-card__metric strong { font-size: 28px; } .info-card--lit .info-card__big, .info-card--lit .info-card__metric strong { font-size: 36px; line-height: 42px; } }
 
@@ -53,3 +78,16 @@ button.plan-row__end { border: 0; background: none; cursor: pointer; min-height:
 .plan-buttons { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; }
 
 @media (prefers-reduced-motion: reduce) { .info-card { transition: none; } }
+
+/* Edit plan's scene picker (manage/ScenePick.tsx). */
+.scene-pick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); max-height: 60vh; overflow-y: auto; margin: -4px; padding: 4px; }
+.scene-pick > label { position: relative; display: flex; flex-direction: column; gap: 6px; cursor: pointer; }
+.scene-pick__match { grid-column: 1 / -1; }
+.scene-pick__art { position: relative; display: block; aspect-ratio: 358 / 300; border-radius: var(--radius-md); overflow: hidden; }
+.scene-pick__match .scene-pick__art { aspect-ratio: 358 / 190; }
+.scene-pick__match .plan-scene { inset: auto 0 0; aspect-ratio: 358 / 300; }
+.scene-pick input:checked + .scene-pick__art { box-shadow: 0 0 0 2px var(--bg-white-0), 0 0 0 4px var(--primary-base); }
+.scene-pick input:focus-visible + .scene-pick__art { outline: 2px solid var(--focus-ring); outline-offset: 5px; }
+.scene-pick__label { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-2); min-height: 24px; color: var(--text-strong-950); }
+.scene-pick__label small { display: block; font: 400 12px/18px var(--font-sans); color: var(--text-sub-600); }
+.scene-pick__label .db-icon { font-size: 18px; color: var(--primary-dark); }

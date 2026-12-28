@@ -1,5 +1,6 @@
 "use server";
 
+import { isScene } from "@dibs/shared/scenes";
 import { FILTERED_NOTE, isFiltered } from "@dibs/shared/moderation";
 import { receipts } from "@/lib/receipts";
 import { FORMER_MEMBER, MAX_SPOTS, MIN_SPOTS, canDeletePlan, hostBlock } from "@dibs/shared/plans";
@@ -92,6 +93,24 @@ export async function setCategory(slug: string, raw: string): Promise<Result & {
   revalidatePath(`/p/${slug}`);
   revalidatePath(`/p/${slug}/manage`);
   return { turnedOn: change.turnedOn };
+}
+
+/** The painted scene on the plan page. "" goes back to matching the plan. Only looks, so nobody's told. */
+export async function setScene(slug: string, raw: string): Promise<Result> {
+  const view = await editable(slug);
+  if (!isView(view)) return view;
+  if (raw && !isScene(raw)) return { error: "Pick one of the scenes." };
+  const scene = raw || null;
+  if (scene === (view.plan.scene ?? null)) return {};
+  try {
+    await store.updatePlan(view.plan.id, { scene });
+  } catch (e) {
+    console.error("setScene", e);
+    return { error: "Couldn't save that. Give it another go in a bit." };
+  }
+  revalidatePath(`/p/${slug}`);
+  revalidatePath(`/p/${slug}/manage`);
+  return {};
 }
 
 const listAnd = (xs: string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);

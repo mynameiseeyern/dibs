@@ -6,6 +6,7 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { latestLine } from "@dibs/shared/activity";
 import type { PlanDetail } from "@dibs/shared/api";
 import { planCards } from "@dibs/shared/plan-cards";
+import { planOver, planScene } from "@dibs/shared/scenes";
 import { RSVP_LABEL, shareText } from "@dibs/shared/plans";
 import { splitLeaders, voteStep } from "@dibs/shared/votes";
 import * as Card from "@/components/dibby/card";
@@ -121,8 +122,14 @@ function Plan({ slug, detail, apply, refresh }: { slug: string; detail: PlanDeta
     waiting: (going ?? []).filter((g) => g.waitlisted).length,
     bill: detail.bills?.card ?? null,
   });
+  // Faces for Who. Once it's wrapped the server only says who came by first name, so match them up, or show the names.
+  const inNow = (going ?? []).filter((g) => !g.waitlisted && g.rsvp !== "out" && g.rsvp !== "maybe");
+  const cameNow = came?.flatMap((n) => inNow.find((g) => g.name.split(" ")[0] === n) ?? []);
+  const faces = !cameNow ? inNow : cameNow.length === came!.length ? cameNow : [];
+  const over = planOver(plan.starts_at);
+  const scene = planScene({ scene: detail.scene, category: plan.category, title: plan.title, starts_at: plan.starts_at, going: plan.going, wrapped });
   const press = {
-    when: detail.when || detail.when_range ? () => goTo("when") : detail.calendar ? () => setCalendarOpen(true) : undefined,
+    when: over && detail.bills?.wrap === "ready" ? () => router.push(`/p/${slug}/wrap`) : detail.when || detail.when_range ? () => goTo("when") : detail.calendar ? () => setCalendarOpen(true) : undefined,
     where: detail.directions ? () => void Linking.openURL(detail.directions!) : plan.status === "voting" && detail.vote ? () => goTo("vote") : undefined,
     who: going?.length ? () => setWhoOpen(true) : undefined,
     bill: () => router.push(`/p/${slug}/bills`),
@@ -144,8 +151,8 @@ function Plan({ slug, detail, apply, refresh }: { slug: string; detail: PlanDeta
           <View className="gap-5">
             <View className="flex-row gap-2">
               <View className="flex-1 gap-1">
-                <StatusPill tone={wrapped ? "primary" : locked ? "success" : "warning"} icon={wrapped ? "flag-line" : locked ? "lock-2-line" : "time-line"}>
-                  {wrapped ? "Wrapped" : locked ? "Locked in" : detail.vote?.closes ? `Voting · closes ${detail.vote.closes}` : "Voting"}
+                <StatusPill tone={wrapped ? "primary" : locked ? (over ? "faded" : "success") : "warning"} icon={wrapped ? "flag-line" : locked ? (over ? "check-line" : "lock-2-line") : "time-line"}>
+                  {wrapped ? "Wrapped" : locked ? (over ? "Done" : "Locked in") : detail.vote?.closes ? `Voting · closes ${detail.vote.closes}` : "Voting"}
                 </StatusPill>
                 <Text accessibilityRole="header" className="pt-1 text-title-h3 text-text-strong-950">
                   {plan.title}
@@ -155,7 +162,7 @@ function Plan({ slug, detail, apply, refresh }: { slug: string; detail: PlanDeta
               </View>
               {menu}
             </View>
-            <PlanCards {...cards} onPress={press} byDibby={Boolean(plan.place && detail.place_by_dibby)} />
+            <PlanCards {...cards} scene={scene} faces={faces} onPress={press} byDibby={Boolean(plan.place && detail.place_by_dibby)} />
             <PlanRows>
               {[
                 iAmIn && canAnswer ? (
@@ -168,7 +175,7 @@ function Plan({ slug, detail, apply, refresh }: { slug: string; detail: PlanDeta
                     ) : null}
                   </View>
                 ) : null,
-                detail.calendar ? <PlanRow key="cal" icon="calendar-line" text="Add to calendar" onPress={() => setCalendarOpen(true)} /> : null,
+                detail.calendar && !over ? <PlanRow key="cal" icon="calendar-line" text="Add to calendar" onPress={() => setCalendarOpen(true)} /> : null,
                 latest ? <PlanRow key="activity" icon="pulse-line" text={latest} end={detail.unread ? `${detail.unread} new` : "Activity"} label={`Activity: ${latest}${detail.unread ? `, ${detail.unread} new` : ""}`} onPress={() => router.push(`/p/${slug}/chat`)} /> : null,
               ]}
             </PlanRows>

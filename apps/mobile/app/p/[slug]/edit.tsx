@@ -1,10 +1,11 @@
 import type { ComponentRef } from "react";
 import { Children, Fragment, isValidElement, useCallback, useState, type ReactNode } from "react";
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, View } from "react-native";
+import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, useWindowDimensions, View } from "react-native";
 import { useFocusOnOpen } from "@/lib/use-focus-on-open";
 import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import type { PlanEditRequest, PlanEditState } from "@dibs/shared/api";
+import { isScene, matchScene, SCENES, sceneLabel, skyAt, type SceneId } from "@dibs/shared/scenes";
 import { TIME_PRESETS } from "@dibs/shared/daypart";
 import { DIBBY_VOLUMES, MAX_SPOTS, MIN_SPOTS, PLAN_EXTRAS, VIBES } from "@dibs/shared/plans";
 import * as Button from "@/components/ui/button";
@@ -22,11 +23,12 @@ import { PlacePicker } from "@/components/dibby/place";
 import { TypeRow } from "@/components/dibby/type-row";
 import { RepeatRow } from "@/components/dibby/repeat-row";
 import { KitEdit } from "@/components/dibby/kit-edit";
+import { PlanScene } from "@/components/dibby/plan-scene";
 import { TopBar } from "@/components/dibby/top-bar";
 import { editPlan, getPlanEdit } from "@/lib/api";
 import { timeLabel } from "@/lib/when-words";
 
-type Sheet = "title" | "category" | "description" | "when" | "where" | "deadline" | "spots" | "vibe" | "volume" | null;
+type Sheet = "title" | "category" | "description" | "scene" | "when" | "where" | "deadline" | "spots" | "vibe" | "volume" | null;
 const DESCRIPTION_MAX = 500;
 
 /** Sydney wall clock for an ISO time: { ymd: "2026-12-04", hhmm: "19:00" }. */
@@ -120,6 +122,7 @@ export default function EditPlan() {
               <Row label="Name" value={state.title} onPress={() => setSheet("title")} />
               <Row label="Category" value={state.category ?? "None"} onPress={() => setSheet("category")} />
               <Row label="Details" value={state.description ? state.description.replace(/\s+/g, " ") : "None"} onPress={() => setSheet("description")} />
+              {state.scene !== undefined ? <Row label="Scene" value={isScene(state.scene) ? sceneLabel(state.scene) : "Matches the plan"} onPress={() => setSheet("scene")} /> : null}
               <Row label="When" value={state.when_label ?? "To be decided"} onPress={() => setSheet("when")} />
               <Row label="Where" value={where} onPress={() => setSheet("where")} />
               {voting ? <Row label="Vote closes" value={state.deadline_label ?? "When you lock it in"} onPress={() => setSheet("deadline")} /> : null}
@@ -198,6 +201,7 @@ export default function EditPlan() {
         onClose={close}
         onSave={async (v) => (await save({ field: "description", value: v }, "Saved")) && close()}
       />
+      <SceneSheet open={sheet === "scene"} state={state} busy={busy} onClose={close} onPick={(v) => save({ field: "scene", value: v })} />
       <WhenSheet
         open={sheet === "when"}
         title="When"
@@ -385,6 +389,59 @@ function CategorySheet({ open, initial, options, busy, onClose, onSave }: { open
           </Input.Wrapper>
         </Input.Root>
       </View>
+    </SheetShell>
+  );
+}
+
+/** The plan page's painted scene (the web's manage/ScenePick.tsx): each one small, with this plan's sky and crew. Saves as you tap. */
+function SceneSheet({ open, state, busy, onClose, onPick }: { open: boolean; state: PlanEditState; busy: boolean; onClose: () => void; onPick: (v: string) => void }) {
+  const { height } = useWindowDimensions();
+  const match = matchScene(state.category, state.title);
+  const look = (id: SceneId) => ({ id, sky: skyAt(state.starts_at), going: Math.max(state.going, 3), over: false });
+  const tile = (value: string, id: SceneId, label: string, note?: string) => {
+    const on = (state.scene ?? "") === value;
+    return (
+      <Pressable
+        key={value}
+        accessibilityRole="radio"
+        accessibilityState={{ selected: on }}
+        accessibilityLabel={[label, note].filter(Boolean).join(", ")}
+        onPress={() => !on && !busy && onPick(value)}
+        className={`gap-1.5 active:opacity-80 ${value ? "w-[48%]" : "w-full"}`}
+      >
+        <View className={`rounded-[20px] border-2 p-0.5 ${on ? "border-primary-base" : "border-transparent"}`}>
+          <View className="justify-end overflow-hidden rounded-md" style={{ aspectRatio: 358 / (value ? 300 : 190) }}>
+            <View className="w-full" style={{ aspectRatio: 358 / 300 }}>
+              <PlanScene scene={look(id)} />
+            </View>
+          </View>
+        </View>
+        <View className="flex-row items-start gap-2 px-1">
+          <View className="flex-1">
+            <Text className="text-label-sm text-text-strong-950">{label}</Text>
+            {note ? <Text className="text-paragraph-xs text-text-sub-600">{note}</Text> : null}
+          </View>
+          {on ? <Icon name="check-line" className="text-[18px] leading-[20px] text-primary-dark" /> : null}
+        </View>
+      </Pressable>
+    );
+  };
+  return (
+    <SheetShell
+      open={open}
+      title="Scene"
+      hint="The picture on the plan page. It fills up as people say they're in."
+      onClose={onClose}
+      footer={
+        <Button.Root variant="neutral" mode="lighter" size="large" block onPress={onClose}>
+          Done
+        </Button.Root>
+      }
+    >
+      <ScrollView style={{ maxHeight: height * 0.55 }} contentContainerClassName="flex-row flex-wrap justify-between gap-y-4" accessibilityRole="radiogroup">
+        {tile("", match, "Match the plan", `${sceneLabel(match)} right now`)}
+        {SCENES.map((s) => tile(s.id, s.id, s.label))}
+      </ScrollView>
     </SheetShell>
   );
 }

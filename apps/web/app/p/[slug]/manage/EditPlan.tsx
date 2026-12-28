@@ -12,6 +12,8 @@ import * as Switch from "@/components/ui/switch";
 import { toast } from "@/components/ui/toast";
 import { useRouter } from "next/navigation";
 import { PlaceSection } from "./PlaceSection";
+import { ScenePick } from "./ScenePick";
+import { isScene, sceneLabel } from "@dibs/shared/scenes";
 import { CategoryPick } from "@/app/new/CategoryPick";
 import { DESCRIPTION_MAX, MAX_SPOTS, MIN_SPOTS, PLAN_EXTRAS, type PlanExtra } from "@dibs/shared/plans";
 import { MULTI_VOTES } from "@dibs/shared/votes";
@@ -29,6 +31,9 @@ export interface EditPlanProps {
   title: string;
   category: string | null;
   description: string | null;
+  /** The painted scene they picked, or null while it matches the plan. */
+  scene: string | null;
+  startsAt: string | null;
   /** The organiser's own categories (signed in), for the picker. */
   savedCategories: string[];
   signedIn: boolean;
@@ -59,6 +64,7 @@ export interface EditPlanProps {
     setTitle: (v: string) => Promise<Result>;
     /** `turnedOn`: what the new kind's kit switched on (ARV-156). */
     setCategory: (v: string) => Promise<Result & { turnedOn?: string[] }>;
+    setScene: (v: string) => Promise<Result>;
     setDescription: (v: string) => Promise<Result>;
     setWhen: (v: string) => Promise<Result>;
     setArea: (v: string) => Promise<Result>;
@@ -83,7 +89,7 @@ const VOLUME = {
   loud: { label: "Loud", hint: "Everything Normal does, up to five a day." },
 } as const;
 
-type SheetId = "title" | "category" | "description" | "when" | "where" | "deadline" | "spots" | "vibe" | "volume" | "cancel" | "delete";
+type SheetId = "title" | "category" | "description" | "scene" | "when" | "where" | "deadline" | "spots" | "vibe" | "volume" | "cancel" | "delete";
 
 /**
  * The edit screen as a settings list: each row shows the current value and opens a sheet to
@@ -115,6 +121,7 @@ export function EditPlan(p: EditPlanProps) {
         <Row label="Name" value={p.title} onOpen={() => setSheet("title")} />
         <Row label="Category" value={p.category ?? "None"} onOpen={() => setSheet("category")} />
         <Row label="Description" value={p.description ? p.description.replace(/\s+/g, " ") : "None"} onOpen={() => setSheet("description")} />
+        <Row label="Scene" value={isScene(p.scene) ? sceneLabel(p.scene) : "Matches the plan"} onOpen={() => setSheet("scene")} />
         <Row label="When" value={p.whenLabel ?? "To be decided"} onOpen={() => setSheet("when")} />
         <Row label="Where" value={whereValue} onOpen={() => setSheet("where")} />
         {voting && <Row label="Vote closes" value={p.deadlineLabel ?? "When you lock it in"} onOpen={() => setSheet("deadline")} />}
@@ -236,6 +243,22 @@ export function EditPlan(p: EditPlanProps) {
               />
               {voting && <AreaField area={p.area} save={p.actions.setArea} />}
             </div>
+          </Modal.Body>
+          <Modal.Footer>
+            <Modal.Close asChild>
+              <Button.Root variant="neutral" mode="lighter" size="large" block>
+                Done
+              </Button.Root>
+            </Modal.Close>
+          </Modal.Footer>
+        </Modal.Content>
+      </Modal.Root>
+
+      <Modal.Root open={sheet === "scene"} onOpenChange={(o) => !o && close()}>
+        <Modal.Content>
+          <Modal.Header title="Scene" description="The picture on the plan page. It fills up as people say they're in." />
+          <Modal.Body>
+            <ScenePick value={p.scene} category={p.category} title={p.title} startsAt={p.startsAt} going={p.going} save={p.actions.setScene} />
           </Modal.Body>
           <Modal.Footer>
             <Modal.Close asChild>

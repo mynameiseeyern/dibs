@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { planCards, type PlanCardFacts } from "./plan-cards";
+import { planCards, spots, type PlanCardFacts } from "./plan-cards";
 
 const NOW = Date.parse("2026-12-28T00:00:00Z"); // Mon 28 Dec, 11am Sydney
 const base: PlanCardFacts = {
@@ -23,7 +23,7 @@ describe("planCards", () => {
     expect(at("2026-12-29T08:00:00Z")).toMatchObject({ metric: "Day to go", num: "1" });
     expect(at("2026-12-28T08:00:00Z")).toMatchObject({ metric: "Hours to go", num: "8" });
     expect(at("2026-12-28T00:30:00Z")).toMatchObject({ metric: "Starting", num: "Soon" });
-    expect(at("2026-12-27T23:00:00Z")).toMatchObject({ metric: null, num: null });
+    expect(at("2026-12-27T23:00:00Z")).toMatchObject({ metric: "On", num: "Now" });
   });
   it("lights Where while voting, and asks for your vote", () => {
     const { lit, rest } = planCards({ ...voting, voters: 3, options: opts(["Mr Wong", 0, false], ["Din Tai Fung", 2, false]) }, NOW);
@@ -45,6 +45,7 @@ describe("planCards", () => {
     const who = (f: Partial<PlanCardFacts>) => planCards({ ...base, ...f }, NOW).rest[1];
     expect(who({ going: 6 })).toMatchObject({ metric: "Spots", num: "Full" });
     expect(who({ going: 6, waiting: 2 })).toMatchObject({ metric: "Waiting", num: "2" });
+    expect([{ going: 6 }, { going: 6, waiting: 2 }, { going: 5 }, { capacity: null }].map((f) => spots(who(f)!))).toEqual(["Full", "2 waiting", "1 spot left", null]);
     expect(who({ capacity: null })).toMatchObject({ metric: null, num: null });
   });
   it("lights the bill afterwards only while money's open for you", () => {

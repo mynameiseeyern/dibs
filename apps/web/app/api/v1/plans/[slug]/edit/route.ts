@@ -18,6 +18,7 @@ import {
   setMultiVote,
   setPlace,
   setPlusOnes,
+  setScene,
   setTitle,
   setVibe,
   setVoteDeadline,
@@ -65,6 +66,8 @@ async function apply(slug: string, body: Record<string, unknown>): Promise<{ err
       return setTitle(slug, str(v));
     case "category":
       return setCategory(slug, str(v));
+    case "scene":
+      return setScene(slug, str(v));
     case "description":
       return setDescription(slug, str(v));
     case "area":
@@ -126,6 +129,7 @@ async function editState(slug: string): Promise<PlanEditState | "missing" | "not
     title: plan.title,
     category: plan.category ?? null,
     description: plan.description ?? null,
+    scene: plan.scene ?? null,
     categories: [...new Set([...saved, ...PLAN_CATEGORIES.map((c) => c.label)])],
     extras_off: plan.extras_off ?? [],
     starts_at: plan.starts_at,

@@ -1,0 +1,27 @@
+// Generated from tokens.json by scripts/build-tokens.mjs. Do not edit by hand.
+
+export const scenePaints = {
+  ink: "#141216",
+  white: "#ffffff",
+  violet: "#6d4aff",
+  violetSoft: "#8a6dff",
+  violetDeep: "#4a2fd6",
+  violetDark: "#3420a3",
+  dusk: "#5530e0",
+  night: "#221d30",
+  night1: "#2c2540",
+  night2: "#3a3154",
+  night3: "#463a68",
+  night4: "#5b4c86",
+  nightWindow: "#1c1729",
+  lilac: "#dcd3ff",
+  sun: "#ffe7a8",
+  mint: "#bdf2d5",
+  peach: "#ffd1bd",
+  sky: "#c9e0ff",
+  coral: "#ffc4cf",
+  ivory: "#f3eee4",
+  leaf: "#7fd3a6",
+  grass: "#a5e6c1",
+  orange: "#ff9f1c",
+} as const;

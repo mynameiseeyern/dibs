@@ -152,3 +152,16 @@ ${roundRules.join("\n")}
 `;
 writeFileSync(join(root, "src", "tailwind-theme.css"), themeCss);
 console.log(`tailwind-theme.css: ${theme.length} theme values`);
+
+// The scene paints as code: the drawings are SVG strings made in packages/shared, which the web and
+// the app both draw, so they need the values, not CSS variables.
+const camel = (n) => n.replace(/-(\w)/g, (_, c) => c.toUpperCase());
+writeFileSync(
+  join(root, "src", "scene-paints.ts"),
+  `// Generated from tokens.json by scripts/build-tokens.mjs. Do not edit by hand.
+
+export const scenePaints = {
+${t.scene.tokens.map((x) => `  ${camel(x.name)}: "${x.value}",`).join("\n")}
+} as const;
+`
+);
