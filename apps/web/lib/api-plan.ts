@@ -28,6 +28,7 @@ import { dibbyPlaces, optionByDibby, venueByDibby } from "./dibby-places";
 import { splitPlanLink } from "./thread-links";
 import type { PlanView } from "./viewer";
 import { nudgeIfDue } from "./nudges";
+import { planOver } from "@dibs/shared/scenes";
 
 /** Runs `fn` as the app's person (sign-in, guest pass, or nobody yet), so plan actions see them. */
 export async function forApp<T>(req: Request, fn: () => Promise<T>): Promise<T> {
@@ -85,6 +86,8 @@ export async function planDetail(slug: string): Promise<PlanDetail | null> {
   const placeNames = new Map(options.filter((o) => o.place_id).map((o) => [o.place_id as string, o.label]));
   const picks = await dibbyPlaces(plan.id);
   const sharing = quickShareText(plan, members, me, `${siteUrl()}/p/${plan.slug}`);
+  // People in the plan, once it's locked in with a time, until it's been.
+  const calendarOn = Boolean(me) && plan.status === "locked" && canAddToCalendar(plan) && !planOver(plan.starts_at);
   const gate = await crewGate(plan, { userId: view.organiser?.id ?? null, onPlan: Boolean(me) });
   return {
     plan: { ...toPlanSummary(plan, members, formatShort(plan.starts_at)), share_text: await sharing },
@@ -96,12 +99,13 @@ export async function planDetail(slug: string): Promise<PlanDetail | null> {
     directions,
     // A typed-in place's address, under its name: only for people in the plan.
     address: me && plan.venue_name && !plan.venue_place_id ? (plan.venue_address ?? null) : null,
+    scene: plan.scene ?? null,
     place_by_dibby: Boolean(plan.venue_name) && venueByDibby(plan, options, picks),
-    // The web's Add to calendar: people in the plan, once it's locked in with a time.
-    calendar: me && plan.status === "locked" && canAddToCalendar(plan) ? `${siteUrl()}/p/${plan.slug}/calendar` : null,
+    // The web's Add to calendar.
+    calendar: calendarOn ? `${siteUrl()}/p/${plan.slug}/calendar` : null,
     // The same choices as the web's Add to calendar sheet.
     calendar_links:
-      me && plan.status === "locked" && canAddToCalendar(plan)
+      calendarOn
         ? {
             google: googleCalendarLink(plan, `${siteUrl()}/p/${plan.slug}`),
             outlook: outlookCalendarLink(plan, `${siteUrl()}/p/${plan.slug}`),

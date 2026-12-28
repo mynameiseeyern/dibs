@@ -204,6 +204,8 @@ export interface PlanDetail {
   directions?: string | null;
   /** A typed-in place's address (people in the plan only), shown under its name. */
   address?: string | null;
+  /** The painted scene a host picked (scenes.ts). Null: it matches the plan. Missing on older servers. */
+  scene?: string | null;
   /** The set place is one Dibby put forward: "Picked by Dibby" under it. Missing on older servers. */
   place_by_dibby?: boolean;
   /** An .ics for the plan (people in the plan, locked in with a time): opening it adds it to the calendar. */
@@ -402,6 +404,8 @@ export interface PlanEditState {
   title: string;
   category: string | null;
   description: string | null;
+  /** The painted scene they picked. Null: it matches the plan. Missing on older servers, which can't change it. */
+  scene?: string | null;
   /** Category suggestions: the organiser's own, then the defaults. */
   categories: string[];
   /** Extras switched off on this plan (chat, photos, bills, recap). */
@@ -432,6 +436,8 @@ export interface PlanEditState {
 export type PlanEditRequest =
   | { field: "title" | "category" | "description" | "area"; value: string }
   | { field: "when" | "vote_deadline"; value: string }
+  /** A `SceneId`, or "" to match the plan. */
+  | { field: "scene"; value: string }
   | { field: "capacity"; value: number | null }
   | { field: "plus_ones" | "multi_vote"; value: boolean }
   | { field: "extra"; value: { extra: string; on: boolean } }

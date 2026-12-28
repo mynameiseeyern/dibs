@@ -1,4 +1,5 @@
 import type { Plan } from "@dibs/shared/types";
+import { planOver } from "@dibs/shared/scenes";
 import { formatShort } from "./time";
 
 /** The status chip for a plan: same words and colours on the plan page and Your plans. */
@@ -7,6 +8,8 @@ export function planStatus(plan: Plan): { label: string; tone: "warning" | "succ
     case "voting":
       return { label: plan.vote_deadline ? `Voting · closes ${formatShort(plan.vote_deadline)}` : "Voting", tone: "warning", icon: "ri-time-line" };
     case "locked":
+      // It's been, and nobody's wrapped it up yet.
+      if (planOver(plan.starts_at)) return { label: "Done", tone: "faded", icon: "ri-check-line" };
       return { label: "Locked in", tone: "success", icon: "ri-lock-2-line" };
     case "wrapped":
       return { label: "Wrapped", tone: "primary", icon: "ri-flag-line" };

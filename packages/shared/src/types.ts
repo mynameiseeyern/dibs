@@ -37,6 +37,8 @@ export interface Plan {
   dibby_volume: DibbyVolume;
   /** Optional label ("Food", "Run", or one the organiser made up). */
   category: string | null;
+  /** The painted scene a host picked for the plan page (scenes.ts). Null, or missing on old rows: it matches the plan. */
+  scene?: string | null;
   /** Optional details from the organiser: what to bring, where to meet. Public like the title. */
   description: string | null;
   /** Extras the organiser switched off ("chat", "photos", "bills", "recap"). Empty: all on. */

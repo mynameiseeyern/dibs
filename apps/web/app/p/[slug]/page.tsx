@@ -55,6 +55,7 @@ import { loadRoll } from "@/lib/photos";
 import { askLog, canAsk, CATCH_UP_AFTER } from "@dibs/shared/ask-dibby";
 import { RemovePlusOne } from "./RemovePlusOne";
 import { planCards } from "@dibs/shared/plan-cards";
+import { planOver, planScene } from "@dibs/shared/scenes";
 import { latestLine } from "@dibs/shared/activity";
 import { screenFor } from "@/lib/moderation";
 import { WhenWorks } from "./WhenWorks";
@@ -170,7 +171,7 @@ export default async function PlanPage({ params, searchParams }: Props) {
   const hostedBy = isHost ? "Hosted by you" : host ? `Hosted by ${host.display_name.split(" ")[0]}` : null;
   // Directions: a place from the map, or a typed-in address for people in the plan.
   const directions = plan.venue_place_id && plan.venue_name ? mapsLink(plan.venue_place_id, plan.venue_name) : me && plan.venue_address ? mapsLink(null, plan.venue_address) : null;
-  const calendar = me && canAddToCalendar(plan) && plan.status === "locked";
+  const calendar = me && canAddToCalendar(plan) && plan.status === "locked" && !planOver(plan.starts_at);
   // New messages since they last opened the chat, for the badge on the Chat button.
   const unread = me ? unreadCount(me.dibby_muted ? messages.filter((m) => !m.auto) : messages, me) : 0;
   const voteOpen = plan.status === "voting";
@@ -216,6 +217,10 @@ export default async function PlanPage({ params, searchParams }: Props) {
           }
         : null,
   });
+
+  const scene = planScene({ scene: plan.scene, category: plan.category, title: plan.title, starts_at: plan.starts_at, going: inCount, wrapped });
+  // It's been, so When asks how it went: the host says who came, then everyone who did rates it.
+  const howWasIt = isHost && wrap === "ready" && planOver(plan.starts_at) ? `/p/${slug}/wrap` : wrapped && recapOn && me?.attended ? `/p/${slug}/recap` : null;
 
   // Share: pinned while the plan is still coming together; once it's locked it's one of the actions.
   const shareWords = await shareTextFor(plan, members, me, url);
@@ -401,19 +406,22 @@ export default async function PlanPage({ params, searchParams }: Props) {
             </div>
             <PlanCards
               {...cards}
+              scene={scene}
               links={{
                 ...(directions ? { where: { href: directions, external: true } } : voteOpen && seesWho ? { where: { href: "#vote" } } : {}),
                 ...(showWhen || range ? { when: { href: "#when" } } : isHost && !plan.starts_at && !wrapped ? { when: { href: `/p/${slug}/manage` } } : {}),
+                ...(howWasIt ? { when: { href: howWasIt } } : {}),
                 bill: { href: `/p/${slug}/bills` },
               }}
               extra={{
-                when: wrapped ? null : (
+                when: wrapped || planOver(plan.starts_at) ? null : (
                   <Suspense fallback={null}>
-                    <WeatherLine plan={plan} />
+                    <WeatherLine plan={plan} icon={cards.lit.kind === "when"} />
                   </Suspense>
                 ),
                 where: placeByDibby ? <PickedByDibby /> : null,
               }}
+              faces={!seesWho ? [] : wrapped ? came : going}
               who={seesWho ? peopleList : undefined}
               whoTitle={wrapped ? "Who came" : "Who’s going"}
               whoSummary={wrapped ? `${came.length} came` : whoSummary}
