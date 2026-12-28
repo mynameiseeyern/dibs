@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import * as Button from "@/components/ui/button";
 import * as Modal from "@/components/ui/modal";
 
@@ -12,11 +11,10 @@ export interface CalendarLinks {
 }
 
 /**
- * Add to calendar: one row on the plan page, and the choices in a bottom sheet (Apple opens the
- * .ics straight into its add-event sheet; the others open their own add-event page).
+ * Add to calendar: the choices in a bottom sheet (Apple opens the .ics straight into its add-event
+ * sheet; the others open their own add-event page). PlanTiles.tsx opens it.
  */
-export function AddToCalendar({ links }: { links: CalendarLinks }) {
-  const [open, setOpen] = useState(false);
+export function AddToCalendar({ links, open, setOpen }: { links: CalendarLinks; open: boolean; setOpen: (o: boolean) => void }) {
   const options = [
     { label: "Apple Calendar", icon: "ri-apple-fill", href: links.ics, external: false },
     { label: "Google Calendar", icon: "ri-google-fill", href: links.google, external: true },
@@ -26,11 +24,6 @@ export function AddToCalendar({ links }: { links: CalendarLinks }) {
   ];
 
   return (
-    <>
-      <button type="button" className="plan-row" onClick={() => setOpen(true)}>
-        <i className="ri-calendar-line db-icon" aria-hidden="true" />
-        <span className="plan-row__text">Add to calendar</span>
-      </button>
       <Modal.Root open={open} onOpenChange={setOpen}>
         <Modal.Content>
           <Modal.Header title="Add to calendar" />
@@ -48,6 +41,5 @@ export function AddToCalendar({ links }: { links: CalendarLinks }) {
           </ul>
         </Modal.Content>
       </Modal.Root>
-    </>
   );
 }

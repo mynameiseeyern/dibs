@@ -5,30 +5,18 @@ import * as Button from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { play } from "@/lib/feedback";
 
-/** Opens the share sheet (WhatsApp on most phones); falls back to a WhatsApp link, then copy. */
-export function ShareButton({
-  text: plain,
-  better,
-  url,
-  title,
-  label = "Share to the group chat",
-  quiet = false,
-  tone = "dibs",
-  onShare,
-}: {
+export interface ShareProps {
   text: string;
   /** The same words plus the forecast, once it's in. Never waited on: a tap before then shares `text`. */
   better?: Promise<string>;
   url: string;
   title: string;
-  label?: string;
-  /** Secondary style, for share moments that aren't the screen's main action. */
-  quiet?: boolean;
-  /** Lime ("dibs") is the one call-dibs moment per screen; violet when lime's already taken (attendees' I'm in). */
-  tone?: "dibs" | "primary";
   /** Counts the tap (a server action). Fire and forget: sharing never waits on it. */
   onShare?: () => Promise<void>;
-}) {
+}
+
+/** Opens the share sheet (WhatsApp on most phones); falls back to a WhatsApp link, then copy. */
+export function useShare({ text: plain, better, url, title, onShare }: ShareProps) {
   const [landed, setLanded] = useState<{ from: Promise<string>; text: string } | null>(null);
   useEffect(() => {
     let gone = false;
@@ -68,6 +56,22 @@ export function ShareButton({
     }
   }
 
+  return share;
+}
+
+export function ShareButton({
+  label = "Share to the group chat",
+  quiet = false,
+  tone = "dibs",
+  ...props
+}: ShareProps & {
+  label?: string;
+  /** Secondary style, for share moments that aren't the screen's main action. */
+  quiet?: boolean;
+  /** Lime ("dibs") is the one call-dibs moment per screen; violet when lime's already taken (attendees' I'm in). */
+  tone?: "dibs" | "primary";
+}) {
+  const share = useShare(props);
   return (
     <Button.Root
       type="button"

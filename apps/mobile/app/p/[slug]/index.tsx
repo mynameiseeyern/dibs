@@ -3,14 +3,16 @@ import { ActivityIndicator, Linking, Pressable, ScrollView, Share, Text, useWind
 import { router, useLocalSearchParams } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { latestLine } from "@dibs/shared/activity";
+import { latest as newest } from "@dibs/shared/activity";
 import type { PlanDetail } from "@dibs/shared/api";
 import { planCards } from "@dibs/shared/plan-cards";
 import { planOver, planScene } from "@dibs/shared/scenes";
 import { RSVP_LABEL, shareText } from "@dibs/shared/plans";
 import { splitLeaders, voteStep } from "@dibs/shared/votes";
 import * as Card from "@/components/dibby/card";
-import { PlanCards, PlanRow, PlanRows } from "@/components/dibby/plan-cards";
+import { NextCard } from "@/components/dibby/next-card";
+import { PlanCards } from "@/components/dibby/plan-cards";
+import { LatestRow, PlanTiles, type Tile } from "@/components/dibby/plan-tiles";
 import { StatusPill } from "@/components/dibby/status-pill";
 import { PlacePhoto, PlacePicker, PlaceSheet, placeLine, type PlacePick } from "@/components/dibby/place";
 import { PickedByDibby } from "@/components/dibby/picked-by-dibby";
@@ -101,7 +103,7 @@ function Plan({ slug, detail, apply, refresh }: { slug: string; detail: PlanDeta
   const canAnswer = Boolean(!off && !wrapped && me && (me.can_rsvp ?? !me.host));
   const canAsk = Boolean(me && !wrapped && (detail.can_ask_dibby ?? (me.access === "full" && me.canPost)));
   const came = wrapped ? (detail.came ?? null) : null;
-  const latest = chat ? latestLine(chat.messages) : null;
+  const latest = chat ? newest(chat.messages) : null;
   const goTo = (spot: "vote" | "when") => scroll.current?.scrollTo({ y: Math.max((spots.current[spot] ?? 0) - 16, 0), animated: true });
 
   // The info cards: When, Where, Who, and the bill afterwards, as the web works them out.
@@ -135,6 +137,13 @@ function Plan({ slug, detail, apply, refresh }: { slug: string; detail: PlanDeta
     bill: () => router.push(`/p/${slug}/bills`),
   };
 
+  // The four buttons under the cards. One that doesn't apply yet is left out.
+  const tiles: Tile[] = [];
+  if (iAmIn && canAnswer) tiles.push({ key: "in", icon: "check-line", label: "You're in", says: "You're in. Change your answer", on: true, expanded: changing, onPress: () => setChanging((c) => !c) });
+  tiles.push({ key: "share", icon: "share-forward-line", label: "Share", onPress: share });
+  if (detail.calendar) tiles.push({ key: "cal", icon: "calendar-line", label: "Calendar", says: "Add to calendar", onPress: () => setCalendarOpen(true) });
+  if (canAsk) tiles.push({ key: "ask", icon: "dibby", label: "Ask Dibby", onPress: () => router.push(`/p/${slug}/ask`) });
+
   // The card, for a called-off plan.
   const facts: PlanFact[] = [];
   const when = whenLong(plan.starts_at);
@@ -163,36 +172,14 @@ function Plan({ slug, detail, apply, refresh }: { slug: string; detail: PlanDeta
               {menu}
             </View>
             <PlanCards {...cards} scene={scene} faces={faces} onPress={press} byDibby={Boolean(plan.place && detail.place_by_dibby)} />
-            <PlanRows>
-              {[
-                iAmIn && canAnswer ? (
-                  <View key="in">
-                    <PlanRow tick text="You're in" end={changing ? "Done" : "Change"} onPress={() => setChanging((c) => !c)} />
-                    {changing ? (
-                      <View className="pb-4">
-                        <Answer slug={slug} detail={detail} apply={apply} />
-                      </View>
-                    ) : null}
-                  </View>
-                ) : null,
-                detail.calendar && !over ? <PlanRow key="cal" icon="calendar-line" text="Add to calendar" onPress={() => setCalendarOpen(true)} /> : null,
-                latest ? <PlanRow key="activity" icon="pulse-line" text={latest} end={detail.unread ? `${detail.unread} new` : "Activity"} label={`Activity: ${latest}${detail.unread ? `, ${detail.unread} new` : ""}`} onPress={() => router.push(`/p/${slug}/chat`)} /> : null,
-              ]}
-            </PlanRows>
-            {me && (locked || canAsk) ? (
-              <View className="flex-row gap-2.5">
-                {locked ? (
-                  <Button.Root className="flex-1" variant="neutral" mode="lighter" onPress={share}>
-                    Share
-                  </Button.Root>
-                ) : null}
-                {canAsk ? (
-                  <Button.Root className="flex-1" variant="neutral" mode="lighter" onPress={() => router.push(`/p/${slug}/ask`)}>
-                    Ask Dibby
-                  </Button.Root>
-                ) : null}
+            {detail.next ? <NextCard slug={slug} next={detail.next} share={share} apply={apply} refresh={refresh} /> : null}
+            {me && !wrapped && !over ? (
+              <View className="gap-4">
+                <PlanTiles tiles={tiles} />
+                {iAmIn && canAnswer && changing ? <Answer slug={slug} detail={detail} apply={apply} /> : null}
               </View>
             ) : null}
+            {latest ? <LatestRow line={latest.line} author={latest.from.author} colour={latest.from.colour} dibby={latest.from.kind === "dibby"} unread={detail.unread ?? 0} onPress={() => router.push(`/p/${slug}/chat`)} /> : null}
             {detail.calendar ? <CalendarSheet slug={slug} detail={detail} open={calendarOpen} onOpenChange={setCalendarOpen} /> : null}
           </View>
         ) : (
@@ -218,7 +205,7 @@ function Plan({ slug, detail, apply, refresh }: { slug: string; detail: PlanDeta
         {going && going.length ? <WhoSheet open={whoOpen} setOpen={setWhoOpen} slug={slug} going={going} others={detail.others ?? []} me={me?.name ?? null} going_count={plan.going} capacity={plan.capacity} canSetHosts={Boolean(me?.can_set_hosts)} apply={apply} onBlocked={refresh} /> : null}
 
         {!off ? <PlanKit slug={slug} detail={detail} /> : null}
-        <BillsEntry slug={slug} detail={detail} onCard={cards.lit.kind === "bill"} />
+        <BillsEntry slug={slug} detail={detail} onCard={cards.lit.kind === "bill"} wrapOnCard={detail.next?.kind === "wrap"} />
         {detail.when || detail.when_range ? (
           <View onLayout={(e) => void (spots.current.when = e.nativeEvent.layout.y)}>
             <WhenWorks slug={slug} detail={detail} apply={apply} />

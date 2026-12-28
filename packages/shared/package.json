@@ -15,6 +15,7 @@
     "./plan-types": "./src/plan-types.ts",
     "./plan-kits": "./src/plan-kits.ts",
     "./plan-cards": "./src/plan-cards.ts",
+    "./next-card": "./src/next-card.ts",
     "./scenes": "./src/scenes.ts",
     "./scene-art": "./src/scene-art.ts",
     "./repeats": "./src/repeats.ts",

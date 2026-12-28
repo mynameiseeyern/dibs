@@ -1,3 +1,4 @@
+import type { NextCard } from "./next-card";
 import { countIn } from "./plans";
 import type { HostBlock } from "./plans";
 import type { MonogramColour, Plan, PlanMember, PlanStatus } from "./types";
@@ -208,6 +209,8 @@ export interface PlanDetail {
   scene?: string | null;
   /** The set place is one Dibby put forward: "Picked by Dibby" under it. Missing on older servers. */
   place_by_dibby?: boolean;
+  /** The one thing to do next, as a card (next-card.ts). Null: nothing. Missing on older servers. */
+  next?: NextCard | null;
   /** An .ics for the plan (people in the plan, locked in with a time): opening it adds it to the calendar. */
   calendar?: string | null;
   /** With `calendar`: the plan on Google's and Outlook's own add-event pages, for people who don't use the phone's calendar. */

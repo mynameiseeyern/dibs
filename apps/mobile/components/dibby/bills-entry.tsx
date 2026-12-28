@@ -8,18 +8,19 @@ import { cn } from "@/utils/cn";
  * On the plan screen: wrap-up for hosts, and bills for people who came (the web's "Wrap it up"
  * and "Square up"). Hidden on servers from before bills came to the app.
  */
-export function BillsEntry({ slug, detail, onCard = false }: { slug: string; detail: PlanDetail; /** The Bill card is up, so skip the row that says the same. */ onCard?: boolean }) {
+export function BillsEntry({ slug, detail, onCard = false, wrapOnCard = false }: { /** "Who made it?" is up, which is the wrap-up. */ wrapOnCard?: boolean; slug: string; detail: PlanDetail; /** The Bill card is up, so skip the row that says the same. */ onCard?: boolean }) {
   const b = detail.bills;
   if (!b) return null;
   const rows: { key: string; icon: "receipt-line" | "user-add-line" | "wallet-3-line"; title: string; line: string; href: string; strong: boolean }[] = [];
-  if (b.wrap === "ready" || b.wrap === "early")
+  // Wrapping up early is in the plan's ⋯.
+  if (b.wrap === "ready" && !wrapOnCard)
     rows.push({
       key: "wrap",
       icon: "user-add-line",
-      title: b.wrap === "ready" ? "Wrap it up: who came?" : "Wrap it up early",
-      line: b.wrap === "ready" ? "Tick who came. Then bills, if anyone paid for something." : "It hasn't started yet. Wrapping up now ends it early.",
+      title: "Wrap it up: who came?",
+      line: "Tick who came. Then bills, if anyone paid for something.",
       href: `/p/${slug}/wrap`,
-      strong: b.wrap === "ready",
+      strong: true,
     });
   if (b.open && !onCard)
     rows.push({ key: "bills", icon: "wallet-3-line", title: "Bills", line: b.line ?? "See who's square.", href: `/p/${slug}/bills`, strong: Boolean(b.line && !b.line.startsWith("Paid for")) });

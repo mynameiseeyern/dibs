@@ -11,3 +11,9 @@ The top of a plan page: When, Where, Who, and the bill afterwards. Inspired by t
 - No icons, badges or extra colour on the plain cards. If there's nothing to say, say TBA or leave the line out.
 - What they say comes from `@dibs/shared/plan-cards`. Don't work it out in the screen.
 - Web: `apps/web/app/p/[slug]/PlanCards.tsx`. App: `apps/mobile/components/dibby/plan-cards.tsx`.
+
+## Under the cards
+
+- **Next card**: one crew-coloured card with the one thing to do next (violet to get people in, mint for the day, sun for afterwards), black text, one button. Lime only on "Send to the group chat" while it's just you. What it says comes from `@dibs/shared/next-card`.
+- **Tiles**: You're in, Share, Calendar, Ask Dibby. 60px, always in that order. Only your answer (mint) and Dibby have colour, so the card above stays the loudest thing.
+- **Latest**: one white row with whoever did it, and how many are new.

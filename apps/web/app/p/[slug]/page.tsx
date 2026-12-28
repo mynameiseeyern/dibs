@@ -6,19 +6,22 @@ import { isGone } from "@dibs/shared/remove-member";
 import { formatAud } from "@dibs/shared/bills";
 import { planCurrency } from "@dibs/shared/currencies";
 import type { PlanMember, Rsvp } from "@dibs/shared/types";
-import { PickedByDibby, Wordmark } from "@/components/Logo";
+import { DibbyMark, PickedByDibby, Wordmark } from "@/components/Logo";
 import { AccountButton } from "@/components/AccountButton";
 import { Suspense } from "react";
 import { WeatherLine } from "./Weather";
 import { PlanCards } from "./PlanCards";
-import { InRow } from "./InRow";
+import { NextCard } from "./NextCard";
+import { PlanTiles } from "./PlanTiles";
+import { nextCardFor } from "@/lib/next-card";
+import { actAction } from "./ask/actions";
+import { wrapUp } from "./bills/actions";
 import "./plan-top.css";
 import { RsvpPicker } from "./RsvpPicker";
 import { CohostCard } from "./CohostCard";
 import { HostMenu, type MergeTarget } from "./HostMenu";
 import { InAppBanner } from "@/components/InAppBanner";
 import { currentInApp } from "@/lib/inapp";
-import { AddToCalendar } from "./AddToCalendar";
 import { canAddToCalendar, googleCalendarLink, outlookCalendarLink } from "@/lib/calendar";
 import { Once } from "@/components/moments/Once";
 import { planStatus } from "@/lib/status";
@@ -56,7 +59,7 @@ import { askLog, canAsk, CATCH_UP_AFTER } from "@dibs/shared/ask-dibby";
 import { RemovePlusOne } from "./RemovePlusOne";
 import { planCards } from "@dibs/shared/plan-cards";
 import { planOver, planScene } from "@dibs/shared/scenes";
-import { latestLine } from "@dibs/shared/activity";
+import { latest as newest } from "@dibs/shared/activity";
 import { screenFor } from "@/lib/moderation";
 import { WhenWorks } from "./WhenWorks";
 import { RangeSetup, WhenRange } from "./WhenRange";
@@ -233,7 +236,8 @@ export default async function PlanPage({ params, searchParams }: Props) {
     better: shareWords.withWeather,
   };
 
-  const shareInStrip = Boolean(me) && lockedView;
+  // The one thing to do next, as a card.
+  const next = await nextCardFor(view, shareWords.text);
   // Locked in: the pinned button is the host's next job, if there is one (a time, then the wrap-up).
   const nextStep: { label: string; icon: string; href: string } | null =
     !lockedView || !isHost || cancelled
@@ -242,7 +246,7 @@ export default async function PlanPage({ params, searchParams }: Props) {
         ? times.length > 0
           ? { label: "Lock in a time", icon: "ri-calendar-check-line", href: "#when" }
           : { label: "Set the time", icon: "ri-calendar-line", href: `/p/${slug}/manage` }
-        : wrap === "ready"
+        : wrap === "ready" && next?.kind !== "wrap"
           ? { label: "Wrap it up: who came?", icon: "ri-flag-line", href: `/p/${slug}/wrap` }
           : null;
   // Ask Dibby (P-ARV-8): the people who can post in the chat.
@@ -252,12 +256,12 @@ export default async function PlanPage({ params, searchParams }: Props) {
   // The newest thing in Activity, in one line. Like the feed: nothing you reported, or from people you've blocked.
   const screen = chatOpen && me ? await screenFor(personKey(me)) : null;
   const latest = screen
-    ? latestLine(
+    ? newest(
         messages
           .filter((m) => !(me!.dibby_muted && m.auto) && !screen.reported.has(m.id))
           .flatMap((m) => {
             const author = m.member_id ? members.find((x) => x.id === m.member_id) : null;
-            return author && screen.blocked.has(personKey(author) ?? "") ? [] : [{ kind: m.kind, body: m.body, author: author?.display_name ?? null, at: m.created_at }];
+            return author && screen.blocked.has(personKey(author) ?? "") ? [] : [{ kind: m.kind, body: m.body, author: author?.display_name ?? null, colour: author?.colour ?? null, at: m.created_at }];
           })
       )
     : null;
@@ -426,40 +430,31 @@ export default async function PlanPage({ params, searchParams }: Props) {
               whoTitle={wrapped ? "Who came" : "Who’s going"}
               whoSummary={wrapped ? `${came.length} came` : whoSummary}
             />
-            {((iAmIn && rsvpOn) || calendar || latest) && (
-              <div className="plan-rows">
-                {iAmIn && rsvpOn && me && (
-                  <InRow label={me.plus_one ? `You're in, with ${me.plus_one_name ?? "a +1"}` : "You're in"}>{picker}</InRow>
-                )}
-                {calendar && (
-                  <AddToCalendar
-                    links={{
-                      ics: `/p/${slug}/calendar`,
-                      google: googleCalendarLink(plan, `${siteUrl()}/p/${slug}`),
-                      outlook: outlookCalendarLink(plan, `${siteUrl()}/p/${slug}`),
-                      office: outlookCalendarLink(plan, `${siteUrl()}/p/${slug}`, true),
-                    }}
-                  />
-                )}
-                {latest && (
-                  // Lots since they last looked: Dibby's catch-up instead of the feed.
-                  <a className="plan-row" href={catchUpOn ? `/p/${slug}/ask?kind=catch_up` : `/p/${slug}/chat`} aria-label={`Activity: ${latest}${unread ? `, ${unread} new` : ""}`}>
-                    <i className="ri-pulse-line db-icon" aria-hidden="true" />
-                    <span className="plan-row__text">{latest}</span>
-                    <span className="plan-row__end">{catchUpOn ? "Catch me up" : unread ? `${unread} new` : "Activity"}</span>
-                  </a>
-                )}
-              </div>
+            {next && <NextCard next={next} share={shareProps} nudge={actAction.bind(null, slug, { action: "nudge" })} wrap={wrapUp.bind(null, slug)} wrapHref={`/p/${slug}/wrap`} />}
+            {me && !wrapped && !planOver(plan.starts_at) && (
+              <PlanTiles
+                answer={iAmIn && rsvpOn ? { label: me.plus_one ? "You're in +1" : "You're in", picker } : null}
+                share={shareProps}
+                calendar={
+                  calendar
+                    ? {
+                        ics: `/p/${slug}/calendar`,
+                        google: googleCalendarLink(plan, `${siteUrl()}/p/${slug}`),
+                        outlook: outlookCalendarLink(plan, `${siteUrl()}/p/${slug}`),
+                        office: outlookCalendarLink(plan, `${siteUrl()}/p/${slug}`, true),
+                      }
+                    : null
+                }
+                ask={askOn ? `/p/${slug}/ask` : null}
+              />
             )}
-            {!wrapped && (shareInStrip || askOn) && (
-              <div className="plan-buttons">
-                {shareInStrip && <ShareButton quiet {...shareProps} label="Share" />}
-                {askOn && (
-                  <Button.Root asChild variant="neutral" mode="lighter" size="medium" block>
-                    <a href={`/p/${slug}/ask`}>Ask Dibby</a>
-                  </Button.Root>
-                )}
-              </div>
+            {latest && (
+              // Lots since they last looked: Dibby's catch-up instead of the feed.
+              <a className="plan-latest" href={catchUpOn ? `/p/${slug}/ask?kind=catch_up` : `/p/${slug}/chat`} aria-label={`Activity: ${latest.line}${unread ? `, ${unread} new` : ""}`}>
+                {latest.from.author && latest.from.colour ? <Monogram name={latest.from.author} colour={latest.from.colour} size="sm" /> : latest.from.kind === "dibby" ? <DibbyMark size={32} /> : <i className="ri-pulse-line" aria-hidden="true" />}
+                <span className="plan-latest__line">{latest.line}</span>
+                {catchUpOn || unread ? <span className="plan-latest__new">{catchUpOn ? "Catch me up" : `${unread} new`}</span> : <i className="ri-arrow-right-s-line plan-latest__go" aria-hidden="true" />}
+              </a>
             )}
             {iAmIn && rsvpOn && me && <Once id={`in:${plan.id}:${me.id}`} kind="pop" size={140} colour={me.colour} label="You popped up. You're in." />}
           </section>
@@ -547,7 +542,7 @@ export default async function PlanPage({ params, searchParams }: Props) {
           </div>
         )}
 
-        {isHost && wrap === "ready" && nextStep?.href !== `/p/${slug}/wrap` && (
+        {isHost && wrap === "ready" && nextStep?.href !== `/p/${slug}/wrap` && next?.kind !== "wrap" && (
           <Button.Root asChild size="large" block>
             <a href={`/p/${slug}/wrap`}>
               <i className="ri-flag-line db-icon" aria-hidden="true" />
