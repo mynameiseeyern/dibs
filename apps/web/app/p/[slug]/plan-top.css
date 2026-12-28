@@ -1,65 +1,55 @@
-/* The top of a plan page (voting or locked in): the group selfie (SelfieBanner.tsx) and the
-   ticket (page.tsx). The app draws the same in components/dibby/selfie.tsx. */
+/* The top of a plan page: title, the info cards (PlanCards.tsx), then a few quiet rows.
+   The app draws the same in components/dibby/plan-cards.tsx. */
 
-/* The selfie: a violet camera screen, the crew squeezed in, Dibby photobombing bottom right. */
-.selfie {
-  position: relative; height: 232px; overflow: hidden; border-radius: 28px;
-  background: var(--primary-base); box-shadow: var(--shadow-clay); color: var(--static-white);
-}
-.selfie__corner { position: absolute; width: 20px; height: 20px; border: 0 solid color-mix(in srgb, var(--static-white) 60%, transparent); border-radius: 3px; }
-.selfie__corner--tl { left: 12px; top: 12px; border-left-width: 2px; border-top-width: 2px; }
-.selfie__corner--tr { right: 12px; top: 12px; border-right-width: 2px; border-top-width: 2px; }
-.selfie__corner--bl { left: 12px; bottom: 12px; border-left-width: 2px; border-bottom-width: 2px; }
-.selfie__corner--br { right: 12px; bottom: 12px; border-right-width: 2px; border-bottom-width: 2px; }
-.selfie__top { position: absolute; left: 24px; right: 24px; top: 20px; display: flex; align-items: center; justify-content: space-between; }
-.selfie__rec { display: inline-flex; align-items: center; gap: 6px; font: 700 11px/14px var(--font-sans); letter-spacing: 0.14em; }
-.selfie__dot { width: 8px; height: 8px; border-radius: var(--radius-full); background: var(--error-base); animation: selfie-blink 1.6s steps(1) infinite; }
-.selfie__count { padding: 2px 10px; border-radius: var(--radius-full); background: color-mix(in srgb, var(--static-white) 20%, transparent); font: 600 12px/16px var(--font-sans); }
-.selfie__faces { position: absolute; left: 0; right: 0; top: 60px; display: flex; align-items: center; justify-content: center; padding-right: 48px; }
-.selfie__spot { display: block; margin: 0 -2px; }
-.selfie__pop { display: block; animation: selfie-pop 520ms cubic-bezier(.34, 1.56, .64, 1) both; }
-.selfie__face { border: 3px solid var(--static-white); box-sizing: content-box; }
-.selfie__face--you { font: 800 18px/1 var(--font-display); text-transform: none; }
-.selfie__free {
-  box-sizing: border-box; width: 56px; height: 56px; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-full);
-  border: 2px dashed color-mix(in srgb, var(--static-white) 50%, transparent); background: color-mix(in srgb, var(--static-white) 10%, transparent);
-  font: 800 24px/1 var(--font-display); color: color-mix(in srgb, var(--static-white) 80%, transparent);
-}
-.selfie__caption { position: absolute; left: 24px; right: 112px; bottom: 20px; margin: 0; font: 600 15px/20px var(--font-sans); }
-.selfie__dibby { position: absolute; right: -26px; bottom: -46px; width: 150px; height: 150px; transform: rotate(-8deg); pointer-events: none; user-select: none; }
-.selfie__flash { position: absolute; inset: 0; background: var(--static-white); pointer-events: none; animation: selfie-flash 600ms ease-out 500ms both; }
-@keyframes selfie-pop { from { opacity: 0; transform: scale(.4); } }
-@keyframes selfie-flash { 0% { opacity: 0; } 10% { opacity: .85; } 100% { opacity: 0; } }
-@keyframes selfie-blink { 50% { opacity: 0; } }
+.plan-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
+.plan-head__text { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); min-width: 0; }
+.plan-head__text p { margin: 0; }
+.plan-head__text .plan-title { margin: var(--space-2) 0 0; overflow-wrap: anywhere; }
 
-/* The ticket: title and host on top, a tear line with a notch cut each side, the stubs below. */
-.ticket {
-  position: relative; overflow: hidden; border-radius: 24px; border: 1px solid var(--stroke-soft-200);
-  background: var(--bg-white-0); box-shadow: var(--shadow-clay-sm); animation: locked-fade 360ms ease-out 250ms both;
+/* One lit card across the top, the rest side by side under it. */
+.info-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.info-card {
+  all: unset; box-sizing: border-box; min-width: 0; min-height: 212px; padding: var(--space-4); border-radius: 24px;
+  border: 1px solid var(--stroke-soft-200); background: var(--bg-white-0); color: var(--text-strong-950);
+  display: flex; flex-direction: column; justify-content: space-between; gap: var(--space-4);
+  transition: transform 160ms cubic-bezier(.34, 1.56, .64, 1); -webkit-tap-highlight-color: transparent;
 }
-.ticket__head { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-5) var(--space-5) var(--space-4); }
-.ticket__head p { margin: 0; }
-.ticket__tear { position: relative; height: 24px; }
-.ticket__tear::before { content: ""; position: absolute; left: var(--space-5); right: var(--space-5); top: 11px; border-top: 2px dashed var(--stroke-soft-200); }
-.ticket__tear::after {
-  content: ""; position: absolute; inset: 0 -12px; pointer-events: none;
-  background:
-    radial-gradient(circle at 12px 12px, var(--bg-weak-50) 11px, var(--stroke-soft-200) 11px 12px, transparent 12px),
-    radial-gradient(circle at calc(100% - 12px) 12px, var(--bg-weak-50) 11px, var(--stroke-soft-200) 11px 12px, transparent 12px);
-}
-.ticket .ticket__stubs { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4) var(--space-2); padding: var(--space-3) var(--space-5) var(--space-5); animation: none; }
-.ticket__stubs .plan-fact dt { display: flex; align-items: center; gap: 4px; font-size: 11px; }
-.ticket__stubs .plan-fact__main { font-size: 16px; line-height: 21px; }
-.ticket__stubs .plan-fact__sub { font-size: 13px; line-height: 18px; }
+a.info-card, button.info-card { cursor: pointer; }
+a.info-card:active, button.info-card:active { transform: scale(0.97); }
+.info-card:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.info-card--lit { grid-column: 1 / -1; min-height: 204px; padding: var(--space-5); border-color: transparent; background: var(--primary-base); color: var(--static-white); }
+.info-card__top { display: flex; flex-direction: column; min-width: 0; }
+.info-card__label { font: 600 14px/20px var(--font-sans); color: var(--text-sub-600); }
+.info-card__big { font: 800 24px/30px var(--font-display); font-variation-settings: "ROND" var(--font-round-title); letter-spacing: -0.02em; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.info-card--lit .info-card__big { font-size: 44px; line-height: 52px; }
+.info-card__big--long { font-size: 20px; line-height: 26px; }
+.info-card--lit .info-card__big--long { font-size: 32px; line-height: 38px; -webkit-line-clamp: 2; }
+.info-card__foot { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-2); min-width: 0; }
+.info-card__lines { display: flex; flex-direction: column; min-width: 0; font: 500 14px/20px var(--font-sans); color: var(--text-sub-600); }
+.info-card__lines > span { overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.info-card--lit .info-card__lines { font-size: 16px; line-height: 23px; }
+.info-card__metric { flex: none; display: flex; flex-direction: column; align-items: flex-end; font: 600 13px/18px var(--font-sans); color: var(--text-sub-600); }
+.info-card__metric strong { font: 800 36px/36px var(--font-display); font-variation-settings: "ROND" var(--font-round-title); letter-spacing: -0.02em; color: var(--text-strong-950); }
+.info-card__arrow { font-size: 36px; line-height: 36px; margin-right: -4px; color: var(--text-strong-950); }
+.info-card--lit .info-card__metric strong { font-size: 52px; line-height: 52px; }
+.info-card--lit :is(.info-card__label, .info-card__lines, .info-card__lines *, .info-card__metric, .info-card__metric strong, .info-card__arrow) { color: var(--static-white); }
+.info-cards__sheet { max-height: 60vh; overflow-y: auto; margin: 0 calc(-1 * var(--space-4)); padding: 0 var(--space-4); }
+@media (max-width: 359px) { .info-card__metric strong { font-size: 28px; } .info-card--lit .info-card__big, .info-card--lit .info-card__metric strong { font-size: 36px; line-height: 42px; } }
 
-@media (prefers-reduced-motion: reduce) {
-  .selfie__pop, .selfie__dot, .ticket { animation: none; }
-  .selfie__flash { display: none; }
-}
+/* Your answer, the calendar, and the latest from Activity: one line each. */
+.plan-rows { display: flex; flex-direction: column; padding: 0 var(--space-1); }
+.plan-rows > * + * { border-top: 1px solid var(--stroke-soft-200); }
+.plan-row { all: unset; box-sizing: border-box; width: 100%; min-height: 52px; display: flex; align-items: center; gap: var(--space-3); font: 600 16px/22px var(--font-sans); color: var(--text-strong-950); }
+a.plan-row, button.plan-row { cursor: pointer; }
+.plan-rows > .plan-row { border-top: 0 solid var(--stroke-soft-200); }
+.plan-rows > * + .plan-row { border-top-width: 1px; }
+.plan-row:focus-visible, .plan-row__end:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: var(--radius-sm); }
+.plan-row > .db-icon { flex: none; width: 24px; font-size: 22px; text-align: center; }
+.plan-row__tick { flex: none; width: 24px; height: 24px; border-radius: var(--radius-full); display: grid; place-content: center; background: var(--accent-base); color: var(--static-black); font-size: 16px; }
+.plan-row__text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plan-row__end { flex: none; font: 600 14px/20px var(--font-sans); color: var(--primary-dark); }
+button.plan-row__end { border: 0; background: none; cursor: pointer; min-height: 44px; padding: 0 0 0 var(--space-3); }
+.plan-row__open { display: flex; flex-direction: column; gap: var(--space-3); padding: 0 0 var(--space-4); }
+.plan-buttons { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; }
 
-/* What Dibby did from Ask Dibby (P-ARV-8): a quiet list under the actions, each line opens the chat there. */
-.dibby-log ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); }
-.dibby-log a { display: flex; align-items: flex-start; gap: var(--space-2); min-height: 44px; padding: var(--space-2) 0; color: var(--text-sub-600); text-decoration: none; font: 400 14px/20px var(--font-sans); }
-.dibby-log a:hover span { color: var(--text-strong-950); }
-.dibby-log i { color: var(--primary-base); margin-top: 2px; }
-.dibby-log a.dibby-log__catch-up { color: var(--primary-dark); font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .info-card { transition: none; } }

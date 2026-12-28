@@ -3,7 +3,6 @@
 import { useState } from "react";
 import * as Button from "@/components/ui/button";
 import * as Modal from "@/components/ui/modal";
-import { CircleAction } from "@/components/CircleAction";
 
 export interface CalendarLinks {
   ics: string;
@@ -13,7 +12,7 @@ export interface CalendarLinks {
 }
 
 /**
- * Add to calendar: one button on the plan card, and the choices in a bottom sheet (Apple opens the
+ * Add to calendar: one row on the plan page, and the choices in a bottom sheet (Apple opens the
  * .ics straight into its add-event sheet; the others open their own add-event page).
  */
 export function AddToCalendar({ links }: { links: CalendarLinks }) {
@@ -28,7 +27,10 @@ export function AddToCalendar({ links }: { links: CalendarLinks }) {
 
   return (
     <>
-      <CircleAction icon="ri-calendar-event-line" label="Calendar" onClick={() => setOpen(true)} />
+      <button type="button" className="plan-row" onClick={() => setOpen(true)}>
+        <i className="ri-calendar-line db-icon" aria-hidden="true" />
+        <span className="plan-row__text">Add to calendar</span>
+      </button>
       <Modal.Root open={open} onOpenChange={setOpen}>
         <Modal.Content>
           <Modal.Header title="Add to calendar" />

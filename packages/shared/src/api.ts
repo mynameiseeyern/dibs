@@ -240,6 +240,8 @@ export interface PlanDetail {
   can_delete?: boolean;
   /** Who's going, for people in the plan who can see it. */
   going: PlanPerson[] | null;
+  /** Once it's wrapped: first names of who came, for people who can see who's going. Missing on older servers. */
+  came?: string[] | null;
   /** With `me.can_set_hosts`: everyone on it who isn't going (maybe, not answered, can't go), so the organiser can change their answer (`POST …/members/:id/rsvp`). Missing on older servers. */
   others?: PlanPerson[];
   vote: {
@@ -272,7 +274,13 @@ export interface PlanDetail {
    * so the bills screen has something for you. `line`: "You owe $12." or similar. Missing on
    * servers from before bills came to the app.
    */
-  bills?: { wrap: "ready" | "early" | "done" | null; open: boolean; line: string | null } | null;
+  bills?: {
+    wrap: "ready" | "early" | "done" | null;
+    open: boolean;
+    line: string | null;
+    /** For the plan page's Bill card: what you owe or are owed, written out, and how many shares are settled. Only with `open`, once there are bills. Missing on older servers. */
+    card?: { mine: string | null; to_me: string | null; settled: number; total: number } | null;
+  } | null;
   when?: {
     days: {
       id: string;

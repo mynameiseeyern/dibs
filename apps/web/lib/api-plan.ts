@@ -134,6 +134,7 @@ export async function planDetail(slug: string): Promise<PlanDetail | null> {
           .filter((m) => m.rsvp === "in" || m.role === "cohost")
           .map(person)
       : null,
+    came: sees && plan.status === "wrapped" ? members.filter((m) => m.attended).map((m) => m.display_name.split(" ")[0]) : null,
     ...(canSetHosts
       ? {
           others: (["maybe", null, "out"] as const).flatMap((r) =>

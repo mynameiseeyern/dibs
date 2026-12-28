@@ -14,6 +14,7 @@
     "./share-text": "./src/share-text.ts",
     "./plan-types": "./src/plan-types.ts",
     "./plan-kits": "./src/plan-kits.ts",
+    "./plan-cards": "./src/plan-cards.ts",
     "./repeats": "./src/repeats.ts",
     "./when": "./src/when.ts",
     "./when-range": "./src/when-range.ts",

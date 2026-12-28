@@ -1,14 +1,16 @@
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ComponentRef, type ReactNode } from "react";
 import { ActivityIndicator, Linking, Pressable, ScrollView, Share, Text, useWindowDimensions, View } from "react-native";
 import { router, useLocalSearchParams } from "expo-router";
 import * as Haptics from "expo-haptics";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { latestLine } from "@dibs/shared/activity";
 import type { PlanDetail } from "@dibs/shared/api";
+import { planCards } from "@dibs/shared/plan-cards";
 import { RSVP_LABEL, shareText } from "@dibs/shared/plans";
 import { splitLeaders, voteStep } from "@dibs/shared/votes";
 import * as Card from "@/components/dibby/card";
-import { CircleAction } from "@/components/dibby/plan-hero";
-import { PlanTicket, SelfieBanner, type TicketStub } from "@/components/dibby/selfie";
+import { PlanCards, PlanRow, PlanRows } from "@/components/dibby/plan-cards";
+import { StatusPill } from "@/components/dibby/status-pill";
 import { PlacePhoto, PlacePicker, PlaceSheet, placeLine, type PlacePick } from "@/components/dibby/place";
 import { PickedByDibby } from "@/components/dibby/picked-by-dibby";
 import { PlanCard, type PlanFact } from "@/components/dibby/plan-card";
@@ -18,7 +20,6 @@ import * as Hint from "@/components/ui/hint";
 import { Icon } from "@/components/ui/icon";
 import * as Input from "@/components/ui/input";
 import * as Label from "@/components/ui/label";
-import * as LinkButton from "@/components/ui/link-button";
 import * as Modal from "@/components/ui/modal";
 import { toast } from "@/components/ui/toast";
 import { addMapPlace, addPlace, API_URL, castVote, joinPlan, lockPlan, setRsvp } from "@/lib/api";
@@ -26,7 +27,7 @@ import { usePlace } from "@/lib/places";
 import { useSession } from "@/lib/session";
 import { useColour, useShadow } from "@/lib/theme";
 import { cn } from "@/utils/cn";
-import { countdown, whenLong, whenParts } from "@/lib/dates";
+import { whenLong } from "@/lib/dates";
 import { CalendarSheet } from "@/components/dibby/calendar-sheet";
 import { usePlan } from "@/lib/use-plan";
 import { AppBar } from "@/components/dibby/app-bar";
@@ -78,8 +79,12 @@ function Plan({ slug, detail, apply, refresh }: { slug: string; detail: PlanDeta
   const [calendarOpen, setCalendarOpen] = useState(false);
   const off = plan.status === "cancelled";
   const locked = plan.status === "locked";
-  // Voting and locked in share the web's one-page layout; wrapped and called off keep the card.
-  const onePage = locked || plan.status === "voting";
+  const wrapped = plan.status === "wrapped";
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  // Where the vote and the day poll sit, for a tap on their card.
+  const spots = useRef<{ vote?: number; when?: number }>({});
+  const [whoOpen, setWhoOpen] = useState(false);
+  const [changing, setChanging] = useState(false);
   const hostedBy = me?.host ? "Hosted by you" : detail.host_name ? `Hosted by ${detail.host_name}` : null;
 
   const share = () => {
@@ -91,58 +96,39 @@ function Plan({ slug, detail, apply, refresh }: { slug: string; detail: PlanDeta
   // Edit and the crew settings, for hosts, in the ⋯ on the details card.
   const menu = <PlanMenu slug={slug} detail={detail} apply={apply} />;
 
-  // The round buttons (.plan-actions). Share is one of them once it's locked in; while it's still
-  // coming together it's the pinned button instead, like the web.
-  const actions =
-    !off && me ? (
-      <View className={onePage ? "flex-row flex-wrap gap-4" : "flex-row flex-wrap gap-2"} accessibilityRole="toolbar" accessibilityLabel="Plan actions">
-        {locked ? <CircleAction dibs={me.host} icon="whatsapp-line" label="Share" onPress={share} /> : null}
-        {detail.calendar ? <CircleAction icon="calendar-line" label="Calendar" onPress={() => setCalendarOpen(true)} /> : null}
-        {detail.directions ? <CircleAction icon="direction-line" label="Directions" onPress={() => Linking.openURL(detail.directions!)} /> : null}
-        {(detail.can_ask_dibby ?? (me.access === "full" && me.canPost)) ? <CircleAction icon="sparkling-line" label="Ask Dibby" onPress={() => router.push(`/p/${slug}/ask`)} /> : null}
-        {chat ? <CircleAction icon="pulse-line" label="Activity" badge={detail.unread || undefined} onPress={() => router.push(`/p/${slug}/chat`)} /> : null}
-        {detail.calendar ? <CalendarSheet slug={slug} detail={detail} open={calendarOpen} onOpenChange={setCalendarOpen} /> : null}
-      </View>
-    ) : null;
+  const iAmIn = Boolean(me && !me.waitlisted && me.rsvp === "in");
+  const canAnswer = Boolean(!off && !wrapped && me && (me.can_rsvp ?? !me.host));
+  const canAsk = Boolean(me && !wrapped && (detail.can_ask_dibby ?? (me.access === "full" && me.canPost)));
+  const came = wrapped ? (detail.came ?? null) : null;
+  const latest = chat ? latestLine(chat.messages) : null;
+  const goTo = (spot: "vote" | "when") => scroll.current?.scrollTo({ y: Math.max((spots.current[spot] ?? 0) - 16, 0), animated: true });
 
-  // The crew for the selfie: who's in (not the waitlist), you first if you're in, else the host.
-  const crew = (going ?? []).filter((g) => !g.waitlisted).map((g) => ({ name: g.name, colour: g.colour, host: g.host }));
-  const iAmIn = Boolean(me && !me.waitlisted && (me.rsvp === "in" || (me.host && !me.can_rsvp)));
-  const raised = (iAmIn ? crew.find((c) => c.name === me!.name) : null) ?? crew.find((c) => c.host) ?? null;
-  const shot = raised ? [raised, ...crew.filter((c) => c !== raised)] : crew;
+  // The info cards: When, Where, Who, and the bill afterwards, as the web works them out.
+  const cards = planCards({
+    status: wrapped ? "wrapped" : plan.status === "voting" ? "voting" : "locked",
+    starts_at: plan.starts_at,
+    place: plan.place,
+    area: plan.area,
+    address: detail.address ?? null,
+    directions: Boolean(detail.directions),
+    options: detail.vote?.options ?? [],
+    can_vote: me?.access === "full",
+    voters: detail.vote?.voters ?? 0,
+    voter_total: detail.vote?.members ?? 0,
+    names: came ?? (going ?? []).filter((g) => !g.waitlisted).map((g) => g.name.split(" ")[0]),
+    going: came ? came.length : plan.going,
+    capacity: plan.capacity,
+    waiting: (going ?? []).filter((g) => g.waitlisted).length,
+    bill: detail.bills?.card ?? null,
+  });
+  const press = {
+    when: detail.when || detail.when_range ? () => goTo("when") : detail.calendar ? () => setCalendarOpen(true) : undefined,
+    where: detail.directions ? () => void Linking.openURL(detail.directions!) : plan.status === "voting" && detail.vote ? () => goTo("vote") : undefined,
+    who: going?.length ? () => setWhoOpen(true) : undefined,
+    bill: () => router.push(`/p/${slug}/bills`),
+  };
 
-  // When / Where / Going, as the web words them.
-  const parts = whenParts(plan.starts_at);
-  const left = countdown(plan.starts_at);
-  const soon = left === "Tonight" || left === "Tomorrow";
-  const stubs: TicketStub[] = [
-    {
-      label: "When",
-      icon: "calendar-line",
-      main: parts ? (soon ? left! : parts.day) : "To be decided",
-      sub: parts ? (soon ? `${parts.day} · ${parts.time}` : [parts.time, left?.toLowerCase()].filter(Boolean).join(" · ")) : null,
-    },
-    {
-      label: "Where",
-      icon: "map-pin-line",
-      main: plan.place ?? (plan.voting ? "Up for a vote" : (plan.area ?? "To be decided")),
-      sub: !plan.place && plan.voting ? (plan.area ? `Around ${plan.area}` : null) : detail.address ? detail.address : plan.place && plan.area && !plan.place.toLowerCase().includes(plan.area.toLowerCase()) ? plan.area : null,
-      byDibby: Boolean(plan.place && detail.place_by_dibby),
-    },
-    {
-      label: "Going",
-      icon: "group-line",
-      main: plan.capacity !== null ? `${plan.going} of ${plan.capacity}` : `${plan.going} ${plan.going === 1 ? "person" : "people"}`,
-      sub:
-        plan.capacity !== null
-          ? plan.going >= plan.capacity
-            ? "Full, waitlist's open"
-            : `${plan.capacity - plan.going} ${plan.capacity - plan.going === 1 ? "spot" : "spots"} left`
-          : null,
-    },
-  ];
-
-  // The card, for a wrapped or called-off plan.
+  // The card, for a called-off plan.
   const facts: PlanFact[] = [];
   const when = whenLong(plan.starts_at);
   facts.push(when ? { icon: "calendar-line", text: when } : { icon: "calendar-line", text: "Time to be decided", muted: true });
@@ -151,15 +137,56 @@ function Plan({ slug, detail, apply, refresh }: { slug: string; detail: PlanDeta
   return (
     <SafeAreaView className="flex-1" edges={["bottom"]}>
       <AppBar />
-      <ScrollView contentContainerClassName="gap-6 p-4 pb-8">
+      <ScrollView ref={scroll} contentContainerClassName="gap-6 p-4 pb-8">
         <CrewPrompt slug={slug} detail={detail} apply={apply} />
         <CrewOnPlan detail={detail} />
-        {onePage ? (
-          <View className="gap-6">
-            <SelfieBanner slug={slug} crew={shot} isYou={iAmIn && Boolean(raised)} going={plan.going} capacity={plan.capacity} />
-            <PlanTicket title={plan.title} hostedBy={hostedBy} description={plan.description} stubs={stubs} menu={menu} />
-            {actions}
-            <DibbyLog slug={slug} lines={detail.dibby_log ?? []} />
+        {!off ? (
+          <View className="gap-5">
+            <View className="flex-row gap-2">
+              <View className="flex-1 gap-1">
+                <StatusPill tone={wrapped ? "primary" : locked ? "success" : "warning"} icon={wrapped ? "flag-line" : locked ? "lock-2-line" : "time-line"}>
+                  {wrapped ? "Wrapped" : locked ? "Locked in" : detail.vote?.closes ? `Voting · closes ${detail.vote.closes}` : "Voting"}
+                </StatusPill>
+                <Text accessibilityRole="header" className="pt-1 text-title-h3 text-text-strong-950">
+                  {plan.title}
+                </Text>
+                {hostedBy ? <Text className="text-paragraph-md text-text-sub-600">{hostedBy}</Text> : null}
+                {plan.description ? <Text className="text-paragraph-sm text-text-strong-950">{plan.description}</Text> : null}
+              </View>
+              {menu}
+            </View>
+            <PlanCards {...cards} onPress={press} byDibby={Boolean(plan.place && detail.place_by_dibby)} />
+            <PlanRows>
+              {[
+                iAmIn && canAnswer ? (
+                  <View key="in">
+                    <PlanRow tick text="You're in" end={changing ? "Done" : "Change"} onPress={() => setChanging((c) => !c)} />
+                    {changing ? (
+                      <View className="pb-4">
+                        <Answer slug={slug} detail={detail} apply={apply} />
+                      </View>
+                    ) : null}
+                  </View>
+                ) : null,
+                detail.calendar ? <PlanRow key="cal" icon="calendar-line" text="Add to calendar" onPress={() => setCalendarOpen(true)} /> : null,
+                latest ? <PlanRow key="activity" icon="pulse-line" text={latest} end={detail.unread ? `${detail.unread} new` : "Activity"} label={`Activity: ${latest}${detail.unread ? `, ${detail.unread} new` : ""}`} onPress={() => router.push(`/p/${slug}/chat`)} /> : null,
+              ]}
+            </PlanRows>
+            {me && (locked || canAsk) ? (
+              <View className="flex-row gap-2.5">
+                {locked ? (
+                  <Button.Root className="flex-1" variant="neutral" mode="lighter" onPress={share}>
+                    Share
+                  </Button.Root>
+                ) : null}
+                {canAsk ? (
+                  <Button.Root className="flex-1" variant="neutral" mode="lighter" onPress={() => router.push(`/p/${slug}/ask`)}>
+                    Ask Dibby
+                  </Button.Root>
+                ) : null}
+              </View>
+            ) : null}
+            {detail.calendar ? <CalendarSheet slug={slug} detail={detail} open={calendarOpen} onOpenChange={setCalendarOpen} /> : null}
           </View>
         ) : (
           <PlanCard
@@ -171,12 +198,7 @@ function Plan({ slug, detail, apply, refresh }: { slug: string; detail: PlanDeta
             facts={facts}
             menu={menu}
             footer={
-              plan.description || actions ? (
-                <View className="w-full gap-4">
-                  {plan.description ? <Text className="text-paragraph-sm text-text-sub-600">{plan.description}</Text> : null}
-                  {actions}
-                </View>
-              ) : undefined
+              plan.description ? <Text className="text-paragraph-sm text-text-sub-600">{plan.description}</Text> : undefined
             }
           />
         )}
@@ -184,15 +206,23 @@ function Plan({ slug, detail, apply, refresh }: { slug: string; detail: PlanDeta
         {/* Your one job: strangers join, people in the plan answer, hosts are already going. */}
         {!off && !me ? <Join slug={slug} apply={apply} /> : null}
         {me?.can_step_down ? <CohostCard slug={slug} apply={apply} /> : null}
-        {!off && me && (me.can_rsvp ?? !me.host) ? <Answer slug={slug} detail={detail} apply={apply} /> : null}
+        {canAnswer && !iAmIn ? <Answer slug={slug} detail={detail} apply={apply} /> : null}
 
-        {going && going.length ? <WhoRow slug={slug} going={going} others={detail.others ?? []} me={me?.name ?? null} going_count={plan.going} capacity={plan.capacity} canSetHosts={Boolean(me?.can_set_hosts)} apply={apply} onBlocked={refresh} /> : null}
+        {going && going.length ? <WhoSheet open={whoOpen} setOpen={setWhoOpen} slug={slug} going={going} others={detail.others ?? []} me={me?.name ?? null} going_count={plan.going} capacity={plan.capacity} canSetHosts={Boolean(me?.can_set_hosts)} apply={apply} onBlocked={refresh} /> : null}
 
         {!off ? <PlanKit slug={slug} detail={detail} /> : null}
-        <BillsEntry slug={slug} detail={detail} />
-        <WhenWorks slug={slug} detail={detail} apply={apply} />
-        <WhenRange slug={slug} detail={detail} apply={apply} />
-        <Vote slug={slug} detail={detail} apply={apply} />
+        <BillsEntry slug={slug} detail={detail} onCard={cards.lit.kind === "bill"} />
+        {detail.when || detail.when_range ? (
+          <View onLayout={(e) => void (spots.current.when = e.nativeEvent.layout.y)}>
+            <WhenWorks slug={slug} detail={detail} apply={apply} />
+            <WhenRange slug={slug} detail={detail} apply={apply} />
+          </View>
+        ) : null}
+        {detail.vote || plan.voting ? (
+          <View onLayout={(e) => void (spots.current.vote = e.nativeEvent.layout.y)}>
+            <Vote slug={slug} detail={detail} apply={apply} />
+          </View>
+        ) : null}
 
         {/* Apple 1.2 / Google UGC: report the plan or block whoever made it. Not on your own plan. */}
         {!me?.host ? <ReportPlan slug={slug} /> : null}
@@ -211,10 +241,10 @@ function Plan({ slug, detail, apply, refresh }: { slug: string; detail: PlanDeta
   );
 }
 
-/** Five faces fit across a phone; past that, four and a "+N" tile. Tap for everyone, in a sheet. */
-const FIT = 5;
-
-function WhoRow({
+/** Everyone who's going, in a sheet: the Who card opens it. The host's options for each person live here. */
+function WhoSheet({
+  open,
+  setOpen,
   slug,
   going,
   others,
@@ -225,6 +255,8 @@ function WhoRow({
   apply,
   onBlocked,
 }: {
+  open: boolean;
+  setOpen: (o: boolean) => void;
   slug: string;
   going: NonNullable<PlanDetail["going"]>;
   /** The organiser only: everyone who isn't going, listed after, so their answer can be changed. */
@@ -237,7 +269,6 @@ function WhoRow({
   apply: (d: PlanDetail) => void;
   onBlocked: () => void;
 }) {
-  const [open, setOpen] = useState(false);
   const [reporting, setReporting] = useState<ReportTarget | null>(null);
   const [managing, setManaging] = useState<Going | null>(null);
   const { height } = useWindowDimensions();
@@ -258,49 +289,8 @@ function WhoRow({
   }
   const waiting = going.filter((g) => g.waitlisted).length;
   const summary = [capacity ? `${going_count} of ${capacity} in` : `${going_count} in`, waiting ? `${waiting} waiting` : null].filter(Boolean).join(" · ");
-  const shown = going.length <= FIT ? going : going.slice(0, FIT - 1);
-  const more = going.length - shown.length;
-  const first = (g: { name: string }) => (me && g.name === me ? "You" : g.name.split(" ")[0]);
-
   return (
-    <View className="gap-3">
-      <View className="flex-row items-end justify-between gap-3">
-        <View className="shrink gap-0.5">
-          <Text accessibilityRole="header" className="text-title-h5 text-text-strong-950">
-            Who&rsquo;s going
-          </Text>
-          <Text className="text-paragraph-sm text-text-sub-600">{summary}</Text>
-        </View>
-        <LinkButton.Root variant="primary" className="-mb-3" onPress={() => setOpen(true)}>
-          See all
-        </LinkButton.Root>
-      </View>
-      <Pressable accessibilityRole="button" accessibilityLabel={`See everyone: ${summary}`} onPress={() => setOpen(true)} className="flex-row gap-3">
-        {shown.map((g, i) => (
-          <View key={`${g.name}-${i}`} className={g.waitlisted ? "w-14 items-center gap-1 opacity-60" : "w-14 items-center gap-1"}>
-            <View>
-              <Avatar.Root size="48" color={g.colour} name={g.name} />
-              {g.host || g.waitlisted ? (
-                <View className={g.host ? "absolute -bottom-0.5 -right-0.5 size-5 items-center justify-center rounded-full border-2 border-bg-white-0 bg-accent-base" : "absolute -bottom-0.5 -right-0.5 size-5 items-center justify-center rounded-full border-2 border-bg-white-0 bg-bg-soft-200"}>
-                  <Icon name={g.host ? "star-fill" : "time-line"} className="text-[11px] leading-[11px] text-static-black" />
-                </View>
-              ) : null}
-            </View>
-            <Text numberOfLines={1} className="text-label-sm text-text-strong-950">
-              {first(g)}
-            </Text>
-          </View>
-        ))}
-        {more > 0 ? (
-          <View className="w-14 items-center gap-1">
-            <View className="size-12 items-center justify-center rounded-full bg-bg-soft-200">
-              <Text className="text-title-h6 text-text-strong-950">+{more}</Text>
-            </View>
-            <Text className="text-label-sm text-text-sub-600">more</Text>
-          </View>
-        ) : null}
-      </Pressable>
-
+    <>
       <Modal.Root open={open} onOpenChange={setOpen}>
         <Modal.Content>
           <Modal.Header title="Who’s going" description={summary} />
@@ -338,7 +328,7 @@ function WhoRow({
       </Modal.Root>
       <HostSheet slug={slug} person={managing} onClose={() => setManaging(null)} onReport={report} apply={apply} />
       <ReportSheet slug={slug} target={reporting} onClose={() => setReporting(null)} onDone={onBlocked} />
-    </View>
+    </>
   );
 }
 
@@ -760,20 +750,5 @@ function Answer({ slug, detail, apply }: { slug: string; detail: PlanDetail; app
         ) : null}
       </View>
     </Card.Root>
-  );
-}
-
-/** What Dibby did here from Ask Dibby (P-ARV-8), newest first. Each line opens the chat. */
-function DibbyLog({ slug, lines }: { slug: string; lines: NonNullable<PlanDetail["dibby_log"]> }) {
-  if (!lines.length) return null;
-  return (
-    <View accessibilityLabel="What Dibby did">
-      {lines.map((l) => (
-        <Pressable key={l.id} accessibilityRole="link" onPress={() => router.push(`/p/${slug}/chat`)} className="min-h-11 flex-row items-start gap-2 py-2 active:opacity-70">
-          <Icon name="sparkling-line" className="mt-0.5 text-[16px] leading-[16px] text-primary-base" />
-          <Text className="flex-1 text-paragraph-sm text-text-sub-600">{l.line}</Text>
-        </Pressable>
-      ))}
-    </View>
   );
 }

@@ -485,19 +485,6 @@ gmp-place-details {
 @media (prefers-reduced-motion: reduce) { .db-spin { animation: none; } }
 
 /* Plan page (one scroll): event, your answer, who's going, decide, chat peek, one share. */
-.plan-weather { color: var(--text-sub-600); }
-.plan-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); padding-top: var(--space-1); }
-.circle-action { all: unset; box-sizing: border-box; display: inline-flex; flex-direction: column; align-items: center; gap: 6px; min-width: 64px; cursor: pointer; color: var(--text-strong-950); -webkit-tap-highlight-color: transparent; }
-.circle-action__icon { position: relative; display: grid; place-content: center; width: 48px; height: 48px; border-radius: var(--radius-full); background: var(--bg-soft-200); box-shadow: var(--shadow-clay-sm); font-size: 22px; transition: background-color 160ms ease, transform 160ms cubic-bezier(.34,1.56,.64,1); }
-.circle-action:hover .circle-action__icon { background: var(--bg-sub-300); }
-.circle-action:active .circle-action__icon { transform: scale(0.94); }
-.circle-action:focus-visible .circle-action__icon { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-.circle-action--dibs .circle-action__icon { background: var(--accent-base); color: var(--static-black); border: 2px solid var(--static-black); box-shadow: var(--shadow-pop); }
-.circle-action--dibs:hover .circle-action__icon { background: var(--accent-base); }
-.circle-action--dibs:active .circle-action__icon { box-shadow: none; transform: translateY(4px); }
-.circle-action__label { font: 600 12px/16px var(--font-sans); color: var(--text-sub-600); }
-.circle-action__badge { position: absolute; top: -2px; right: -4px; min-width: 20px; height: 20px; padding: 0 5px; border-radius: var(--radius-full); background: var(--primary-base); color: var(--static-white); font: 600 11px/20px var(--font-sans); text-align: center; border: 2px solid var(--bg-white-0); }
-@media (prefers-reduced-motion: reduce) { .circle-action__icon { transition: none; } }
 .rsvp-note { display: flex; gap: var(--space-2); align-items: flex-start; }
 .who { padding: 0; }
 .who__summary { display: flex; align-items: center; gap: var(--space-3); min-height: 64px; padding: var(--space-3) var(--space-4); cursor: pointer; list-style: none; }
@@ -685,38 +672,8 @@ gmp-place-details {
 .plus-one { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-2); }
 .person--plus { padding-left: var(--space-6); }
 
-/* Locked in: one page, no cards. The crew pops up at the top, then the plan, its facts, actions and who's going. */
-.locked { display: flex; flex-direction: column; gap: var(--space-6); }
-.locked .plan-actions { justify-content: flex-start; gap: var(--space-4); padding-top: 0; animation: locked-fade 360ms ease-out 780ms both; }
-.plan-facts { margin: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-5) var(--space-4); animation: locked-fade 360ms ease-out 720ms both; }
-.plan-fact { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.plan-fact dt { font: 700 13px/16px var(--font-sans); letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-soft-400); }
-.plan-fact dd { margin: 0; overflow-wrap: anywhere; }
-.plan-fact__main { font: 700 18px/24px var(--font-sans); color: var(--text-strong-950); }
-.plan-fact__sub { font: 400 15px/22px var(--font-sans); color: var(--text-sub-600); }
-/* Who's going on the one-page plan: one row of faces (never taller), everyone in a sheet. */
-.who-row { display: flex; flex-direction: column; gap: var(--space-3); }
-.who-row .section__head { align-items: flex-end; }
-.who-row__title { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.who-row__faces { display: flex; gap: var(--space-2); width: 100%; margin: 0; padding: var(--space-1) 0; border: 0; background: none; color: inherit; font: inherit; text-align: center; cursor: pointer; border-radius: var(--radius-lg); }
-.who-row__faces:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
-.who-row__face { flex: 0 0 64px; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; transition: transform 160ms cubic-bezier(.34,1.56,.64,1); }
-.who-row__faces:active .who-row__face { transform: scale(0.96); }
-.who-row__avatar { position: relative; display: block; }
-.who-row__face--unsure .who-row__avatar > :first-child { opacity: 0.5; }
-.who-row__face--unsure .who-row__name { color: var(--text-sub-600); }
-.who-row__name { max-width: 64px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--text-strong-950); }
-.who-row__badge { position: absolute; right: -2px; bottom: -2px; width: 22px; height: 22px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-full); border: 2px solid var(--bg-white-0); font-size: 12px; line-height: 1; }
-.who-row__badge--host { background: var(--primary-base); color: var(--static-white); }
-.who-row__badge--maybe, .who-row__badge--waitlist { background: var(--away-base); color: var(--static-black); }
-.who-row__more { width: 56px; height: 56px; display: flex; align-items: center; justify-content: center; border-radius: var(--radius-full); background: var(--bg-soft-200); color: var(--text-strong-950); }
-.who-row__sheet { max-height: 60vh; overflow-y: auto; margin: 0 calc(-1 * var(--space-4)); padding: 0 var(--space-4); }
-@media (prefers-reduced-motion: reduce) { .who-row__face { transition: none; } }
-@keyframes locked-rise { 0% { opacity: 0; transform: translateY(28px) scale(0.6); } 70% { opacity: 1; transform: translateY(-6px) scale(1.04); } 100% { opacity: 1; transform: none; } }
-@keyframes locked-fade { from { opacity: 0; transform: translateY(8px); } }
-@media (prefers-reduced-motion: reduce) {
-  .locked .plan-actions, .plan-facts { animation: none; }
-}
+/* A plan page's top half (plan-top.css has the cards and rows). */
+.locked { display: flex; flex-direction: column; gap: var(--space-5); }
 
 /* The organiser's call on a vote, at the top of it: who's ahead, when it closes, lock it in now. */
 .vote-host { display: flex; align-items: center; gap: var(--space-3); }
