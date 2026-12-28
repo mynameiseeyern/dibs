@@ -42,7 +42,7 @@ export class CrewError extends Error {
 /** Not in the crew looks the same as no crew, so a route can't be used to find crews. */
 const NOT_FOUND = () => new CrewError("Couldn't find that crew.", 404);
 
-async function nameOf(userId: string | null, short = false): Promise<string | null> {
+export async function nameOf(userId: string | null, short = false): Promise<string | null> {
   if (!userId) return null;
   const p = await store.getProfile(userId).catch(() => null);
   if (!p) return null;

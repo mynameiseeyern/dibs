@@ -27,6 +27,7 @@ import { placesOf } from "./place-ids";
 import { dibbyPlaces, optionByDibby, venueByDibby } from "./dibby-places";
 import { splitPlanLink } from "./thread-links";
 import type { PlanView } from "./viewer";
+import { nextCardFor } from "./next-card";
 import { nudgeIfDue } from "./nudges";
 import { planOver } from "@dibs/shared/scenes";
 
@@ -91,6 +92,7 @@ export async function planDetail(slug: string): Promise<PlanDetail | null> {
   const gate = await crewGate(plan, { userId: view.organiser?.id ?? null, onPlan: Boolean(me) });
   return {
     plan: { ...toPlanSummary(plan, members, formatShort(plan.starts_at)), share_text: await sharing },
+    next: await nextCardFor(view, await sharing).catch(() => null),
     crew: gate.crew ? { ...gate.crew, member: gate.crewRole !== null } : null,
     visibility: gate.crewId ? gate.visibility : null,
     can_delete: view.isHost && me?.role === "organiser" ? canDeletePlan(me, members, (await store.listBills(plan.id)).length) : false,

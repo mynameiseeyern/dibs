@@ -126,7 +126,13 @@ export function PlanMenu({ slug, detail, apply }: { slug: string; detail: PlanDe
               Take it out of the crew
             </Dropdown.Item>
           ) : null}
-          {canCallOff || canDelete ? <Dropdown.Separator /> : null}
+          {canCallOff || canDelete || detail.bills?.wrap === "early" ? <Dropdown.Separator /> : null}
+          {detail.bills?.wrap === "early" ? (
+            <Dropdown.Item onSelect={() => router.push(`/p/${slug}/wrap`)}>
+              <Dropdown.ItemIcon name="flag-line" />
+              Wrap it up early
+            </Dropdown.Item>
+          ) : null}
           {canCallOff ? (
             <Dropdown.Item destructive onSelect={() => later(callOff)}>
               <Dropdown.ItemIcon name="close-circle-line" />

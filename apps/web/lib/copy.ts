@@ -74,19 +74,19 @@ export function renderTemplate(t: Template, vibe: Vibe): string {
       if (!bills && !recap)
         return v3(
           vibe,
-          `Hope it was a good one. ${t.host}, tap "Wrap it up" when you get a sec.`,
-          `how good was that 🥹 ${t.host}, hit "Wrap it up" when you're ready ✨`,
+          `Hope it was a good one. ${t.host}, say who came when you get a sec.`,
+          `how good was that 🥹 ${t.host}, say who came when you're ready ✨`,
           `${t.host}: please wrap up the plan.`
         );
       const what = bills && recap ? "bills and the recap" : bills ? "bills" : "the recap";
       return v3(
         vibe,
-        bills ? `Hope it was a good one. ${t.host}, tap "Wrap it up" when you get a sec so everyone can square up.` : `Hope it was a good one. ${t.host}, tap "Wrap it up" when you get a sec so everyone can do the recap.`,
+        bills ? `Hope it was a good one. ${t.host}, say who came when you get a sec so everyone can square up.` : `Hope it was a good one. ${t.host}, say who came when you get a sec so everyone can do the recap.`,
         bills && recap
-          ? `how good was that 🥹 ${t.host}, hit "Wrap it up" so the crew can square up and spill the recap ✨`
+          ? `how good was that 🥹 ${t.host}, say who came so the crew can square up and spill the recap ✨`
           : bills
-            ? `how good was that 🥹 ${t.host}, hit "Wrap it up" so the crew can square up ✨`
-            : `how good was that 🥹 ${t.host}, hit "Wrap it up" so the crew can spill the recap ✨`,
+            ? `how good was that 🥹 ${t.host}, say who came so the crew can square up ✨`
+            : `how good was that 🥹 ${t.host}, say who came so the crew can spill the recap ✨`,
         `${t.host}: please wrap up the plan so ${what} can open.`
       );
     }    case "day_before": {

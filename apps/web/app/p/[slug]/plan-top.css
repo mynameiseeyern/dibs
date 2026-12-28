@@ -62,22 +62,48 @@ a.info-card:active, button.info-card:active { transform: scale(0.97); }
 @media (max-width: 359px) { .info-card__metric strong { font-size: 28px; } .info-card--lit .info-card__big, .info-card--lit .info-card__metric strong { font-size: 36px; line-height: 42px; } }
 
 /* Your answer, the calendar, and the latest from Activity: one line each. */
-.plan-rows { display: flex; flex-direction: column; padding: 0 var(--space-1); }
-.plan-rows > * + * { border-top: 1px solid var(--stroke-soft-200); }
-.plan-row { all: unset; box-sizing: border-box; width: 100%; min-height: 52px; display: flex; align-items: center; gap: var(--space-3); font: 600 16px/22px var(--font-sans); color: var(--text-strong-950); }
-a.plan-row, button.plan-row { cursor: pointer; }
-.plan-rows > .plan-row { border-top: 0 solid var(--stroke-soft-200); }
-.plan-rows > * + .plan-row { border-top-width: 1px; }
-.plan-row:focus-visible, .plan-row__end:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: var(--radius-sm); }
-.plan-row > .db-icon { flex: none; width: 24px; font-size: 22px; text-align: center; }
-.plan-row__tick { flex: none; width: 24px; height: 24px; border-radius: var(--radius-full); display: grid; place-content: center; background: var(--accent-base); color: var(--static-black); font-size: 16px; }
-.plan-row__text { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.plan-row__end { flex: none; font: 600 14px/20px var(--font-sans); color: var(--primary-dark); }
-button.plan-row__end { border: 0; background: none; cursor: pointer; min-height: 44px; padding: 0 0 0 var(--space-3); }
-.plan-row__open { display: flex; flex-direction: column; gap: var(--space-3); padding: 0 0 var(--space-4); }
-.plan-buttons { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; }
+/* The one thing to do next (NextCard.tsx). Black on a crew colour, the same in Light and Dark. */
+.next-card { display: flex; flex-direction: column; gap: var(--space-4); padding: 20px; border-radius: 24px; background: var(--crew-violet); color: var(--static-black); }
+.next-card--soon { background: var(--crew-mint); }
+.next-card--wrap { background: var(--crew-sun); }
+.next-card__head h2 { margin: 0; font: 800 24px/30px var(--font-display); letter-spacing: -0.015em; }
+.next-card__head p { margin: 2px 0 0; font: 500 16px/22px var(--font-sans); }
+.next-card__bubble { align-self: flex-end; max-width: 100%; box-sizing: border-box; margin: 0 0 0 var(--space-8); padding: 12px 16px; border-radius: 20px 20px 4px 20px; background: var(--static-white); font: 500 16px/22px var(--font-sans); overflow-wrap: anywhere; }
+.next-card__bubble span { display: block; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.next-card__people { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-4); margin: 0; padding: 0; list-style: none; }
+.next-person { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 52px; font: 600 14px/18px var(--font-sans); }
+.next-person__face { position: relative; display: grid; place-items: center; box-sizing: border-box; width: 52px; height: 52px; border-radius: var(--radius-full); border: 2px solid transparent; }
+.next-person--waiting .next-person__face { border: 2px dashed var(--static-black); }
+.next-person--pick { cursor: pointer; }
+.next-person--pick .next-person__face > i { position: absolute; right: -2px; bottom: -2px; width: 22px; height: 22px; display: none; place-content: center; border-radius: var(--radius-full); border: 2px solid var(--crew-sun); background: var(--primary-base); color: var(--static-white); font-size: 14px; }
+.next-person--pick input:checked + .next-person__face { border-color: var(--primary-base); }
+.next-person--pick input:checked + .next-person__face > i { display: grid; }
+.next-person--pick input:not(:checked) ~ span:last-child { text-decoration: line-through; }
+.next-person--pick input:not(:checked) + .next-person__face > :first-child { opacity: .4; }
+.next-person--pick input:focus-visible + .next-person__face { outline: 2px solid var(--static-black); outline-offset: 2px; }
+.next-card__facts { display: flex; flex-direction: column; gap: var(--space-3); margin: 0; padding: 0; list-style: none; }
+.next-card__facts li { display: flex; align-items: center; gap: var(--space-3); font: 500 14px/19px var(--font-sans); }
+.next-card__facts i { flex: none; width: 44px; height: 44px; display: grid; place-content: center; border-radius: 14px; background: var(--static-white); font-size: 22px; }
+.next-card__facts strong { display: block; font: 700 16px/21px var(--font-sans); overflow-wrap: anywhere; }
+.next-card__more { align-self: center; text-align: center; min-height: 44px; margin: -8px 0 -12px; display: grid; place-content: center; font: 600 14px/20px var(--font-sans); color: inherit; }
 
-@media (prefers-reduced-motion: reduce) { .info-card { transition: none; } }
+/* The four buttons (PlanTiles.tsx), and the latest from Activity. */
+.plan-tiles-wrap { display: flex; flex-direction: column; gap: var(--space-4); }
+.plan-tiles { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--space-2); }
+.plan-tile { all: unset; box-sizing: border-box; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: var(--space-2); cursor: pointer; font: 600 14px/18px var(--font-sans); text-align: center; color: var(--text-strong-950); transition: transform 100ms; }
+.plan-tile:active { transform: scale(.96); }
+.plan-tile__face { width: 60px; height: 60px; display: grid; place-content: center; border-radius: 20px; background: var(--bg-soft-200); font-size: 26px; }
+.plan-tile__face--in { background: var(--crew-mint); color: var(--static-black); }
+.plan-tile:focus-visible { outline: none; }
+.plan-tile:focus-visible .plan-tile__face, .plan-latest:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; }
+.plan-tiles__answer { display: flex; flex-direction: column; gap: var(--space-3); }
+.plan-latest { box-sizing: border-box; min-height: 64px; padding: 12px 16px; display: flex; align-items: center; gap: var(--space-3); border-radius: 20px; border: 1px solid var(--stroke-soft-200); background: var(--bg-white-0); color: var(--text-strong-950); text-decoration: none; font: 600 16px/21px var(--font-sans); }
+.plan-latest > i:first-child { flex: none; width: 32px; font-size: 24px; text-align: center; }
+.plan-latest__line { flex: 1; min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.plan-latest__new { flex: none; padding: 3px 9px; border-radius: var(--radius-full); background: var(--primary-base); color: var(--static-white); font: 600 13px/18px var(--font-sans); }
+.plan-latest__go { flex: none; font-size: 20px; color: var(--text-soft-400); }
+
+@media (prefers-reduced-motion: reduce) { .info-card, .plan-tile { transition: none; } }
 
 /* Edit plan's scene picker (manage/ScenePick.tsx). */
 .scene-pick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); max-height: 60vh; overflow-y: auto; margin: -4px; padding: 4px; }

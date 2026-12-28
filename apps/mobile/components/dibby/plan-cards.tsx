@@ -135,39 +135,3 @@ function InfoCard({ card: c, lit = false, onPress, byDibby, faces = [] }: { face
     </Pressable>
   );
 }
-
-/** The rows under the cards, with a hairline between them. */
-export function PlanRows({ children }: { children: ReactNode[] }) {
-  const rows = children.filter(Boolean);
-  if (!rows.length) return null;
-  return (
-    <View className="px-1">
-      {rows.map((r, i) => (
-        <View key={i} className={i ? "border-t border-stroke-soft-200" : undefined}>
-          {r}
-        </View>
-      ))}
-    </View>
-  );
-}
-
-/** One line: an icon (or the lime tick, once you're in), what it says, and what tapping does. */
-export function PlanRow({ icon, tick, text, end, label, onPress }: { icon?: IconName; tick?: boolean; text: string; end?: string; label?: string; onPress: () => void }) {
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel={label ?? [text, end].filter(Boolean).join(", ")} onPress={onPress} className="min-h-[52px] flex-row items-center gap-3 active:opacity-70">
-      {tick ? (
-        <View className="size-6 items-center justify-center rounded-full bg-accent-base">
-          <Icon name="check-line" className="text-[16px] leading-[16px] text-static-black" />
-        </View>
-      ) : icon ? (
-        <View className="w-6 items-center">
-          <Icon name={icon} className="text-[22px] leading-[22px] text-text-strong-950" />
-        </View>
-      ) : null}
-      <Text numberOfLines={1} className="flex-1 font-sans-semibold text-[16px] leading-[22px] text-text-strong-950">
-        {text}
-      </Text>
-      {end ? <Text className="font-sans-semibold text-[14px] leading-[20px] text-primary-dark">{end}</Text> : null}
-    </Pressable>
-  );
-}

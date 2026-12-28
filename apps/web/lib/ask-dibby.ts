@@ -245,7 +245,7 @@ async function pickDay(view: View, skip: string[]): Promise<AskDibbyAnswer> {
 }
 
 /** When Dibby last nudged this plan from Ask Dibby, if it has. */
-async function lastNudge(view: View): Promise<string | null> {
+export async function lastNudge(view: View): Promise<string | null> {
   const recent = await store.listMessages(view.plan.id, 100);
   const hit = recent
     .filter((m) => m.kind === "dibby" && m.template && typeof m.template === "object" && (m.template as { nudge?: unknown }).nudge === true)

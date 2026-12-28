@@ -308,7 +308,7 @@ const DRAW: Record<SceneId, Draw> = {
       return k.line(`M${x} ${y - r}V${y + 30 * q}`, 3) + k.p(`M${x - r} ${y}A${r} ${r} 0 0 1 ${x + r} ${y}Z`, f) + k.p(`M${x - 9 * q} ${y}Q${x - 9 * q} ${y - 18 * q} ${x} ${y - r}Q${x + 9 * q} ${y - 18 * q} ${x + 9 * q} ${y}Z`, P.white);
     };
     // Back to front, so nearer umbrellas sit over further ones, but the big two come first.
-    const at = [[62, 256, 25, P.violet], [146, 266, 25, P.coral], [106, 248, 16, P.mint], [20, 248, 16, P.peach], [188, 246, 15, P.violetSoft], [330, 246, 16, P.coral]] as const;
+    const at = [[62, 256, 25, P.violet], [146, 266, 25, P.coral], [106, 248, 16, P.mint], [20, 248, 16, P.peach], [188, 246, 15, P.violetSoft], [350, 240, 14, P.coral]] as const;
     const back =
       after(k, sky) + k.c(292, 150, 26, P.sun) + k.p("M-5 200L20 178L62 170L104 184L128 200Z", P.mint) + k.r(40, 152, 20, 21, P.white) + k.p("M36 152L50 140L64 152Z", P.violetSoft) + k.r(-5, 199, 370, 70, P.violet) +
       k.line("M24 214q8-5 16 0t16 0M210 211q8-5 16 0t16 0M318 220q8-5 16 0t16 0M110 224q8-5 16 0t16 0", 2.5, P.sky) + k.p("M164 199l5-22 14 22z", P.white) + k.p("M158 200h32l-6 9h-20z", P.peach) +
