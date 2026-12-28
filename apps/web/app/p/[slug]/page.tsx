@@ -9,8 +9,9 @@ import type { PlanMember, Rsvp } from "@dibs/shared/types";
 import { PickedByDibby, Wordmark } from "@/components/Logo";
 import { AccountButton } from "@/components/AccountButton";
 import { Suspense } from "react";
-import { Weather, WeatherFact } from "./Weather";
-import { SelfieBanner } from "./SelfieBanner";
+import { WeatherLine } from "./Weather";
+import { PlanCards } from "./PlanCards";
+import { InRow } from "./InRow";
 import "./plan-top.css";
 import { RsvpPicker } from "./RsvpPicker";
 import { CohostCard } from "./CohostCard";
@@ -29,7 +30,7 @@ import { closeIfDue } from "@/lib/plan-ops";
 import { nudgeIfDue } from "@/lib/nudges";
 import { owedToYou, youOwe } from "@/lib/copy";
 import { store } from "@/lib/store";
-import { countdown, formatDay, formatShort, formatWhen, isoToLocal } from "@/lib/time";
+import { formatDay, formatShort, formatWhen, isoToLocal } from "@/lib/time";
 import { shareTextFor } from "@/lib/share-text";
 import { loadPlan } from "@/lib/viewer";
 import { dibbyPlaces, optionByDibby, venueByDibby } from "@/lib/dibby-places";
@@ -51,10 +52,11 @@ import { ContentMenu } from "@/components/ContentMenu";
 import { canEject, personKey, type ReportReason } from "@dibs/shared/moderation";
 import { blockMember, hostRemovePhoto, removeFromPlan, reportThing } from "./moderation-actions";
 import { loadRoll } from "@/lib/photos";
-import { CircleAction } from "@/components/CircleAction";
 import { askLog, canAsk, CATCH_UP_AFTER } from "@dibs/shared/ask-dibby";
 import { RemovePlusOne } from "./RemovePlusOne";
-import { WhoRow, type WhoFace } from "./WhoRow";
+import { planCards } from "@dibs/shared/plan-cards";
+import { latestLine } from "@dibs/shared/activity";
+import { screenFor } from "@/lib/moderation";
 import { WhenWorks } from "./WhenWorks";
 import { RangeSetup, WhenRange } from "./WhenRange";
 import { anyDay, crossDay, endRange, goWithDay, startRange } from "./when-range-actions";
@@ -173,9 +175,6 @@ export default async function PlanPage({ params, searchParams }: Props) {
   const unread = me ? unreadCount(me.dibby_muted ? messages.filter((m) => !m.auto) : messages, me) : 0;
   const voteOpen = plan.status === "voting";
   const iAmIn = Boolean(me && me.rsvp === "in" && !me.waitlisted);
-  // The group selfie: you first if you're in, else the host, then the rest of the crew.
-  const selfieFirst = (iAmIn && me ? going.find((m) => m.id === me.id) : null) ?? (host ? going.find((m) => m.id === host.id) : null);
-  const selfieCrew = selfieFirst ? [selfieFirst, ...going.filter((m) => m !== selfieFirst)] : going;
   const line = members.filter((m) => m.waitlisted && m.rsvp === "in").sort((a, b) => (a.waitlisted_at ?? a.joined_at).localeCompare(b.waitlisted_at ?? b.joined_at));
   const waitlistPlace = me?.waitlisted ? line.findIndex((m) => m.id === me.id) + 1 || null : null;
   const showAppPrompt = iAmIn && (!voteOpen || voteRows.some((r) => r.mine));
@@ -187,16 +186,36 @@ export default async function PlanPage({ params, searchParams }: Props) {
   const chatOpen = chatOn && Boolean(me) && access?.level !== "hidden";
   // Pics, during the night. They're revealed at wrap-up in the recap, or here if the recap's off.
   const roll = photosOn && (!wrapped || !recapOn) ? await loadRoll(plan, members, me) : null;
-  // Locked in and not over yet: one clean page (hero, facts, actions, who's going) instead of stacked cards.
   const lockedView = plan.status === "locked";
-  // Voting and locked in share the one-page layout: crew, title, facts, actions, who's going.
-  const onePage = lockedView || plan.status === "voting";
-  const [whenDay, whenTime] = when ? when.split(" · ") : [null, null];
-  const left = countdown(plan.starts_at);
-  const soon = left === "Tonight" || left === "Tomorrow";
-  const whenMain = soon ? left : whenDay;
-  const whenSub = soon ? [whenDay, whenTime].filter(Boolean).join(" · ") : [whenTime, left?.toLowerCase()].filter(Boolean).join(" · ");
-  const spotsLeft = plan.capacity !== null ? Math.max(plan.capacity - inCount, 0) : null;
+  // Someone who said they can't go doesn't see who's in or the vote. Strangers with the link do.
+  const seesWho = access?.level !== "hidden";
+  // The info cards: When, Where, Who, and the bill afterwards. One's lit: what matters now.
+  const cards = planCards({
+    status: wrapped ? "wrapped" : voteOpen ? "voting" : "locked",
+    starts_at: plan.starts_at,
+    place: plan.venue_name,
+    area: plan.area,
+    // A typed-in place's address is only for people in the plan.
+    address: me && plan.venue_name && !plan.venue_place_id ? plan.venue_address : null,
+    directions: Boolean(directions),
+    options: seesWho ? voteRows : [],
+    can_vote: access?.level === "full",
+    voters,
+    voter_total: members.length,
+    names: !seesWho ? [] : (wrapped ? came : going).map((m) => m.display_name.split(" ")[0]),
+    going: wrapped ? came.length : inCount,
+    capacity: plan.capacity,
+    waiting: waitlist,
+    bill:
+      me?.attended && billsOn && bills.length > 0
+        ? {
+            mine: iOwe > 0 ? formatAud(iOwe, planCurrency(bills) ?? "AUD") : null,
+            to_me: owedToMe > 0 ? formatAud(owedToMe, planCurrency(bills) ?? "AUD") : null,
+            settled: owed.length - open.length,
+            total: owed.length,
+          }
+        : null,
+  });
 
   // Share: pinned while the plan is still coming together; once it's locked it's one of the actions.
   const shareWords = await shareTextFor(plan, members, me, url);
@@ -221,59 +240,25 @@ export default async function PlanPage({ params, searchParams }: Props) {
         : wrap === "ready"
           ? { label: "Wrap it up: who came?", icon: "ri-flag-line", href: `/p/${slug}/wrap` }
           : null;
-  // What Dibby did here from Ask Dibby, newest first. Tapping goes to that line in the chat.
-  const doneByDibby = chatOpen ? askLog(messages) : [];
   // Ask Dibby (P-ARV-8): the people who can post in the chat.
   const askOn = canAsk(me ? { access: access?.level ?? "hidden", hasAccount: Boolean(me.user_id) } : null);
   // Lots happened since they last looked: offer Dibby's two-line catch-up before the chat.
   const catchUpOn = Boolean(chatOpen && askOn && unread >= CATCH_UP_AFTER);
-  const dibbyLog = (doneByDibby.length > 0 || catchUpOn) && (
-    <section className="dibby-log" aria-label="What Dibby did">
-      {catchUpOn && (
-        <a className="dibby-log__catch-up" href={`/p/${slug}/ask?kind=catch_up`}>
-          <i className="ri-time-line db-icon" aria-hidden="true" />
-          <span>{unread} new in the chat. Catch me up</span>
-        </a>
-      )}
-      <ul>
-        {doneByDibby.map((l) => (
-          <li key={l.id}>
-            <a href={`/p/${slug}/chat#m-${l.id}`}>
-              <i className="ri-sparkling-line db-icon" aria-hidden="true" />
-              <span>{l.line}</span>
-            </a>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-  const planActions = !cancelled && !wrapped && (shareInStrip || isHost || calendar || directions || chatOpen || askOn) && (
-    <div className="plan-actions" role="group" aria-label="Plan actions">
-      {shareInStrip && <ShareButton circle label="Share" {...shareProps} />}
-      {calendar && (
-        <AddToCalendar
-          links={{
-            ics: `/p/${slug}/calendar`,
-            google: googleCalendarLink(plan, `${siteUrl()}/p/${slug}`),
-            outlook: outlookCalendarLink(plan, `${siteUrl()}/p/${slug}`),
-            office: outlookCalendarLink(plan, `${siteUrl()}/p/${slug}`, true),
-          }}
-        />
-      )}
-      {directions && <CircleAction icon="ri-direction-line" label="Directions" href={directions} external />}
-      {askOn && <CircleAction icon="ri-sparkling-line" label="Ask Dibby" href={`/p/${slug}/ask`} />}
-      {chatOpen && (
-        <CircleAction
-          icon="ri-pulse-line"
-          label="Activity"
-          href={`/p/${slug}/chat`}
-          badge={unread ? (unread > 9 ? "9+" : unread) : undefined}
-          badgeLabel={unread ? `${unread} new ${unread === 1 ? "update" : "updates"}` : undefined}
-        />
-      )}
-      {/* Last: guests mostly need the other three. */}
-      {isHost && <CircleAction icon="ri-edit-line" label="Edit" href={`/p/${slug}/manage`} />}
-    </div>
+  // The newest thing in Activity, in one line. Like the feed: nothing you reported, or from people you've blocked.
+  const screen = chatOpen && me ? await screenFor(personKey(me)) : null;
+  const latest = screen
+    ? latestLine(
+        messages
+          .filter((m) => !(me!.dibby_muted && m.auto) && !screen.reported.has(m.id))
+          .flatMap((m) => {
+            const author = m.member_id ? members.find((x) => x.id === m.member_id) : null;
+            return author && screen.blocked.has(personKey(author) ?? "") ? [] : [{ kind: m.kind, body: m.body, author: author?.display_name ?? null, at: m.created_at }];
+          })
+      )
+    : null;
+  const rsvpOn = Boolean(me && (!isHost || me.role === "organiser") && !cancelled && !wrapped);
+  const picker = rsvpOn && me && (
+    <RsvpPicker rsvp={me.rsvp ?? null} waitlisted={me.waitlisted} waitlistPlace={waitlistPlace} plusOne={me.plus_one} plusOneName={me.plus_one_name ?? null} plusOnes={plan.plus_ones} setRsvp={setRsvp.bind(null, slug)} setPlusOne={setPlusOne.bind(null, slug)} vibe={plan.vibe} />
   );
 
   // Hosts can fold a guest's extra spot into another one (the same person in two browsers).
@@ -395,56 +380,83 @@ export default async function PlanPage({ params, searchParams }: Props) {
           </Alert.Root>
         )}
 
-        {/* 1. The event: what, when, where, who's hosting. Edit, calendar and directions live on it. */}
-        {onePage ? (
+        {/* 1. The plan: title, the info cards, then your answer, the calendar and the latest. */}
+        {!cancelled ? (
           <section className="locked" aria-labelledby="plan-h">
-            <SelfieBanner slug={plan.slug} crew={selfieCrew} isYou={iAmIn} going={inCount} capacity={plan.capacity} />
-            {/* The plan as a ticket: title and host, a tear line, then the stubs. */}
-            <div className="ticket">
-            <div className="ticket__head">
-              <h1 id="plan-h" className="title-h3 plan-title">{plan.title}</h1>
-              {hostedBy && <p className="paragraph-md muted">{hostedBy}</p>}
-              {plan.description ? <p className="paragraph-sm plan-desc">{plan.description}</p> : isHost && !cancelled && !wrapped ? <AddDetails save={setDescription.bind(null, slug)} /> : null}
+            <div className="plan-head">
+              <div className="plan-head__text">
+                <Badge.Root color={status.tone}>
+                  <Badge.Icon as="i" className={status.icon} aria-hidden="true" />
+                  {status.label}
+                </Badge.Root>
+                <h1 id="plan-h" className="title-h3 plan-title">{plan.title}</h1>
+                {hostedBy && <p className="paragraph-md muted">{hostedBy}</p>}
+                {plan.description ? <p className="paragraph-sm plan-desc">{plan.description}</p> : isHost && !wrapped ? <AddDetails save={setDescription.bind(null, slug)} /> : null}
+              </div>
+              {isHost && !wrapped && (
+                <Button.Root asChild variant="neutral" mode="lighter" size="medium">
+                  <a href={`/p/${slug}/manage`}>Edit</a>
+                </Button.Root>
+              )}
             </div>
-            <div className="ticket__tear" aria-hidden="true" />
-            <dl className="plan-facts ticket__stubs">
-              <div className="plan-fact">
-                <dt><i className="ri-calendar-line" aria-hidden="true" /> When</dt>
-                <dd className="plan-fact__main">{whenMain ?? "To be decided"}</dd>
-                {whenSub && <dd className="plan-fact__sub">{whenSub}</dd>}
-              </div>
-              <div className="plan-fact">
-                <dt><i className="ri-map-pin-line" aria-hidden="true" /> Where</dt>
-                <dd className="plan-fact__main">{plan.venue_name ?? (voteOpen ? "Up for a vote" : (plan.area ?? "To be decided"))}</dd>
-                {/* A typed-in place's address is only for people in the plan. */}
-                {!plan.venue_name && voteOpen ? (
-                  plan.area ? <dd className="plan-fact__sub">Around {plan.area}</dd> : null
-                ) : plan.venue_name && me && !plan.venue_place_id && plan.venue_address ? (
-                  <dd className="plan-fact__sub">{plan.venue_address}</dd>
-                ) : plan.venue_name && plan.area && !plan.venue_name.toLowerCase().includes(plan.area.toLowerCase()) ? (
-                  <dd className="plan-fact__sub">{plan.area}</dd>
-                ) : null}
-                {placeByDibby && <dd className="plan-fact__sub"><PickedByDibby /></dd>}
-              </div>
-              <div className="plan-fact">
-                <dt><i className="ri-group-line" aria-hidden="true" /> Going</dt>
-                <dd className="plan-fact__main">{plan.capacity !== null ? `${inCount} of ${plan.capacity}` : `${inCount} ${inCount === 1 ? "person" : "people"}`}</dd>
-                {(full || spotsLeft !== null || maybes > 0) && (
-                  <dd className="plan-fact__sub">
-                    {full ? (waitlist ? `Full · ${waitlist} waiting` : "Full, waitlist's open") : spotsLeft !== null ? `${spotsLeft} ${spotsLeft === 1 ? "spot" : "spots"} left` : `${maybes} maybe`}
-                  </dd>
+            <PlanCards
+              {...cards}
+              links={{
+                ...(directions ? { where: { href: directions, external: true } } : voteOpen && seesWho ? { where: { href: "#vote" } } : {}),
+                ...(showWhen || range ? { when: { href: "#when" } } : isHost && !plan.starts_at && !wrapped ? { when: { href: `/p/${slug}/manage` } } : {}),
+                bill: { href: `/p/${slug}/bills` },
+              }}
+              extra={{
+                when: wrapped ? null : (
+                  <Suspense fallback={null}>
+                    <WeatherLine plan={plan} />
+                  </Suspense>
+                ),
+                where: placeByDibby ? <PickedByDibby /> : null,
+              }}
+              who={seesWho ? peopleList : undefined}
+              whoTitle={wrapped ? "Who came" : "Who’s going"}
+              whoSummary={wrapped ? `${came.length} came` : whoSummary}
+            />
+            {((iAmIn && rsvpOn) || calendar || latest) && (
+              <div className="plan-rows">
+                {iAmIn && rsvpOn && me && (
+                  <InRow label={me.plus_one ? `You're in, with ${me.plus_one_name ?? "a +1"}` : "You're in"}>{picker}</InRow>
+                )}
+                {calendar && (
+                  <AddToCalendar
+                    links={{
+                      ics: `/p/${slug}/calendar`,
+                      google: googleCalendarLink(plan, `${siteUrl()}/p/${slug}`),
+                      outlook: outlookCalendarLink(plan, `${siteUrl()}/p/${slug}`),
+                      office: outlookCalendarLink(plan, `${siteUrl()}/p/${slug}`, true),
+                    }}
+                  />
+                )}
+                {latest && (
+                  // Lots since they last looked: Dibby's catch-up instead of the feed.
+                  <a className="plan-row" href={catchUpOn ? `/p/${slug}/ask?kind=catch_up` : `/p/${slug}/chat`} aria-label={`Activity: ${latest}${unread ? `, ${unread} new` : ""}`}>
+                    <i className="ri-pulse-line db-icon" aria-hidden="true" />
+                    <span className="plan-row__text">{latest}</span>
+                    <span className="plan-row__end">{catchUpOn ? "Catch me up" : unread ? `${unread} new` : "Activity"}</span>
+                  </a>
                 )}
               </div>
-              <Suspense fallback={null}>
-                <WeatherFact plan={plan} />
-              </Suspense>
-            </dl>
-            </div>
-            {planActions}
-            {dibbyLog}
+            )}
+            {!wrapped && (shareInStrip || askOn) && (
+              <div className="plan-buttons">
+                {shareInStrip && <ShareButton quiet {...shareProps} label="Share" />}
+                {askOn && (
+                  <Button.Root asChild variant="neutral" mode="lighter" size="medium" block>
+                    <a href={`/p/${slug}/ask`}>Ask Dibby</a>
+                  </Button.Root>
+                )}
+              </div>
+            )}
+            {iAmIn && rsvpOn && me && <Once id={`in:${plan.id}:${me.id}`} kind="pop" size={140} colour={me.colour} label="You popped up. You're in." />}
           </section>
         ) : (
-          <article className={`db-card db-plan${cancelled ? "" : " db-card--sticker"}`} aria-labelledby="plan-h">
+          <article className="db-card db-plan" aria-labelledby="plan-h">
             <div className="plan-card__top">
               <Badge.Root color={status.tone}>
                 <Badge.Icon as="i" className={status.icon} aria-hidden="true" />
@@ -461,7 +473,7 @@ export default async function PlanPage({ params, searchParams }: Props) {
               <h1 id="plan-h" className="title-h3 plan-title">{plan.title}</h1>
               {hostedBy && <p className="paragraph-sm muted">{hostedBy}</p>}
             </div>
-            {plan.description ? <p className="paragraph-sm plan-desc">{plan.description}</p> : isHost && !cancelled && !wrapped ? <AddDetails save={setDescription.bind(null, slug)} /> : null}
+            {plan.description && <p className="paragraph-sm plan-desc">{plan.description}</p>}
             <ul className="db-plan__facts">
               <li>
                 <i className="ri-calendar-line db-icon" aria-hidden="true" /> {when ?? <span className="muted">Time to be decided</span>}
@@ -476,27 +488,16 @@ export default async function PlanPage({ params, searchParams }: Props) {
                       {me && !plan.venue_place_id && plan.venue_address ? <span className="muted"> · {plan.venue_address}</span> : null}
                       {placeByDibby && <span className="muted"> · <PickedByDibby /></span>}
                     </>
-                  ) : voteOpen ? (
-                    <span className="muted">Up for a vote{plan.area ? ` around ${plan.area}` : ""}</span>
                   ) : (
                     plan.area ?? <span className="muted">Place to be decided</span>
-                  )}
-                  {!cancelled && !wrapped && (
-                    <Suspense fallback={null}>
-                      <Weather plan={plan} short />
-                    </Suspense>
                   )}
                 </span>
               </li>
             </ul>
-            {cancelled && (
-              <p className="label-sm plan-card__note plan-card__note--off" role="status">
-                <i className="ri-close-circle-line db-icon" aria-hidden="true" />
-                <span>{`${plan.updated_note ?? "This one's not happening."} Nobody owes anything for it.`}</span>
-              </p>
-            )}
-            {planActions}
-            {dibbyLog}
+            <p className="label-sm plan-card__note plan-card__note--off" role="status">
+              <i className="ri-close-circle-line db-icon" aria-hidden="true" />
+              <span>{`${plan.updated_note ?? "This one's not happening."} Nobody owes anything for it.`}</span>
+            </p>
           </article>
         )}
 
@@ -511,10 +512,10 @@ export default async function PlanPage({ params, searchParams }: Props) {
 
         {me?.role === "cohost" && !cancelled && !wrapped && <CohostCard cantGo={setRsvp.bind(null, slug, "out", undefined)} />}
 
-        {me && (!isHost || me.role === "organiser") && !cancelled && !wrapped && (
+        {/* Not in (yet): the three answers. Once you're in it's a line under the cards. */}
+        {picker && !iAmIn && (
           <section className="db-card section" aria-labelledby="rsvp-h">
-            {iAmIn && <Once id={`in:${plan.id}:${me.id}`} kind="pop" size={140} colour={me.colour} label="You popped up. You're in." />}
-            <RsvpPicker rsvp={me.rsvp ?? null} waitlisted={me.waitlisted} waitlistPlace={waitlistPlace} plusOne={me.plus_one} plusOneName={me.plus_one_name ?? null} plusOnes={plan.plus_ones} setRsvp={setRsvp.bind(null, slug)} setPlusOne={setPlusOne.bind(null, slug)} vibe={plan.vibe} />
+            {picker}
             {readOnly && (
               <p className="paragraph-sm muted rsvp-note">
                 <i className="ri-eye-line db-icon" aria-hidden="true" /> {readOnly}
@@ -550,7 +551,8 @@ export default async function PlanPage({ params, searchParams }: Props) {
         {/* After the night: the money and the recap, for people who came. */}
         {wrapped && me?.attended && (billsOn || recapOn) && (
           <section className="wrap-links" aria-label="Afterwards">
-            {billsOn && !allSquare && !(plan.no_bills && bills.length === 0) && (
+            {/* The Bill card says it already when there's money open for you. */}
+            {billsOn && !allSquare && cards.lit.kind !== "bill" && !(plan.no_bills && bills.length === 0) && (
               <a className="db-card db-card--violet section link-card" href={`/p/${slug}/bills`}>
                 <strong className="title-h4">Square up</strong>
                 <span>
@@ -622,32 +624,6 @@ export default async function PlanPage({ params, searchParams }: Props) {
 
         {!cancelled && access?.level !== "hidden" && (
           <>
-            {/* 3. Who's going: faces and counts; tap for everyone. Locked in: everyone, laid out flat. */}
-            {onePage ? (
-              <WhoRow
-                summary={whoSummary}
-                faces={ORDER.filter((g) => g !== "out").flatMap((g) =>
-                  members
-                    .filter((m) => groupOf(m) === g)
-                    .map((m) => ({ id: m.id, display_name: m.display_name, colour: m.colour, status: g as WhoFace["status"], you: m.id === me?.id, host: m.role === "organiser" }))
-                )}
-              >
-                {peopleList}
-              </WhoRow>
-            ) : (
-              <details className="db-card who" open={wrapped ? true : undefined}>
-                <summary className="who__summary">
-                  <span className="who__text">
-                    <span className="label-md">{wrapped ? "Who came" : "Who's going"}</span>
-                    <span className="paragraph-sm muted">{wrapped ? `${came.length} came` : whoSummary}</span>
-                  </span>
-                  <MonogramStack people={wrapped ? came : going} max={4} />
-                  <i className="ri-arrow-down-s-line db-icon who__chevron" aria-hidden="true" />
-                </summary>
-                {peopleList}
-              </details>
-            )}
-
             {/* The plan's kit (P-ARV-7): its details, the private note and the bring list. People on the plan only. */}
             <KitSection view={view} />
 
@@ -684,7 +660,7 @@ export default async function PlanPage({ params, searchParams }: Props) {
               />
             )}
             {voteOpen && (
-              <section className="section" aria-labelledby="vote-h">
+              <section id="vote" className="section" aria-labelledby="vote-h">
                 <div className="section__head">
                   <h2 id="vote-h" className="title-h5">Where to?</h2>
                   <span className="paragraph-sm muted">

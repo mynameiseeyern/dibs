@@ -8,7 +8,7 @@ import { cn } from "@/utils/cn";
  * On the plan screen: wrap-up for hosts, and bills for people who came (the web's "Wrap it up"
  * and "Square up"). Hidden on servers from before bills came to the app.
  */
-export function BillsEntry({ slug, detail }: { slug: string; detail: PlanDetail }) {
+export function BillsEntry({ slug, detail, onCard = false }: { slug: string; detail: PlanDetail; /** The Bill card is up, so skip the row that says the same. */ onCard?: boolean }) {
   const b = detail.bills;
   if (!b) return null;
   const rows: { key: string; icon: "receipt-line" | "user-add-line" | "wallet-3-line"; title: string; line: string; href: string; strong: boolean }[] = [];
@@ -21,7 +21,7 @@ export function BillsEntry({ slug, detail }: { slug: string; detail: PlanDetail 
       href: `/p/${slug}/wrap`,
       strong: b.wrap === "ready",
     });
-  if (b.open)
+  if (b.open && !onCard)
     rows.push({ key: "bills", icon: "wallet-3-line", title: "Bills", line: b.line ?? "See who's square.", href: `/p/${slug}/bills`, strong: Boolean(b.line && !b.line.startsWith("Paid for")) });
   if (!rows.length) return null;
   return (

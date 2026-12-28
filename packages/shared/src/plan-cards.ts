@@ -1,0 +1,121 @@
+// The plan page's info cards (When, Where, Who, and the bill afterwards), like a station
+// departure board: one big fact each, a few plain lines, one number bottom right. Exactly one is
+// lit: whatever matters right now. The web (PlanCards.tsx) and the app (plan-cards.tsx) draw
+// what this says, so they always agree. Tested in plan-cards.test.ts.
+
+const TZ = "Australia/Sydney";
+
+export type PlanCardKind = "when" | "where" | "who" | "bill";
+
+export interface PlanInfoCard {
+  kind: PlanCardKind;
+  label: string;
+  /** The one big fact. */
+  big: string;
+  lines: string[];
+  /** Bottom right: a small label over a number. `arrow`: an arrow instead of the number (directions). */
+  metric: string | null;
+  num: string | null;
+  arrow: boolean;
+}
+
+export interface PlanCardFacts {
+  status: "voting" | "locked" | "wrapped";
+  starts_at: string | null;
+  /** The set place, if there is one. */
+  place: string | null;
+  area: string | null;
+  /** A typed-in place's address. Only pass it for people in the plan. */
+  address: string | null;
+  /** There's a directions link for the place. */
+  directions: boolean;
+  options: { label: string; votes: number; mine: boolean }[];
+  /** They can vote (going or hosting). */
+  can_vote: boolean;
+  /** "3 of 5" voted. */
+  voters: number;
+  voter_total: number;
+  /** First names of who's in (who came, once it's wrapped). Empty when the viewer can't see them. */
+  names: string[];
+  going: number;
+  capacity: number | null;
+  waiting: number;
+  /** After wrap-up, for people who came. `mine`/`to_me` are money already written out ("$24.50"). */
+  bill: { mine: string | null; to_me: string | null; settled: number; total: number } | null;
+}
+
+const day = (ms: number) =>
+  Date.parse(`${new Intl.DateTimeFormat("en-CA", { timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(ms))}T00:00:00Z`) / 86_400_000;
+
+const card = (c: Pick<PlanInfoCard, "kind" | "label" | "big"> & Partial<PlanInfoCard>): PlanInfoCard => ({ lines: [], metric: null, num: null, arrow: false, ...c });
+
+function whenCard(f: PlanCardFacts, now: number): PlanInfoCard {
+  if (!f.starts_at) return card({ kind: "when", label: "When", big: "TBA", lines: ["Day still to", "be decided"] });
+  const at = new Date(f.starts_at);
+  const say = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-AU", { timeZone: TZ, ...o }).format(at);
+  const base = { kind: "when" as const, label: "When", big: say({ hour: "numeric", minute: "2-digit" }), lines: [say({ weekday: "long" }), say({ day: "numeric", month: "long" })] };
+  const ms = at.getTime() - now;
+  if (f.status === "wrapped" || ms <= 0) return card(base);
+  const days = day(at.getTime()) - day(now);
+  if (days > 0) return card({ ...base, metric: days === 1 ? "Day to go" : "Days to go", num: String(days) });
+  const hours = Math.round(ms / 3_600_000);
+  return ms < 3_600_000 ? card({ ...base, metric: "Starting", num: "Soon" }) : card({ ...base, metric: hours === 1 ? "Hour to go" : "Hours to go", num: String(hours) });
+}
+
+function whereCard(f: PlanCardFacts): PlanInfoCard {
+  const base = { kind: "where" as const, label: "Where" };
+  if (f.place) {
+    const sub = f.address ?? (f.area && !f.place.toLowerCase().includes(f.area.toLowerCase()) ? f.area : null);
+    return card({ ...base, big: f.place, lines: sub ? [sub] : [], ...(f.directions ? { metric: "Directions", arrow: true } : {}) });
+  }
+  const around = f.area ? [`Around ${f.area}`] : [];
+  if (f.status !== "voting") return card({ ...base, big: f.area ?? "TBA", lines: f.area ? [] : ["Place still to", "be decided"] });
+  if (!f.options.length) return card({ ...base, big: f.can_vote ? "Add a place" : "TBA", lines: around.length ? around : ["No places yet"] });
+
+  const ranked = [...f.options].sort((a, b) => b.votes - a.votes);
+  const voted = { metric: "Voted", num: `${f.voters} of ${f.voter_total}` };
+  // Your turn: say so, with the places as the stops.
+  if (f.can_vote && !f.options.some((o) => o.mine)) return card({ ...base, big: "Vote now", lines: names(ranked.map((o) => o.label)), ...voted });
+  const first = ranked[0]!;
+  const top = first.votes;
+  const leaders = ranked.filter((o) => o.votes === top);
+  if (top === 0) return card({ ...base, big: "Up for a vote", lines: names(ranked.map((o) => o.label)), ...voted });
+  if (leaders.length > 1) return card({ ...base, big: "It's a tie", lines: names(leaders.map((o) => o.label)), ...voted });
+  return card({ ...base, big: first.label, lines: ["Ahead so far"], ...voted });
+}
+
+/** Up to four lines: four names, or three and "+N more". */
+function names(all: string[]): string[] {
+  return all.length <= 4 ? all : [...all.slice(0, 3), `+${all.length - 3} more`];
+}
+
+function whoCard(f: PlanCardFacts): PlanInfoCard {
+  const base = { kind: "who" as const, label: "Who", lines: names(f.names) };
+  if (f.status === "wrapped") return card({ ...base, big: `${f.going} came` });
+  const big = `${f.going} going`;
+  if (f.capacity === null) return card({ ...base, big });
+  const left = Math.max(f.capacity - f.going, 0);
+  if (left === 0) return card({ ...base, big, ...(f.waiting ? { metric: "Waiting", num: String(f.waiting) } : { metric: "Spots", num: "Full" }) });
+  return card({ ...base, big, metric: left === 1 ? "Spot left" : "Spots left", num: String(left) });
+}
+
+function billCard(b: NonNullable<PlanCardFacts["bill"]>): PlanInfoCard | null {
+  const settled = b.total ? { metric: "Settled", num: `${b.settled} of ${b.total}` } : {};
+  if (b.mine) return card({ kind: "bill", label: "Bill", big: `You owe ${b.mine}`, lines: ["Pay whenever", "you're ready"], ...settled });
+  if (b.to_me) return card({ kind: "bill", label: "Bill", big: b.to_me, lines: ["Coming back", "to you"], ...settled });
+  return null;
+}
+
+/**
+ * The cards for a plan. `lit` goes on top in violet; `rest` sit under it, plain.
+ * Wrapped with money still open: the bill. Voting on a place: Where. Otherwise When.
+ */
+export function planCards(f: PlanCardFacts, now = Date.now()): { lit: PlanInfoCard; rest: PlanInfoCard[] } {
+  const when = whenCard(f, now);
+  const where = whereCard(f);
+  const who = whoCard(f);
+  const bill = f.status === "wrapped" && f.bill ? billCard(f.bill) : null;
+  if (bill) return { lit: bill, rest: [where, who] };
+  if (f.status === "voting" && !f.place) return { lit: where, rest: [when, who] };
+  return { lit: when, rest: [where, who] };
+}

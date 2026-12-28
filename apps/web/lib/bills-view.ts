@@ -247,13 +247,14 @@ export async function billsDetail(slug: string): Promise<BillsDetail | null> {
  * What the app's plan screen offers for money (`PlanDetail.bills`): wrap-up for hosts, and the
  * bills screen for people who came, with the web's My plans line ("You owe $12.").
  */
-export async function billsEntry(view: NonNullable<Awaited<ReturnType<typeof loadPlan>>>): Promise<{ wrap: "ready" | "early" | "done" | null; open: boolean; line: string | null } | null> {
+export async function billsEntry(view: NonNullable<Awaited<ReturnType<typeof loadPlan>>>): Promise<{ wrap: "ready" | "early" | "done" | null; open: boolean; line: string | null; card: { mine: string | null; to_me: string | null; settled: number; total: number } | null } | null> {
   const { plan, me, isHost } = view;
   if (!me || plan.status === "cancelled") return null;
   const ws = wrapState(plan);
   const wrap = !isHost ? null : plan.status === "wrapped" ? "done" : ws === "no" ? null : ws;
   const open = plan.status === "wrapped" && extraOn(plan, "bills") && Boolean(me.attended);
   let line: string | null = null;
+  let card: { mine: string | null; to_me: string | null; settled: number; total: number } | null = null;
   if (open) {
     const [bills, shares] = await Promise.all([store.listBills(plan.id), store.listShares(plan.id)]);
     const payerOf = new Map(bills.map((b) => [b.id, b.payer_member_id]));
@@ -262,7 +263,9 @@ export async function billsEntry(view: NonNullable<Awaited<ReturnType<typeof loa
     const toMe = owing.filter((x) => payerOf.get(x.bill_id) === me.id).reduce((n, x) => n + x.amount_cents, 0);
     const money = (c: number) => formatAud(c, planCurrency(bills) ?? DEFAULT_CURRENCY);
     line = iOwe > 0 ? youOwe(plan.vibe, money(iOwe)) : toMe > 0 ? owedToYou(plan.vibe, money(toMe)) : bills.length ? null : "Paid for something? Add it here.";
+    const all = shares.filter((x) => x.amount_cents > 0 && x.member_id !== payerOf.get(x.bill_id));
+    if (bills.length) card = { mine: iOwe > 0 ? money(iOwe) : null, to_me: toMe > 0 ? money(toMe) : null, settled: all.length - owing.length, total: all.length };
   }
   if (!wrap && !open) return null;
-  return { wrap, open, line };
+  return { wrap, open, line, card };
 }
