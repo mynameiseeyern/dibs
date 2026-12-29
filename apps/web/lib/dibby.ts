@@ -2,6 +2,7 @@ import "server-only";
 import type { Message, Plan, PlanMember, PlanOption, Vibe } from "@dibs/shared/types";
 import { searchPlaces, searchVenues, type Venue } from "./places";
 import { TZ } from "./time";
+import { briefFor, suits } from "@dibs/shared/dibby-brief";
 import { resolveStart, sydneyDate } from "@dibs/shared/when";
 import { qualifyArea, type WhereAsk } from "./area";
 
@@ -123,10 +124,10 @@ const LOCAL_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
  * Real venues for a draft, from Google Places only (every place on a plan is a real business).
  * Biased to where the organiser is when they tapped "Near me". No results means no options.
  */
-async function finishDraft(i: DraftInput, vibe: Vibe, near: { lat: number; lng: number } | null = null): Promise<PlanDraft> {
+async function finishDraft(i: DraftInput, vibe: Vibe, near: { lat: number; lng: number } | null = null, kind: string | null = null): Promise<PlanDraft> {
   // A place they named wins; otherwise search around where they are.
   const found = await searchPlaces(i.search_query, i.area ? null : near, i.area);
-  const venues: Venue[] = (found ?? []).slice(0, 3).map((p) => ({ placeId: p.placeId, name: p.name, address: p.address, rating: p.rating, priceLevel: null }));
+  const venues: Venue[] = (found ?? []).filter((p) => suits(kind, i.search_query, p.type)).slice(0, 3).map((p) => ({ placeId: p.placeId, name: p.name, address: p.address, rating: p.rating, priceLevel: null }));
   return {
     title: String(i.title).slice(0, 80),
     area: i.area,
@@ -147,8 +148,16 @@ export interface DraftPicks {
   /** 1 cheap, 2 mid, 3 fancy */
   spend?: 1 | 2 | 3 | null;
   near?: { lat: number; lng: number } | null;
+  /** The kind of plan ("Walk"), so Dibby looks for tracks, not cafes. */
+  kind?: string | null;
   /** Crew plans: what Dibby knows about the crew (ARV-100). Context, not facts like the above. */
   memory?: string | null;
+}
+
+/** Tells the AI what fits the kind of plan. What they typed still wins. */
+function kindLine(kind: string | null | undefined): string | null {
+  const { find } = briefFor(kind);
+  return find ? `Kind of plan: ${kind}. Search for ${find}. If they clearly asked for something else, go with what they asked for.` : null;
 }
 
 const SPEND_WORDS = { 1: "cheap", 2: "mid-range", 3: "fancy" } as const;
@@ -157,6 +166,7 @@ export async function draftPlan(prompt: string, vibe: Vibe, picks: DraftPicks = 
   const fixed = [
     picks.date && `Day: ${new Intl.DateTimeFormat("en-AU", { timeZone: "UTC", weekday: "long", day: "numeric", month: "long" }).format(new Date(`${picks.date}T00:00:00Z`))} = ${picks.date} (fixed, use exactly this)`,
     picks.time && `Time: ${picks.time} (fixed, use exactly this)`,
+    kindLine(picks.kind),
     picks.spend && `Budget: ${SPEND_WORDS[picks.spend]} (put it in the search)`,
     picks.near && "Where: the app has the organiser's location and searches around it. Leave area null unless they named a place.",
   ].filter(Boolean);
@@ -168,7 +178,7 @@ export async function draftPlan(prompt: string, vibe: Vibe, picks: DraftPicks = 
   if (!call) throw new Error("Dibby didn't draft a plan");
   const input = call.input as unknown as DraftInput;
   if (picks.spend && !input.search_query.toLowerCase().includes(SPEND_WORDS[picks.spend])) input.search_query = `${SPEND_WORDS[picks.spend]} ${input.search_query}`;
-  const draft = await finishDraft(input, vibe, picks.near ?? null);
+  const draft = await finishDraft(input, vibe, picks.near ?? null, picks.kind ?? null);
   draft.startsAtLocal = resolveStart(draft.startsAtLocal, picks);
   return draft;
 }
@@ -202,10 +212,12 @@ export async function suggestMore(
   vibe: Vibe,
   area: string | null,
   have: { placeId: string | null; label: string }[],
-  near: { lat: number; lng: number } | null = null
+  near: { lat: number; lng: number } | null = null,
+  kind: string | null = null
 ): Promise<{ venues: Venue[]; reply: string; query: string; area: string | null; near: boolean; ask: WhereAsk | null }> {
   const where = area ? `We're looking in ${area}.` : near ? "We're looking near the asker (the app has their location)." : "Nobody has said where yet.";
-  const content = `The vote already has: ${have.map((h) => h.label).join(", ") || "nothing yet"}. ${where}\nSomeone asked for more: ${ask.slice(0, 500) || "more like these"}`;
+  const fits = kindLine(kind);
+  const content = `The vote already has: ${have.map((h) => h.label).join(", ") || "nothing yet"}. ${where}${fits ? `\n${fits}` : ""}\nSomeone asked for more: ${ask.slice(0, 500) || "more like these"}`;
   const res = await claude(`${RULES}\nVoice: ${VOICE[vibe]}`, [{ role: "user", content }], [MORE_TOOL], { type: "tool", name: "find_places" });
   const call = res.content.find((b): b is Extract<Block, { type: "tool_use" }> => b.type === "tool_use");
   if (!call) throw new Error("Dibby didn't search");
@@ -220,6 +232,7 @@ export async function suggestMore(
   const ids = new Set(have.map((h) => h.placeId));
   const names = new Set(have.map((h) => h.label.toLowerCase()));
   const venues: Venue[] = found
+    .filter((p) => suits(kind, query, p.type))
     .filter((p) => !ids.has(p.placeId) && !names.has(p.name.toLowerCase()))
     .slice(0, 3)
     .map((p) => ({ placeId: p.placeId, name: p.name, address: p.address, rating: p.rating, priceLevel: null }));

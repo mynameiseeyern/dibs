@@ -1,5 +1,6 @@
 import "server-only";
 import { planName } from "@dibs/shared/plan-name";
+import { emptyAskError } from "@dibs/shared/dibby-brief";
 import { kitExtrasOff } from "@dibs/shared/plan-kits";
 import { startKit } from "./plan-kit-store";
 import type { Vibe } from "@dibs/shared/types";
@@ -84,7 +85,7 @@ export function readNewPlan(body: Record<string, unknown>): NewPlanInput {
 export function checkNewPlan(p: NewPlanInput): { error: string; field: string } | null {
   if (p.where === "dibby") {
     if (!p.aiConsent) return { error: "Dibby needs your OK before it can look. Type the place in, or let the crew vote.", field: "where" };
-    if (!p.ask && !p.spend) return { error: "Tell Dibby what you're after, like “dumplings” or “bowling”.", field: "ask" };
+    if (!p.ask && !p.spend) return { error: emptyAskError(p.category), field: "ask" };
     if (!process.env.ANTHROPIC_API_KEY) return { error: "Dibby can't find places just yet. Type the place in, or let the crew vote.", field: "where" };
     return null;
   }
@@ -95,7 +96,7 @@ export function checkNewPlan(p: NewPlanInput): { error: string; field: string } 
 /** Makes the plan. Returns its slug, or an error that's fine to show. */
 export async function makePlan(p: NewPlanInput, host: Host): Promise<{ slug: string } | { error: string; field?: string }> {
   const vibe: Vibe = "chill";
-  const picks: DraftPicks = { date: p.date, time: p.time, spend: p.spend, near: p.near, memory: p.memory };
+  const picks: DraftPicks = { date: p.date, time: p.time, spend: p.spend, near: p.near, kind: p.category, memory: p.memory };
   const startLocal = resolveStart(null, picks);
   const startsAt = startLocal ? localToIso(startLocal) : null;
   // The kind of plan picks which extras start on (its kit). Edit plan can change any of them.

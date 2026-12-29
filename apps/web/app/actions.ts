@@ -19,6 +19,7 @@ import { BETA_LIST } from "@dibs/email";
 import { FILTERED_NOTE, isFiltered } from "@dibs/shared/moderation";
 import { BANNED_NOTE, isBanned } from "@/lib/moderation";
 import { cleanCategory, cleanCustomPlace, cleanDescription, extrasOffFrom, rememberCategory } from "@dibs/shared/plans";
+import { emptyAskError } from "@dibs/shared/dibby-brief";
 import { kitExtrasOff } from "@dibs/shared/plan-kits";
 import { startKit } from "@/lib/plan-kit-store";
 import { getPlace } from "@/lib/places";
@@ -193,11 +194,11 @@ export async function createPlan(_prev: FormState, form: FormData): Promise<Form
   // Dibby seeds the vote: name and area can come from what you're after, if you left them blank.
   if (where === "dibby") {
     const ask = String(form.get("ask") ?? "").replace(/^\s*@dibby\s*/i, "").trim().slice(0, 500);
-    if (!ask && !picks.spend) return { error: "Tell Dibby what you're after, like “dumplings” or “bowling”.", field: "ask" };
+    if (!ask && !picks.spend) return { error: emptyAskError(category), field: "ask" };
     if (!process.env.ANTHROPIC_API_KEY) return { error: "Dibby can't find places just yet. Pick a place, or vote on it and add your own." };
     let draft;
     try {
-      draft = await draftPlan([title, ask].filter(Boolean).join(": "), vibe, picks);
+      draft = await draftPlan([title, ask].filter(Boolean).join(": "), vibe, { ...picks, kind: category });
     } catch (e) {
       report("dibby draft", e);
       return { error: "brb, Dibby's having a moment. Try again, or add your own places." };

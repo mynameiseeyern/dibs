@@ -58,6 +58,7 @@ export function PlacePicker({
   onPick,
   area,
   title = "Add a place",
+  examples = "Thai, bowling, Bondi Icebergs",
   busy,
   error,
 }: {
@@ -67,6 +68,8 @@ export function PlacePicker({
   /** The plan's area, to search near it. */
   area?: string | null;
   title?: string;
+  /** What to search for, in the empty box: "A track, a park, a lookout…" for a walk (`briefFor`). */
+  examples?: string;
   busy?: boolean;
   error?: string | null;
 }) {
@@ -181,7 +184,7 @@ export function PlacePicker({
               <Input.Root>
                 <Input.Wrapper>
                   <Input.Icon name="search-line" />
-                  <Input.Input ref={search} value={q} onChangeText={setQ} placeholder="Thai, bowling, Bondi Icebergs" autoCorrect={false} returnKeyType="search" />
+                  <Input.Input ref={search} value={q} onChangeText={setQ} placeholder={examples} autoCorrect={false} returnKeyType="search" />
                 </Input.Wrapper>
               </Input.Root>
               {blocked && !area ? (
