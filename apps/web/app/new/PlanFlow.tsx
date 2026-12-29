@@ -1,6 +1,7 @@
 "use client";
 
 import { startTransition, useActionState, useEffect, useRef, useState } from "react";
+import { briefAsk, briefFor, emptyAskError } from "@dibs/shared/dibby-brief";
 import { PLAN_EXTRAS } from "@dibs/shared/plans";
 import { locate } from "@/lib/locate";
 import { createPlan } from "../actions";
@@ -54,12 +55,11 @@ function whenLine(date: string | null, time: string | null): string | null {
   return [day, at].filter(Boolean).join(", ") || null;
 }
 
-/** Dibby's question on each screen, in his bubble. */
-const QUESTION: Record<Step, string> = {
+/** Dibby's question on each screen, in his bubble. What he's looking for depends on the kind of plan (`briefFor`). */
+const QUESTION: Record<Exclude<Step, "dibby">, string> = {
   what: "What are we doing?",
   when: "When are we going?",
   where: "Where are we going?",
-  dibby: "What are you after?",
   who: "Last thing, what’s your name?",
 };
 /** His pose for each question (the app's too), and a smaller Dibby where the answers need the room. */
@@ -126,7 +126,12 @@ export function PlanFlow({
   const [err, setErr] = useState<{ field?: string; msg: string } | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const draftRef = useRef<HTMLInputElement>(null);
-  const placeholder = useCyclingPlaceholder(step === "dibby" && ask === "");
+  // A walk gets asked about walks, dinner about dinner. Budget only goes along when its chips are showing.
+  const brief = briefFor(category);
+  const [choice, setChoice] = useState<string | null>(null);
+  const fullAsk = briefAsk(brief, ask, choice);
+  const spend = brief.choices ? null : search.spend;
+  const placeholder = useCyclingPlaceholder(step === "dibby" && ask === "", brief.ideas);
   const needsWho = organising.kind === "new";
   // Dibby can be reached two ways: "Not sure? Let Dibby plan it" on the first question, or
   // "Ask Dibby" on where. Back goes the way you came.
@@ -230,7 +235,7 @@ export function PlanFlow({
       return forward("where");
     }
     if (step === "dibby") {
-      if (!ask.trim() && !search.spend) return setErr({ field: "ask", msg: "Tell Dibby what you're after, like “dumplings” or “bowling”." });
+      if (!fullAsk && !spend) return setErr({ field: "ask", msg: emptyAskError(category) });
       return forward("dibby");
     }
     if (step === "who") {
@@ -249,7 +254,7 @@ export function PlanFlow({
   const at = Math.max(0, bar.indexOf(stage(step)));
   const line = whenLine(date, time);
   const isLast = step === lastStep && step !== "what" && step !== "when" && !(step === "where" && where === "dibby");
-  const ready = step === "where" ? Boolean(where && (where !== "place" || place)) : step === "dibby" ? Boolean(ask.trim() || search.spend) : true;
+  const ready = step === "where" ? Boolean(where && (where !== "place" || place)) : step === "dibby" ? Boolean(fullAsk || spend) : true;
   const label = pending
     ? where === "dibby"
       ? "Dibby's on it…"
@@ -290,7 +295,15 @@ export function PlanFlow({
       <input type="hidden" name="pick_time" value={time ?? ""} />
       <input type="hidden" name="vibe" value="chill" />
       {where !== "place" && <input type="hidden" name="area" value={area} />}
-      {where === "dibby" && <input type="hidden" name="ask" value={ask} />}
+      {where === "dibby" && <input type="hidden" name="ask" value={fullAsk} />}
+      {/* The chips post these themselves while they're on screen; after that (your name's last) they still need to go. */}
+      {where === "dibby" && step !== "dibby" && (
+        <>
+          <input type="hidden" name="pick_spend" value={spend ?? ""} />
+          <input type="hidden" name="near_lat" value={search.near?.lat ?? ""} />
+          <input type="hidden" name="near_lng" value={search.near?.lng ?? ""} />
+        </>
+      )}
       {needsWho && (
         <>
           <input type="hidden" name="first_name" value={first} />
@@ -334,7 +347,7 @@ export function PlanFlow({
 
       {/* Dibby asks: centred, the question in his bubble. He jumps on the spot between questions. */}
       {/* Remounted once the hello's over, so he says the first question after landing. */}
-      <DibbyAsks key={hello ? "hello" : "asks"} pose={POSE[step]} question={QUESTION[step]} size={SIZE[step]} id="pf-q" />
+      <DibbyAsks key={hello ? "hello" : "asks"} pose={POSE[step]} question={step === "dibby" ? brief.question : QUESTION[step]} size={SIZE[step]} id="pf-q" />
       {hello ? <DibbyHello onDone={() => setHello(false)} /> : null}
 
       {err && !err.field && <FormError error={err.msg} />}
@@ -438,7 +451,7 @@ export function PlanFlow({
               </button>
               <button type="button" className="pf-choice" aria-pressed={where === "dibby"} onClick={() => { setWhere("dibby"); viaDibby.current = false; setErr(null); }}>
                 <span className="pf-choice__ico pf-choice__ico--dibby"><DibbyMark size={48} /></span>
-                <span className="pf-choice__text"><b>Ask Dibby</b><span>Three real spots for the crew to vote on</span></span>
+                <span className="pf-choice__text"><b>Ask Dibby</b><span>Three real {brief.spots} for the crew to vote on</span></span>
               </button>
             </div>
             <FieldError error={errFor("place")} />
@@ -447,6 +460,7 @@ export function PlanFlow({
               open={picking}
               onOpenChange={setPicking}
               title="Where's it at?"
+              examples={brief.picker}
               cta="Use this place"
               pass={searchPass}
               onPick={(p) => {
@@ -478,7 +492,8 @@ export function PlanFlow({
               <FieldError error={errFor("ask")} />
             </div>
             <SearchChips
-              value={search}
+              value={{ ...search, spend }}
+              choices={brief.choices ? { items: brief.choices, value: choice, onChange: (id) => { setChoice(id); setErr(null); } } : undefined}
               onChange={(v) => {
                 if (search.near && !v.near) nearDeclined.current = true;
                 if (v.near) nearDeclined.current = false;

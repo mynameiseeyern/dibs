@@ -41,12 +41,12 @@ export function DibbyBubble({ vibe, parts }: { vibe: Vibe; parts: AskParts }) {
 }
 
 /** A placeholder that cycles through ideas until you start typing. */
-export function useCyclingPlaceholder(active: boolean) {
+export function useCyclingPlaceholder(active: boolean, ideas: readonly string[] = IDEAS) {
   const [i, setI] = useState(0);
   useEffect(() => {
     if (!active) return;
-    const id = setInterval(() => setI((n) => (n + 1) % IDEAS.length), 2400);
+    const id = setInterval(() => setI((n) => n + 1), 2400);
     return () => clearInterval(id);
   }, [active]);
-  return `${IDEAS[i]}…`;
+  return `${ideas[i % ideas.length]}…`;
 }

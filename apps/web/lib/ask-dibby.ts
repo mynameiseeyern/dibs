@@ -318,7 +318,7 @@ async function spots(view: View, text: string, input: AskInput, options: { place
   const area = picked ?? memo?.area ?? (input.near ? null : view.plan.area);
   // Try again skips what Dibby showed last time, as well as what's on the vote.
   const skipped = strs(input.skip).map((id) => ({ placeId: id, label: "" }));
-  const more = await suggestMore(text, view.plan.vibe, area, [...options.map((o) => ({ placeId: o.place_id, label: o.label })), ...skipped], input.near);
+  const more = await suggestMore(text, view.plan.vibe, area, [...options.map((o) => ({ placeId: o.place_id, label: o.label })), ...skipped], input.near, view.plan.category);
   if (more.ask) {
     const seen = [...recent].reverse().map((m) => (m.kind === "dibby" ? asSearchMemo(m.template)?.area : null));
     return { kind: "spots", line: more.reply, refines: [], question: { text: more.reply, chips: areaChoices(seen, view.plan.area) } };

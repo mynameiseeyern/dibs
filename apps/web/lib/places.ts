@@ -28,6 +28,8 @@ export interface Place {
   lng: number;
   rating: number | null;
   kind: string | null;
+  /** Google's own type ("hiking_area"), for checking it fits the kind of plan. Not for showing. */
+  type?: string | null;
 }
 
 type ApiPlace = {
@@ -37,6 +39,7 @@ type ApiPlace = {
   location?: { latitude: number; longitude: number };
   rating?: number;
   businessStatus?: string;
+  primaryType?: string;
   primaryTypeDisplayName?: { text: string };
 };
 
@@ -50,10 +53,11 @@ const toPlace = (p: ApiPlace): Place | null =>
         lng: p.location.longitude,
         rating: p.rating ?? null,
         kind: p.primaryTypeDisplayName?.text ?? null,
+        type: p.primaryType ?? null,
       }
     : null;
 
-const PLACE_FIELDS = "id,displayName,shortFormattedAddress,location,rating,businessStatus,primaryTypeDisplayName";
+const PLACE_FIELDS = "id,displayName,shortFormattedAddress,location,rating,businessStatus,primaryType,primaryTypeDisplayName";
 
 /** No key and not in production: the picker runs on a few made-up Sydney spots so local dev works. */
 const demoMode = () => !process.env.GOOGLE_PLACES_API_KEY && process.env.NODE_ENV !== "production";

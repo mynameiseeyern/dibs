@@ -123,9 +123,18 @@ export function WhenChips({ value, onChange }: { value?: WhenValue; onChange?: (
   );
 }
 
-/** Budget and "near me" chips for Dibby's search. */
+/** Budget (or, for kinds where that's not the question, what sort of place) and "near me" chips for Dibby's search. */
 export type SearchValue = { spend: 1 | 2 | 3 | null; near: { lat: number; lng: number } | null };
-export function SearchChips({ value, onChange }: { value?: SearchValue; onChange?: (v: SearchValue) => void }) {
+export function SearchChips({
+  value,
+  onChange,
+  choices,
+}: {
+  value?: SearchValue;
+  onChange?: (v: SearchValue) => void;
+  /** Instead of the budget chips: "Coastal", "Bush track" for a walk (`briefFor`). */
+  choices?: { items: readonly { id: string; label: string }[]; value: string | null; onChange: (id: string | null) => void };
+}) {
   const [own, setOwn] = useState<SearchValue>({ spend: null, near: null });
   const { spend, near } = value ?? own;
   const set = (v: SearchValue) => (onChange ? onChange(v) : setOwn(v));
@@ -155,13 +164,19 @@ export function SearchChips({ value, onChange }: { value?: SearchValue; onChange
       <input type="hidden" name="near_lat" value={near?.lat ?? ""} />
       <input type="hidden" name="near_lng" value={near?.lng ?? ""} />
       <div className="chip-group">
-        <span className="label-sm" id="chips-budget">The damage</span>
+        <span className="label-sm" id="chips-budget">{choices ? "Any of these?" : "The damage"}</span>
         <div className="chip-row" role="group" aria-labelledby="chips-budget">
-          {SPENDS.map((s) => (
-            <Chip key={s.id} on={spend === s.id} onClick={() => setSpend(spend === s.id ? null : s.id)} aria-label={s.name}>
-              {s.label}
-            </Chip>
-          ))}
+          {choices
+            ? choices.items.map((x) => (
+                <Chip key={x.id} on={choices.value === x.id} onClick={() => choices.onChange(choices.value === x.id ? null : x.id)}>
+                  {x.label}
+                </Chip>
+              ))
+            : SPENDS.map((s) => (
+                <Chip key={s.id} on={spend === s.id} onClick={() => setSpend(spend === s.id ? null : s.id)} aria-label={s.name}>
+                  {s.label}
+                </Chip>
+              ))}
           <Chip on={Boolean(near)} onClick={toggleNear} disabled={locating}>
             <i className={`${near ? "ri-map-pin-fill" : "ri-map-pin-line"} db-icon`} aria-hidden="true" />
             {locating ? "Finding you…" : "Near me"}

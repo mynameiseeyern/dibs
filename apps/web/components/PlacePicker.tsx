@@ -49,6 +49,7 @@ export function PlacePicker({
   area,
   exclude = [],
   pass,
+  examples = "Dumplings, a bar, bowling…",
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -62,6 +63,8 @@ export function PlacePicker({
   exclude?: string[];
   /** Search pass for someone making their first plan, with no session yet (lib/places-pass). */
   pass?: string;
+  /** What to search for, in the empty box: "A track, a park, a lookout…" for a walk (`briefFor`). */
+  examples?: string;
 }) {
   const [q, setQ] = useState("");
   const [places, setPlaces] = useState<PickedPlace[]>([]);
@@ -186,7 +189,7 @@ export function PlacePicker({
                 type="search"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder={area ? `Dumplings, a bar, bowling… near ${area}` : "Dumplings, a bar, bowling…"}
+                placeholder={area ? `${examples} near ${area}` : examples}
                 autoComplete="off"
                 enterKeyHint="search"
               />

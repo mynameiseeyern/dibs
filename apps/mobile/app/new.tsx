@@ -8,6 +8,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, { Easing, FadeIn, FadeInDown, FadeInLeft, FadeInRight } from "react-native-reanimated";
 import type { NewPlanRequest, PlanSummary } from "@dibs/shared/api";
 import { TIME_PRESETS } from "@dibs/shared/daypart";
+import { briefAsk, briefFor, emptyAskError } from "@dibs/shared/dibby-brief";
 import { readPlanText } from "@dibs/shared/plan-text";
 import { CATEGORY_MAX, PLAN_CATEGORIES, cleanCategory, shareText } from "@dibs/shared/plans";
 import { PlanCard, type PlanFact } from "@/components/dibby/plan-card";
@@ -74,11 +75,11 @@ const SPENDS = [
   { id: 3, label: "Treat ourselves" },
 ] as const;
 
+/** What Dibby's looking for has its own question for each kind of plan (`briefFor`). */
 const QUESTION = {
   what: "What are we doing?",
   when: "When are we going?",
   where: "Where are we going?",
-  dibby: "What are you after?",
   who: "Last thing, what’s your name?",
 } as const;
 
@@ -145,7 +146,13 @@ function PlanFlow() {
     locate({ ask: true }).then(setNear);
   }, [step]);
   const [ask, setAsk] = useState("");
-  const [spend, setSpend] = useState<1 | 2 | 3 | null>(null);
+  const [spendPick, setSpend] = useState<1 | 2 | 3 | null>(null);
+  /** The kind's own chips ("Coastal", "Bush track" for a walk), instead of the price ones. */
+  const [choice, setChoice] = useState<string | null>(null);
+  // A walk gets asked about walks, dinner about dinner. Budget only goes along when its chips are showing.
+  const brief = briefFor(category);
+  const fullAsk = briefAsk(brief, ask, choice);
+  const spend = brief.choices ? null : spendPick;
   /** Who it's for (ARV-45): sets the plan's defaults. Hosting leans to "I've got a place". */
   const [type, setType] = useState<PlanType>("group");
   const [first, setFirst] = useState("");
@@ -226,7 +233,7 @@ function PlanFlow() {
       return needName ? go("who") : submit();
     }
     if (step === "dibby") {
-      if (!ask.trim() && !spend) return setError({ step, msg: "Tell Dibby what you're after, like “dumplings” or “bowling”." });
+      if (!fullAsk && !spend) return setError({ step, msg: emptyAskError(category) });
       return needName ? go("who") : submit();
     }
     if (step === "who") {
@@ -246,7 +253,7 @@ function PlanFlow() {
       time,
       where: w,
       place: w === "place" ? (placeId ? { name: placeName.trim(), place_id: placeId } : { name: placeName.trim(), address: placeAddress.trim() || null }) : null,
-      ask: w === "dibby" ? ask.trim() : undefined,
+      ask: w === "dibby" ? fullAsk : undefined,
       spend: w === "dibby" ? spend : null,
       ai_consent: w === "dibby" ? aiOk : undefined,
       // A place they named wins; otherwise Dibby looks near them.
@@ -297,7 +304,7 @@ function PlanFlow() {
 
   const isLast = step === lastStep && step !== "what" && step !== "when" && !(step === "where" && where === "dibby");
   const ready =
-    step === "where" ? Boolean(where && (where !== "place" || placeName.trim())) : step === "dibby" ? Boolean(ask.trim() || spend) : true;
+    step === "where" ? Boolean(where && (where !== "place" || placeName.trim())) : step === "dibby" ? Boolean(fullAsk || spend) : true;
   const label = isLast ? "Make the plan" : step === "when" && !date && !time ? "Decide later" : "Continue";
   const bottom = Math.max(insets.bottom, 16);
   // The screen slides in from the side it's coming from; nothing waits on anything.
@@ -316,7 +323,7 @@ function PlanFlow() {
       </View>
       {/* Dibby asks: centred, the question in his bubble. He jumps on the spot between questions. */}
       <View className="px-4 pt-2">
-        <DibbyHero pose={pose} question={QUESTION[step as keyof typeof QUESTION]} size={heroSize} />
+        <DibbyHero pose={pose} question={step === "dibby" ? brief.question : QUESTION[step as keyof typeof QUESTION]} size={heroSize} />
       </View>
 
       <ScrollView className="flex-1" contentContainerClassName="px-4 pb-6 pt-6" keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag">
@@ -480,11 +487,12 @@ function PlanFlow() {
                 }}
               />
               <Option icon="bar-chart-2-line" title="Let the crew vote" body="Everyone chucks in ideas. Most votes wins" selected={where === "vote"} onPress={() => (setWhere("vote"), setError(null))} />
-              <Option dibby title="Ask Dibby" body="Three real spots for the crew to vote on" selected={where === "dibby"} onPress={() => withAiOk(() => (setWhere("dibby"), setError(null)))} />
+              <Option dibby title="Ask Dibby" body={`Three real ${brief.spots} for the crew to vote on`} selected={where === "dibby"} onPress={() => withAiOk(() => (setWhere("dibby"), setError(null)))} />
               <PlacePicker
                 open={picking}
                 onOpenChange={setPicking}
                 title="Where's it at?"
+                examples={brief.picker}
                 onPick={(p) => {
                   if (p.kind === "map") {
                     setPlaceId(p.place.place_id);
@@ -504,11 +512,11 @@ function PlanFlow() {
 
           {step === "dibby" ? (
             <>
-              <BigInput value={ask} onChangeText={setAsk} placeholder="Dumplings in Chatswood" accessibilityLabel={QUESTION.dibby} maxLength={500} caret={caret} />
+              <BigInput value={ask} onChangeText={setAsk} placeholder={brief.ideas[0]} accessibilityLabel={brief.question} maxLength={500} caret={caret} />
               <View className="flex-row flex-wrap gap-2">
-                {SPENDS.map((x) => (
-                  <Choice key={x.id} label={x.label} selected={spend === x.id} onPress={() => setSpend(spend === x.id ? null : x.id)} />
-                ))}
+                {brief.choices
+                  ? brief.choices.map((x) => <Choice key={x.id} label={x.label} selected={choice === x.id} onPress={() => setChoice(choice === x.id ? null : x.id)} />)
+                  : SPENDS.map((x) => <Choice key={x.id} label={x.label} selected={spend === x.id} onPress={() => setSpend(spend === x.id ? null : x.id)} />)}
               </View>
               <Text className="text-paragraph-xs text-text-soft-400">Dibby finds spots, not a day or time. What you type goes to Anthropic, the AI company behind Dibby.</Text>
             </>
