@@ -13,7 +13,6 @@ import * as Card from "@/components/dibby/card";
 import { NextCard } from "@/components/dibby/next-card";
 import { PlanCards } from "@/components/dibby/plan-cards";
 import { LatestRow, PlanTiles, type Tile } from "@/components/dibby/plan-tiles";
-import { StatusPill } from "@/components/dibby/status-pill";
 import { PlacePhoto, PlacePicker, PlaceSheet, placeLine, type PlacePick } from "@/components/dibby/place";
 import { PickedByDibby } from "@/components/dibby/picked-by-dibby";
 import { PlanCard, type PlanFact } from "@/components/dibby/plan-card";
@@ -115,6 +114,7 @@ function Plan({ slug, detail, apply, refresh }: { slug: string; detail: PlanDeta
     address: detail.address ?? null,
     directions: Boolean(detail.directions),
     options: detail.vote?.options ?? [],
+    closes: detail.vote?.closes ?? null,
     can_vote: me?.access === "full",
     voters: detail.vote?.voters ?? 0,
     voter_total: detail.vote?.members ?? 0,
@@ -160,16 +160,14 @@ function Plan({ slug, detail, apply, refresh }: { slug: string; detail: PlanDeta
           <View className="gap-5">
             <View className="flex-row gap-2">
               <View className="flex-1 gap-1">
-                <StatusPill tone={wrapped ? "primary" : locked ? (over ? "faded" : "success") : "warning"} icon={wrapped ? "flag-line" : locked ? (over ? "check-line" : "lock-2-line") : "time-line"}>
-                  {wrapped ? "Wrapped" : locked ? (over ? "Done" : "Locked in") : detail.vote?.closes ? `Voting · closes ${detail.vote.closes}` : "Voting"}
-                </StatusPill>
-                <Text accessibilityRole="header" className="pt-1 text-title-h3 text-text-strong-950">
+                <Text accessibilityRole="header" className="text-title-h3 text-text-strong-950">
                   {plan.title}
                 </Text>
                 {hostedBy ? <Text className="text-paragraph-md text-text-sub-600">{hostedBy}</Text> : null}
                 {plan.description ? <Text className="text-paragraph-sm text-text-strong-950">{plan.description}</Text> : null}
               </View>
-              {menu}
+              {/* Up a touch, so the 44px button centres on the title's first line. */}
+              <View className="-mt-1">{menu}</View>
             </View>
             <PlanCards {...cards} scene={scene} faces={faces} onPress={press} byDibby={Boolean(plan.place && detail.place_by_dibby)} />
             {detail.next ? <NextCard slug={slug} next={detail.next} share={share} apply={apply} refresh={refresh} /> : null}
