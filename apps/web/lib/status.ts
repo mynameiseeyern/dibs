@@ -2,7 +2,7 @@ import type { Plan } from "@dibs/shared/types";
 import { planOver } from "@dibs/shared/scenes";
 import { formatShort } from "./time";
 
-/** The status chip for a plan: same words and colours on the plan page and Your plans. */
+/** The status chip for a plan: same words and colours on Your plans and a called-off plan's page (other plan pages say it on the lit info card). */
 export function planStatus(plan: Plan): { label: string; tone: "warning" | "success" | "primary" | "faded"; icon: string } {
   switch (plan.status) {
     case "voting":

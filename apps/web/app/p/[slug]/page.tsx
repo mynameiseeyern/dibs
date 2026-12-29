@@ -142,8 +142,8 @@ export default async function PlanPage({ params, searchParams }: Props) {
   const moment = recap.find((a) => a.best_moment)?.best_moment;
   const iAnswered = Boolean(me && recap.some((a) => a.member_id === me.id));
 
-  const baseStatus = planStatus(plan);
-  const status = wrapped && allSquare ? { ...baseStatus, label: "Wrapped · all square", tone: "success" as const, icon: "ri-check-double-line" } : baseStatus;
+  // Only the called-off card has a status chip; otherwise the lit info card says where the plan's at.
+  const status = planStatus(plan);
   const voters = new Set(votes.map((v) => v.member_id)).size;
 
   // When works? (ARV-21): only people who can take part count towards the best time.
@@ -203,6 +203,7 @@ export default async function PlanPage({ params, searchParams }: Props) {
     address: me && plan.venue_name && !plan.venue_place_id ? plan.venue_address : null,
     directions: Boolean(directions),
     options: seesWho ? voteRows : [],
+    closes: voteOpen ? formatShort(plan.vote_deadline) : null,
     can_vote: access?.level === "full",
     voters,
     voter_total: members.length,
@@ -394,10 +395,6 @@ export default async function PlanPage({ params, searchParams }: Props) {
           <section className="locked" aria-labelledby="plan-h">
             <div className="plan-head">
               <div className="plan-head__text">
-                <Badge.Root color={status.tone}>
-                  <Badge.Icon as="i" className={status.icon} aria-hidden="true" />
-                  {status.label}
-                </Badge.Root>
                 <h1 id="plan-h" className="title-h3 plan-title">{plan.title}</h1>
                 {hostedBy && <p className="paragraph-md muted">{hostedBy}</p>}
                 {plan.description ? <p className="paragraph-sm plan-desc">{plan.description}</p> : isHost && !wrapped ? <AddDetails save={setDescription.bind(null, slug)} /> : null}

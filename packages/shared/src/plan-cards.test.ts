@@ -12,7 +12,7 @@ const voting = { ...base, status: "voting" as const, place: null, directions: fa
 describe("planCards", () => {
   it("lights When once it's locked in", () => {
     const { lit, rest } = planCards(base, NOW);
-    expect(lit).toMatchObject({ kind: "when", lines: ["Friday", "8 January"], metric: "Days to go", num: "11" });
+    expect(lit).toMatchObject({ kind: "when", label: "Locked in for", lines: ["Friday", "8 January"], metric: "Days to go", num: "11" });
     expect(lit.big.replace(/\s/g, " ")).toBe("7:00 pm");
     expect(rest.map((c) => c.kind)).toEqual(["where", "who"]);
     expect(rest[0]).toMatchObject({ big: "Din Tai Fung", lines: ["Haymarket"], metric: "Directions", arrow: true });
@@ -23,12 +23,23 @@ describe("planCards", () => {
     expect(at("2026-12-29T08:00:00Z")).toMatchObject({ metric: "Day to go", num: "1" });
     expect(at("2026-12-28T08:00:00Z")).toMatchObject({ metric: "Hours to go", num: "8" });
     expect(at("2026-12-28T00:30:00Z")).toMatchObject({ metric: "Starting", num: "Soon" });
-    expect(at("2026-12-27T23:00:00Z")).toMatchObject({ metric: "On", num: "Now" });
+    expect(at("2026-12-27T23:00:00Z")).toMatchObject({ label: "Started at", metric: "On", num: "Now" });
   });
   it("lights Where while voting, and asks for your vote", () => {
     const { lit, rest } = planCards({ ...voting, voters: 3, options: opts(["Mr Wong", 0, false], ["Din Tai Fung", 2, false]) }, NOW);
     expect(lit).toMatchObject({ kind: "where", big: "Vote now", lines: ["Din Tai Fung", "Mr Wong"], metric: "Voted", num: "3 of 5" });
     expect(rest.map((c) => c.kind)).toEqual(["when", "who"]);
+  });
+  it("says when the vote closes, and only calls it locked in once it is", () => {
+    const { lit, rest } = planCards({ ...voting, closes: "Thu 7pm", options: opts(["A", 0, false]) }, NOW);
+    expect(lit.label).toBe("Where · closes Thu 7pm");
+    expect(rest[0]!.label).toBe("When");
+    expect(planCards({ ...voting, options: opts(["A", 0, false]) }, NOW).lit.label).toBe("Where");
+    expect(planCards({ ...base, status: "voting" }, NOW).lit.label).toBe("When");
+    expect(planCards({ ...base, starts_at: null }, NOW).lit).toMatchObject({ label: "When", big: "TBA" });
+  });
+  it("says who went once it's been, with no spots left", () => {
+    expect(planCards({ ...base, starts_at: "2026-12-26T08:00:00Z" }, NOW).rest[1]).toMatchObject({ big: "5 went", metric: null });
   });
   it("shows who's ahead, or a tie, once you've voted", () => {
     expect(planCards({ ...voting, options: opts(["A", 1, false], ["B", 2, true]) }, NOW).lit).toMatchObject({ big: "B", lines: ["Ahead so far"] });

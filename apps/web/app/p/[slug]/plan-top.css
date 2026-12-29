@@ -2,9 +2,11 @@
    The app draws the same in components/dibby/plan-cards.tsx. */
 
 .plan-head { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); }
+/* Edit is 44px tall: up a touch, so it centres on the title's first line. */
+.plan-head > :not(.plan-head__text) { margin-top: calc(var(--space-1) * -1); }
 .plan-head__text { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); min-width: 0; }
 .plan-head__text p { margin: 0; }
-.plan-head__text .plan-title { margin: var(--space-2) 0 0; overflow-wrap: anywhere; }
+.plan-head__text .plan-title { margin: 0; overflow-wrap: anywhere; }
 
 /* One lit card across the top, the rest side by side under it. */
 .info-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }

@@ -34,6 +34,8 @@ export interface PlanCardFacts {
   /** There's a directions link for the place. */
   directions: boolean;
   options: { label: string; votes: number; mine: boolean }[];
+  /** When the vote closes on its own ("Thu 7pm"), if it does. */
+  closes?: string | null;
   /** They can vote (going or hosting). */
   can_vote: boolean;
   /** "3 of 5" voted. */
@@ -62,11 +64,12 @@ function whenCard(f: PlanCardFacts, now: number): PlanInfoCard {
   if (!f.starts_at) return card({ kind: "when", label: "When", big: "TBA", lines: ["Day still to", "be decided"] });
   const at = new Date(f.starts_at);
   const say = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-AU", { timeZone: TZ, ...o }).format(at);
-  const base = { kind: "when" as const, label: "When", big: say({ hour: "numeric", minute: "2-digit" }), lines: [say({ weekday: "long" }), say({ day: "numeric", month: "long" })] };
+  // The label says where the plan's at, so the page needs no status chip: "Locked in for 7:00 pm".
+  const base = { kind: "when" as const, label: f.status === "locked" ? "Locked in for" : "When", big: say({ hour: "numeric", minute: "2-digit" }), lines: [say({ weekday: "long" }), say({ day: "numeric", month: "long" })] };
   const ms = at.getTime() - now;
   // It's been: ask how it went, instead of a countdown to nothing.
   if (f.status === "wrapped" || planOver(f.starts_at, now)) return card({ kind: "when", label: ms <= 0 ? `That was ${say({ weekday: "long" })}` : "All wrapped up", big: "How was it?", lines: [say({ day: "numeric", month: "long" })] });
-  if (ms <= 0) return card({ ...base, metric: "On", num: "Now" });
+  if (ms <= 0) return card({ ...base, label: "Started at", metric: "On", num: "Now" });
   const days = day(at.getTime()) - day(now);
   if (days > 0) return card({ ...base, metric: days === 1 ? "Day to go" : "Days to go", num: String(days) });
   const hours = Math.round(ms / 3_600_000);
@@ -74,7 +77,7 @@ function whenCard(f: PlanCardFacts, now: number): PlanInfoCard {
 }
 
 function whereCard(f: PlanCardFacts): PlanInfoCard {
-  const base = { kind: "where" as const, label: "Where" };
+  const base = { kind: "where" as const, label: f.status === "voting" && !f.place && f.closes ? `Where · closes ${f.closes}` : "Where" };
   if (f.place) {
     const sub = f.address ?? (f.area && !f.place.toLowerCase().includes(f.area.toLowerCase()) ? f.area : null);
     return card({ ...base, big: f.place, lines: sub ? [sub] : [], ...(f.directions ? { metric: "Directions", arrow: true } : {}) });
@@ -103,9 +106,11 @@ function names(all: string[]): string[] {
   return all.length <= 4 ? all : [...all.slice(0, 3), `+${all.length - 3} more`];
 }
 
-function whoCard(f: PlanCardFacts): PlanInfoCard {
+function whoCard(f: PlanCardFacts, now: number): PlanInfoCard {
   const base = { kind: "who" as const, label: "Who", lines: names(f.names) };
   if (f.status === "wrapped") return card({ ...base, big: `${f.going} came` });
+  // It's been, but nobody's said who came yet. Spots don't matter any more.
+  if (planOver(f.starts_at, now)) return card({ ...base, big: `${f.going} went` });
   const big = `${f.going} going`;
   if (f.capacity === null) return card({ ...base, big });
   const left = Math.max(f.capacity - f.going, 0);
@@ -133,7 +138,7 @@ function billCard(b: NonNullable<PlanCardFacts["bill"]>): PlanInfoCard | null {
 export function planCards(f: PlanCardFacts, now = Date.now()): { lit: PlanInfoCard; rest: PlanInfoCard[] } {
   const when = whenCard(f, now);
   const where = whereCard(f);
-  const who = whoCard(f);
+  const who = whoCard(f, now);
   const bill = f.status === "wrapped" && f.bill ? billCard(f.bill) : null;
   if (bill) return { lit: bill, rest: [where, who] };
   if (f.status === "voting" && !f.place) return { lit: where, rest: [when, who] };
