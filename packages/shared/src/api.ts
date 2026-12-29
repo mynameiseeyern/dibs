@@ -136,6 +136,7 @@ export interface MyPlans {
 
 /** `POST /api/v1/plans`. One question a screen in the app, all sent together at the end. */
 export interface NewPlanRequest {
+  /** Blank: the server names it from the kind, time and place, or Dibby does if Dibby's finding spots. */
   title: string;
   /** Make it for a crew you're in (ARV-93). Accounts only. */
   crew_id?: string | null;

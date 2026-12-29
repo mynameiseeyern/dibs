@@ -1,4 +1,5 @@
 import "server-only";
+import { renamed } from "@dibs/shared/plan-name";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { crewPermissions } from "@dibs/shared/crews";
 import { dueForNext, nextLocal, repeatLabel, type RepeatEvery, type RepeatMode } from "@dibs/shared/repeats";
@@ -161,7 +162,8 @@ export async function makeNext(r: Repeat, now = Date.now()): Promise<string | nu
     category: last.category,
     description: last.description,
     extrasOff: last.extras_off,
-    title: last.title,
+    // A made-up name with last time's place in it loses the place when that's back up for a vote.
+    title: renamed(last, { venue_name: keepPlace ? last.venue_name : null, starts_at: startsAt }).title ?? last.title,
     area: keepPlace ? null : last.area,
     startsAt,
     vibe: last.vibe,

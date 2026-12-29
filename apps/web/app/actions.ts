@@ -1,5 +1,6 @@
 "use server";
 
+import { planName } from "@dibs/shared/plan-name";
 import { track } from "@/lib/events";
 import { missingPay, payFromForm } from "@/lib/pay";
 import { readNear } from "@/lib/near";
@@ -230,8 +231,6 @@ export async function createPlan(_prev: FormState, form: FormData): Promise<Form
     redirect(await landingFor(host, plan.slug));
   }
 
-  if (!title) return { error: "Give it a name, like “Friday dinner”.", field: "title" };
-
   // "Already decided": a real business from the map, or a place typed in, and the plan starts locked to it.
   let venue: { placeId: string | null; name: string; address: string | null } | null = null;
   if (where === "place") {
@@ -250,7 +249,8 @@ export async function createPlan(_prev: FormState, form: FormData): Promise<Form
     category,
     description,
     extrasOff,
-    title,
+    // The name's optional: no name, and it comes from the kind, time and place.
+    title: title || planName({ category, starts_at: startsAt, venue_name: venue?.name }),
     area: venue ? null : clean(form.get("area"), 80) || null,
     startsAt,
     vibe,

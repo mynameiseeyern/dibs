@@ -14,6 +14,7 @@ import { DibbyWorking } from "@/components/DibbyWorking";
 import { AgreeLine } from "@/components/AgreeLine";
 import { Chip, SearchChips, type SearchValue } from "./chips";
 import { useCyclingPlaceholder } from "./DibbyBubble";
+import { KindPick } from "./KindPick";
 import type { Organising } from "./Organiser";
 import { BigTime } from "./BigTime";
 import { readPlanText } from "@dibs/shared/plan-text";
@@ -25,17 +26,6 @@ import { TIME_PRESETS } from "@dibs/shared/daypart";
 
 type Step = "what" | "when" | "where" | "dibby" | "who";
 type Where = "place" | "vote" | "dibby";
-
-/** Ideas for the name. Each one that has a matching category sets it too. */
-const IDEAS: { label: string; category?: string }[] = [
-  { label: "Dinner", category: "Food" },
-  { label: "Drinks", category: "Drinks" },
-  { label: "Clubbing", category: "Clubbing" },
-  { label: "Beach day", category: "Social" },
-  { label: "Movie night", category: "Social" },
-  { label: "Study sesh" },
-  { label: "Birthday", category: "Social" },
-];
 
 /** Quick times: parts of the day, not meals. Each is a fixed fact, like any time someone picks. */
 const TIMES = TIME_PRESETS;
@@ -84,7 +74,8 @@ const ORDER: Step[] = ["what", "when", "where", "dibby", "who"];
  * the back button shows how far through you are.
  *
  * The first screen takes the whole plan as a sentence ("dumplings fri arvo near Newtown" fills in
- * the name, day, time and area with readPlanText, no AI) and skips what it answers; the home page's
+ * the name, day, time and area with readPlanText, no AI) and skips what it answers. The name's
+ * optional: left blank, the server makes one from the kind, time and place (planName); the home page's
  * box sends what you typed as ?q=, which starts it the same way. What, when, where (and what
  * Dibby's after, if Dibby's finding spots), then your name if this browser's never organised.
  * Everything posts together to createPlan.
@@ -94,8 +85,11 @@ export function PlanFlow({
   searchPass,
   initialAsk,
   initialPlace,
+  savedCategories = [],
 }: {
   organising: Organising;
+  /** Kinds of plan they've made up before (accounts only). */
+  savedCategories?: string[];
   searchPass?: string;
   initialAsk?: string;
   /** Start with this place picked (Plan the next one). No ID: a typed-in place. */
@@ -107,10 +101,10 @@ export function PlanFlow({
   /** 1 going forward, -1 back: which side the answers slide in from. */
   const [dir, setDir] = useState<1 | -1>(1);
   const [draft, setDraft] = useState("");
-  /** A word on the first screen when the typed plan didn't say what it is. */
-  const [nudge, setNudge] = useState<string | null>(null);
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState<string | null>(null);
+  /** They picked a kind of plan themselves, so typing doesn't change it. */
+  const [catPicked, setCatPicked] = useState(false);
   const [date, setDate] = useState<string | null>(null);
   const [time, setTime] = useState<string | null>(null);
   const [exact, setExact] = useState(false);
@@ -166,7 +160,6 @@ export function PlanFlow({
 
   const go = (s: Step) => {
     setErr(null);
-    setNudge(null);
     setDir(ORDER.indexOf(s) >= ORDER.indexOf(step) ? 1 : -1);
     setStep(s);
     window.scrollTo({ top: 0 });
@@ -194,27 +187,18 @@ export function PlanFlow({
     });
   }, [state]);
 
-  /** "Dinner", or a whole sentence typed in: keep what it says, skip what's answered. */
+  /** "Dinner", or a whole sentence typed in: keep what it says, skip what's answered. Blank's fine, it gets named later. */
   function answerWhat(raw: string) {
     const text = raw.trim();
-    if (!text) return;
     const r = readPlanText(text);
-    if (!r.title) {
-      // Only a day or time, no name: keep them, and ask for the name.
-      if (r.date) setDate(r.date);
-      if (r.time) setTime(r.time);
-      const got = whenLine(r.date, r.time);
-      setNudge(got ? `Got ${got.charAt(0).toLowerCase()}${got.slice(1)}. What are we doing?` : "Give it a name, like “Friday dinner”.");
-      return;
-    }
     setDraft(text);
-    setTitle(r.title);
-    setCategory(r.category ?? IDEAS.find((i) => i.label === r.title)?.category ?? null);
+    setTitle(r.title ?? "");
+    if (text && !catPicked) setCategory(r.category);
     if (r.date) setDate(r.date);
     if (r.time) setTime(r.time);
     if (r.area) setArea(r.area);
     // What you typed is a good brief for Dibby too, if it comes to that.
-    if (!ask) setAsk(text);
+    if (r.title && !ask) setAsk(text);
     if (where === "dibby" && viaDibby.current) {
       setWhere(null);
       viaDibby.current = false;
@@ -265,7 +249,7 @@ export function PlanFlow({
   const at = Math.max(0, bar.indexOf(stage(step)));
   const line = whenLine(date, time);
   const isLast = step === lastStep && step !== "what" && step !== "when" && !(step === "where" && where === "dibby");
-  const ready = step === "what" ? Boolean(draft.trim()) : step === "where" ? Boolean(where && (where !== "place" || place)) : step === "dibby" ? Boolean(ask.trim() || search.spend) : true;
+  const ready = step === "where" ? Boolean(where && (where !== "place" || place)) : step === "dibby" ? Boolean(ask.trim() || search.spend) : true;
   const label = pending
     ? where === "dibby"
       ? "Dibby's on it…"
@@ -363,8 +347,9 @@ export function PlanFlow({
                 ref={draftRef}
                 className="pf-big"
                 data-field="title"
-                aria-labelledby="pf-q"
-                placeholder="Dumplings fri arvo"
+                aria-label="Name your plan"
+                aria-describedby="pf-name-hint"
+                placeholder="Name your plan"
                 autoComplete="off"
                 enterKeyHint="next"
                 maxLength={120}
@@ -372,29 +357,21 @@ export function PlanFlow({
                 aria-invalid={errFor("title") ? true : undefined}
                 onChange={(e) => {
                   setDraft(e.target.value);
-                  setNudge(null);
+                  if (!catPicked) setCategory(e.target.value.trim() ? readPlanText(e.target.value).category : null);
                   if (err?.field === "title") setErr(null);
                 }}
               />
-              {nudge && <p className="paragraph-md muted pf-nudge">{nudge}</p>}
+              <p className="paragraph-sm muted pf-nudge" id="pf-name-hint">Optional. Leave it blank and Dibby names it for you.</p>
               <FieldError error={errFor("title")} />
             </div>
-            <div className="pf-chips">
-              {IDEAS.map((i) => (
-                <Chip
-                  key={i.label}
-                  on={draft.trim() === i.label}
-                  // Picks it (or unpicks it). Only Continue moves on.
-                  onClick={() => {
-                    setDraft(draft.trim() === i.label ? "" : i.label);
-                    setNudge(null);
-                    if (err?.field === "title") setErr(null);
-                  }}
-                >
-                  {i.label}
-                </Chip>
-              ))}
-            </div>
+            <KindPick
+              saved={savedCategories}
+              value={category}
+              onChange={(c) => {
+                setCategory(c);
+                setCatPicked(true);
+              }}
+            />
             <button
               type="button"
               className="pf-dibby-line"

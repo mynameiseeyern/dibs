@@ -1,4 +1,5 @@
 import "server-only";
+import { planName } from "@dibs/shared/plan-name";
 import { kitExtrasOff } from "@dibs/shared/plan-kits";
 import { startKit } from "./plan-kit-store";
 import type { Vibe } from "@dibs/shared/types";
@@ -21,6 +22,7 @@ import { localToIso } from "./time";
  */
 
 export interface NewPlanInput {
+  /** Blank: named from the kind, time and place (planName), or by Dibby if Dibby's finding spots. */
   title: string;
   category: string | null;
   /** "2026-11-14" and "19:00", Sydney wall clock. Fixed facts, like the web's chips. */
@@ -86,7 +88,6 @@ export function checkNewPlan(p: NewPlanInput): { error: string; field: string } 
     if (!process.env.ANTHROPIC_API_KEY) return { error: "Dibby can't find places just yet. Type the place in, or let the crew vote.", field: "where" };
     return null;
   }
-  if (!p.title) return { error: "Give it a name, like “Friday dinner”.", field: "title" };
   if (p.where === "place" && !p.place && !p.placeId) return { error: "Pick the place, or let the crew vote on it.", field: "place" };
   return null;
 }
@@ -137,7 +138,7 @@ export async function makePlan(p: NewPlanInput, host: Host): Promise<{ slug: str
     venue = { placeId: place.placeId, name: place.name, address: null };
   } else if (p.where === "place" && p.place) venue = { placeId: null, name: p.place.name, address: p.place.address };
   // Same as the web form: an area only when there's no set place.
-  const plan = await store.createPlan({ ...base, title: p.title, area: venue ? null : p.area, startsAt, venue });
+  const plan = await store.createPlan({ ...base, title: p.title || planName({ category: p.category, starts_at: startsAt, venue_name: venue?.name }), area: venue ? null : p.area, startsAt, venue });
   await startKit(plan.id, p.category);
   return { slug: plan.slug };
 }
