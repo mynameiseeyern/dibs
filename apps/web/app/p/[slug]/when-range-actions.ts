@@ -1,5 +1,6 @@
 "use server";
 
+import { renamed } from "@dibs/shared/plan-name";
 import { revalidatePath } from "next/cache";
 import { logLine } from "@dibs/shared/ask-dibby";
 import { withBy } from "@/lib/dibby-card";
@@ -110,7 +111,7 @@ export async function goWithDay(slug: string, day: string, time?: string | null,
   if (!startsAt) return { error: "Pick a time too." };
   if (Date.parse(startsAt) <= Date.now()) return { error: "That time's already been. Pick a later one." };
   const label = formatWhen(startsAt) ?? "";
-  await store.updatePlan(view.plan.id, { starts_at: startsAt, version: view.plan.version + 1, updated_note: `It's ${label}.` });
+  await store.updatePlan(view.plan.id, { starts_at: startsAt, ...renamed(view.plan, { starts_at: startsAt }), version: view.plan.version + 1, updated_note: `It's ${label}.` });
   await whenRanges.clear(view.plan.id);
   // From Ask Dibby (ARV-169): Dibby logs it, with who asked, so it shows in what Dibby did.
   if (asked) await store.addMessage({ planId: view.plan.id, memberId: null, kind: "dibby", body: logLine({ kind: "day", label: formatDay(startsAt) ?? label }, view.me!.display_name), template: withBy({ k: "ask" }, view.me!.id) });

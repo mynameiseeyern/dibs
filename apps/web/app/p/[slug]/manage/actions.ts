@@ -1,5 +1,6 @@
 "use server";
 
+import { renamed } from "@dibs/shared/plan-name";
 import { isScene } from "@dibs/shared/scenes";
 import { FILTERED_NOTE, isFiltered } from "@dibs/shared/moderation";
 import { receipts } from "@/lib/receipts";
@@ -79,7 +80,7 @@ export async function setCategory(slug: string, raw: string): Promise<Result & {
   const kit = await planKits.get(view.plan.id);
   const labels = Object.fromEntries(PLAN_EXTRAS.map((e) => [e.id, e.label]));
   const change = kindChange({ extrasOff: view.plan.extras_off ?? [], featuresOn: kit.features_on }, category, labels);
-  await store.updatePlan(view.plan.id, { category, extras_off: change.extrasOff });
+  await store.updatePlan(view.plan.id, { category, extras_off: change.extrasOff, ...renamed(view.plan, { category }) });
   if (change.featuresOn.length !== kit.features_on.length) await planKits.set(view.plan.id, { ...kit, features_on: change.featuresOn });
   if (change.turnedOn.length) {
     await store.addMessage({ planId: view.plan.id, memberId: null, kind: "system", body: `${view.me!.display_name.split(" ")[0]} made it ${category ?? "a plan"}, which turned on ${listAnd(change.turnedOn.map((t) => t.toLowerCase()))}.` });
@@ -135,7 +136,7 @@ export async function setWhen(slug: string, local: string): Promise<Result> {
   if (raw && !startsAt) return { error: "That date and time doesn't look right." };
   const same = startsAt === view.plan.starts_at || (startsAt && view.plan.starts_at && Date.parse(startsAt) === Date.parse(view.plan.starts_at));
   if (same) return {};
-  await announce(slug, view, { starts_at: startsAt }, startsAt ? `Moved to ${formatWhen(startsAt)}.` : "Time to be decided.");
+  await announce(slug, view, { starts_at: startsAt, ...renamed(view.plan, { starts_at: startsAt }) }, startsAt ? `Moved to ${formatWhen(startsAt)}.` : "Time to be decided.");
   return {};
 }
 
@@ -266,6 +267,7 @@ export async function setPlace(slug: string, pick: string | CustomPlace): Promis
     venue_place_id: venue.placeId,
     venue_address: venue.address,
     vote_deadline: null,
+    ...renamed(plan, { venue_name: venue.name }),
     version: plan.version + 1,
     updated_note: note,
   });
@@ -293,6 +295,7 @@ export async function openVote(slug: string): Promise<{ error?: string }> {
   await store.updatePlan(plan.id, {
     status: "voting",
     venue_name: null,
+    ...renamed(plan, { venue_name: null }),
     venue_place_id: null,
     venue_address: null,
     vote_deadline: new Date(Date.now() + 24 * 3600 * 1000).toISOString(),

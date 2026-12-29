@@ -32,6 +32,7 @@
     "./remove-member": "./src/remove-member.ts",
     "./inapp": "./src/inapp.ts",
     "./plan-text": "./src/plan-text.ts",
+    "./plan-name": "./src/plan-name.ts",
     "./moderation": "./src/moderation.ts",
     "./report-reasons": "./src/report-reasons.ts",
     "./crews": "./src/crews.ts",

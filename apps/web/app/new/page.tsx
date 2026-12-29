@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { whoIsHere } from "@/lib/viewer";
+import { store } from "@/lib/store";
 import { placesPass } from "@/lib/places-pass";
 import { PlanFlow } from "./PlanFlow";
 import type { Organising } from "./Organiser";
@@ -18,6 +19,7 @@ export default async function NewPlan({ searchParams }: { searchParams: Promise<
   const here = await whoIsHere();
   if (here.organiser && !here.canOrganise) redirect("/onboarding?next=/new");
   const who: Organising = here.organiser ? { kind: "account" } : here.guest ? { kind: "guest", name: here.name ?? "you" } : { kind: "new" };
+  const savedCategories = here.organiser ? ((await store.getProfile(here.organiser.id).catch(() => null))?.plan_categories ?? []) : [];
   const q = (sp.q ?? "").slice(0, 200);
   // From Ask Dibby's Plan the next one: start with the same spot picked. The server checks a map place before saving.
   const placeName = (sp.place_name ?? "").replace(/\s+/g, " ").trim().slice(0, 120);
@@ -27,7 +29,7 @@ export default async function NewPlan({ searchParams }: { searchParams: Promise<
   return (
     // Full screen, like the app: the flow's own close (top left) goes home.
     <main className="page">
-      <PlanFlow organising={who} initialAsk={q || undefined} initialPlace={initialPlace} searchPass={who.kind === "new" ? placesPass() : undefined} />
+      <PlanFlow organising={who} savedCategories={savedCategories} initialAsk={q || undefined} initialPlace={initialPlace} searchPass={who.kind === "new" ? placesPass() : undefined} />
     </main>
   );
 }

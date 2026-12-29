@@ -23,7 +23,6 @@ import { KeyboardRoot, KeyboardSpacer } from "@/components/dibby/keyboard-spacer
 import { AgreeLine } from "@/components/dibby/agree-line";
 import { AiConsent, hasAiConsent } from "@/components/dibby/ai-consent";
 import * as Button from "@/components/ui/button";
-import * as Divider from "@/components/ui/divider";
 import * as Input from "@/components/ui/input";
 import * as Hint from "@/components/ui/hint";
 import { Icon, type IconName } from "@/components/ui/icon";
@@ -48,7 +47,8 @@ import { useColour } from "@/lib/theme";
  * answer under him, and the button pinned at the bottom (it rides up with the keyboard). A slim bar
  * beside the back button shows how far through you are.
  * The first screen takes the whole plan as a sentence ("dumplings fri arvo near Newtown" fills in
- * the name, day and time with readPlanText, no AI) and skips what's already answered.
+ * the name, day and time with readPlanText, no AI) and skips what's already answered. The name's
+ * optional: left blank, the server makes one from the kind, time and place (planName).
  * What, when, where (and what Dibby's after, if Dibby's finding spots), then your name if we
  * don't know it yet; then it's on, ready to drop in the group chat.
  */
@@ -56,22 +56,8 @@ import { useColour } from "@/lib/theme";
 type Step = "what" | "when" | "where" | "dibby" | "who" | "making" | "done";
 type Where = "place" | "vote" | "dibby";
 
-const IDEAS: { label: string; category?: string }[] = [
-  { label: "Dinner", category: "Food" },
-  { label: "Drinks", category: "Drinks" },
-  { label: "Clubbing", category: "Clubbing" },
-  { label: "Beach day", category: "Social" },
-  { label: "Movie night", category: "Social" },
-  { label: "Study sesh" },
-  { label: "Birthday", category: "Social" },
-];
-
-/** A kind of plan from what's typed ("drinks fri" → Drinks), or from a suggestion. */
-function guessCategory(text: string): string | null {
-  const t = text.trim();
-  if (!t) return null;
-  return readPlanText(t).category ?? IDEAS.find((i) => i.label.toLowerCase() === t.toLowerCase())?.category ?? null;
-}
+/** A kind of plan from what's typed ("drinks fri" → Drinks). */
+const guessCategory = (text: string): string | null => (text.trim() ? readPlanText(text).category : null);
 
 /** The kinds to pick from: the presets, then ones they've made up, then whatever's picked now if it's neither. */
 function kinds(saved: readonly string[], picked: string | null): { label: string; icon: IconName }[] {
@@ -121,8 +107,6 @@ function PlanFlow() {
   const [step, setStep] = useState<Step>("what");
   /** 1 going forward, -1 going back: which side the next screen slides in from. */
   const [dir, setDir] = useState<1 | -1>(1);
-  /** A word from Dibby on the first screen when the typed plan didn't say what it is. */
-  const [nudge, setNudge] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState<string | null>(null);
@@ -183,7 +167,6 @@ function PlanFlow() {
 
   const go = (s: Step) => {
     setError(null);
-    setNudge(null);
     const order: Step[] = ["what", "when", "where", "dibby", "who"];
     setDir(order.indexOf(s) >= order.indexOf(step) ? 1 : -1);
     setStep(s);
@@ -204,27 +187,18 @@ function PlanFlow() {
     setOwn("");
   }
 
-  /** "Dinner", or a whole sentence typed in: keep what it says, skip what's answered. */
+  /** "Dinner", or a whole sentence typed in: keep what it says, skip what's answered. Blank's fine, it gets named later. */
   function answerWhat(raw: string) {
     const text = raw.trim();
-    if (!text) return;
     const r = readPlanText(text);
-    const name = r.title;
-    if (!name) {
-      // Only a day or time, no name: keep them, and ask for the name.
-      if (r.date) setDate(r.date);
-      if (r.time) setTime(r.time);
-      setNudge(r.date || r.time ? `Got ${lc(whenLine(r.date, r.time, today) ?? "")}. What are we doing?` : "Give it a name, like “Friday dinner”.");
-      return;
-    }
-    setTitle(name);
     setDraft(text);
-    if (!catPicked) setCategory(r.category ?? IDEAS.find((i) => i.label === name)?.category ?? null);
+    setTitle(r.title ?? "");
+    if (text && !catPicked) setCategory(r.category);
     if (r.date) setDate(r.date);
     if (r.time) setTime(r.time);
     if (r.area) setArea(r.area);
     // What you typed is a good brief for Dibby too, if it comes to that.
-    if (!ask) setAsk(text);
+    if (r.title && !ask) setAsk(text);
     if (where === "dibby" && viaDibby) {
       setWhere(null);
       setViaDibby(false);
@@ -310,7 +284,7 @@ function PlanFlow() {
   const err = error && error.step === step ? error.msg : null;
 
   if (step === "making") return <Making dibby={where === "dibby"} />;
-  if (step === "done" && made) return <Done slug={made.slug} plan={made.plan} title={title} />;
+  if (step === "done" && made) return <Done slug={made.slug} plan={made.plan} title={title || "Your plan"} />;
 
   // His pose on each question, and a smaller Dibby where the answers need the room.
   const pose: Pose = step === "what" ? "think" : step === "when" ? "phone" : step === "where" ? "point" : step === "dibby" ? "look" : "hi";
@@ -323,7 +297,7 @@ function PlanFlow() {
 
   const isLast = step === lastStep && step !== "what" && step !== "when" && !(step === "where" && where === "dibby");
   const ready =
-    step === "what" ? Boolean(draft.trim()) : step === "where" ? Boolean(where && (where !== "place" || placeName.trim())) : step === "dibby" ? Boolean(ask.trim() || spend) : true;
+    step === "where" ? Boolean(where && (where !== "place" || placeName.trim())) : step === "dibby" ? Boolean(ask.trim() || spend) : true;
   const label = isLast ? "Make the plan" : step === "when" && !date && !time ? "Decide later" : "Continue";
   const bottom = Math.max(insets.bottom, 16);
   // The screen slides in from the side it's coming from; nothing waits on anything.
@@ -356,50 +330,17 @@ function PlanFlow() {
                 value={draft}
                 onChangeText={(t) => {
                   setDraft(t);
-                  setNudge(null);
                   if (!catPicked) setCategory(guessCategory(t));
                 }}
-                placeholder="Dumplings fri arvo"
-                accessibilityLabel={QUESTION.what}
+                placeholder="Name your plan"
+                accessibilityLabel="Name your plan, optional"
                 maxLength={120}
                 caret={caret}
                 returnKeyType="next"
                 submitBehavior="submit"
                 onSubmitEditing={() => answerWhat(draft)}
               />
-              {nudge ? <Text className="text-paragraph-md text-text-sub-600">{nudge}</Text> : null}
-              {/* Suggestions fill the box in. Lighter than the choices below, and they scroll sideways, so they read as ideas, not a pick. */}
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" className="-mx-4 -mt-2" contentContainerClassName="gap-2 px-4">
-                {IDEAS.map((i) => {
-                  const on = draft.trim() === i.label;
-                  return (
-                    <Pressable
-                      key={i.label}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Try ${i.label}`}
-                      accessibilityState={{ selected: on }}
-                      // Fills it in (or clears it). Only Continue moves on.
-                      onPress={() => {
-                        Haptics.selectionAsync();
-                        const next = on ? "" : i.label;
-                        setDraft(next);
-                        if (!catPicked) setCategory(guessCategory(next));
-                        setNudge(null);
-                        setError(null);
-                      }}
-                      className={cn(
-                        "h-9 flex-row items-center gap-1.5 rounded-full border px-3",
-                        on ? "border-primary-base bg-primary-lighter" : "border-stroke-soft-200 bg-bg-white-0 active:bg-bg-weak-50",
-                      )}
-                    >
-                      <Icon name={on ? "check-line" : "sparkling-line"} className={cn("text-[16px] leading-[16px]", on ? "text-primary-dark" : "text-text-soft-400")} />
-                      <Text className={cn("text-label-sm", on ? "text-primary-dark" : "text-text-sub-600")}>{i.label}</Text>
-                    </Pressable>
-                  );
-                })}
-              </ScrollView>
-
-              <Divider.Root />
+              <Text className="-mt-3 text-paragraph-sm text-text-sub-600">Optional. Leave it blank and Dibby names it for you.</Text>
 
               {/* What kind of plan: optional, for the organiser's own sorting. Picked for you from what you typed until you pick one. */}
               <View className="gap-3">
