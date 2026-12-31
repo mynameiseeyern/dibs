@@ -33,7 +33,7 @@ import { closeIfDue } from "@/lib/plan-ops";
 import { nudgeIfDue } from "@/lib/nudges";
 import { owedToYou, youOwe } from "@/lib/copy";
 import { store } from "@/lib/store";
-import { formatDay, formatShort, formatWhen, isoToLocal } from "@/lib/time";
+import { formatDay, formatShort, formatWhen, formatWhenRange, isoToLocal } from "@/lib/time";
 import { shareTextFor } from "@/lib/share-text";
 import { loadPlan } from "@/lib/viewer";
 import { dibbyPlaces, optionByDibby, venueByDibby } from "@/lib/dibby-places";
@@ -116,7 +116,7 @@ export default async function PlanPage({ params, searchParams }: Props) {
   const url = `${site}/p/${plan.slug}?v=${plan.version}`;
   const going = members.filter((m) => m.rsvp === "in" && !m.waitlisted);
   const inCount = countIn(members);
-  const when = formatWhen(plan.starts_at);
+  const when = formatWhenRange(plan);
   const cancelled = plan.status === "cancelled";
   const full = plan.capacity !== null && inCount >= plan.capacity;
   const wrapped = plan.status === "wrapped";
@@ -174,7 +174,7 @@ export default async function PlanPage({ params, searchParams }: Props) {
   const hostedBy = isHost ? "Hosted by you" : host ? `Hosted by ${host.display_name.split(" ")[0]}` : null;
   // Directions: a place from the map, or a typed-in address for people in the plan.
   const directions = plan.venue_place_id && plan.venue_name ? mapsLink(plan.venue_place_id, plan.venue_name) : me && plan.venue_address ? mapsLink(null, plan.venue_address) : null;
-  const calendar = me && canAddToCalendar(plan) && plan.status === "locked" && !planOver(plan.starts_at);
+  const calendar = me && canAddToCalendar(plan) && plan.status === "locked" && !planOver(plan.starts_at, undefined, plan.duration_mins);
   // New messages since they last opened the chat, for the badge on the Chat button.
   const unread = me ? unreadCount(me.dibby_muted ? messages.filter((m) => !m.auto) : messages, me) : 0;
   const voteOpen = plan.status === "voting";
@@ -197,6 +197,7 @@ export default async function PlanPage({ params, searchParams }: Props) {
   const cards = planCards({
     status: wrapped ? "wrapped" : voteOpen ? "voting" : "locked",
     starts_at: plan.starts_at,
+    duration_mins: plan.duration_mins,
     place: plan.venue_name,
     area: plan.area,
     // A typed-in place's address is only for people in the plan.
@@ -222,9 +223,9 @@ export default async function PlanPage({ params, searchParams }: Props) {
         : null,
   });
 
-  const scene = planScene({ scene: plan.scene, category: plan.category, title: plan.title, starts_at: plan.starts_at, going: inCount, wrapped });
+  const scene = planScene({ scene: plan.scene, category: plan.category, title: plan.title, starts_at: plan.starts_at, duration_mins: plan.duration_mins, going: inCount, wrapped });
   // It's been, so When asks how it went: the host says who came, then everyone who did rates it.
-  const howWasIt = isHost && wrap === "ready" && planOver(plan.starts_at) ? `/p/${slug}/wrap` : wrapped && recapOn && me?.attended ? `/p/${slug}/recap` : null;
+  const howWasIt = isHost && wrap === "ready" && planOver(plan.starts_at, undefined, plan.duration_mins) ? `/p/${slug}/wrap` : wrapped && recapOn && me?.attended ? `/p/${slug}/recap` : null;
 
   // Share: pinned while the plan is still coming together; once it's locked it's one of the actions.
   const shareWords = await shareTextFor(plan, members, me, url);
@@ -415,7 +416,7 @@ export default async function PlanPage({ params, searchParams }: Props) {
                 bill: { href: `/p/${slug}/bills` },
               }}
               extra={{
-                when: wrapped || planOver(plan.starts_at) ? null : (
+                when: wrapped || planOver(plan.starts_at, undefined, plan.duration_mins) ? null : (
                   <Suspense fallback={null}>
                     <WeatherLine plan={plan} icon={cards.lit.kind === "when"} />
                   </Suspense>
@@ -428,7 +429,7 @@ export default async function PlanPage({ params, searchParams }: Props) {
               whoSummary={wrapped ? `${came.length} came` : whoSummary}
             />
             {next && <NextCard next={next} share={shareProps} nudge={actAction.bind(null, slug, { action: "nudge" })} wrap={wrapUp.bind(null, slug)} wrapHref={`/p/${slug}/wrap`} />}
-            {me && !wrapped && !planOver(plan.starts_at) && (
+            {me && !wrapped && !planOver(plan.starts_at, undefined, plan.duration_mins) && (
               <PlanTiles
                 answer={iAmIn && rsvpOn ? { label: me.plus_one ? "You're in +1" : "You're in", picker } : null}
                 share={shareProps}

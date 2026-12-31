@@ -1,5 +1,6 @@
 import { Linking } from "react-native";
 import { createEventInCalendarAsync } from "expo-calendar/legacy";
+import { slotMs } from "@dibs/shared/duration";
 import type { PlanDetail } from "@dibs/shared/api";
 import { API_URL } from "./api";
 
@@ -8,11 +9,9 @@ import { API_URL } from "./api";
  * the plan filled in, so it lands in whichever calendar they pick (iCloud, Google, Outlook) and
  * needs no calendar permission. If the sheet can't open, the plan's .ics does the same job.
  *
- * Same shape as the web's .ics (apps/web/lib/calendar.ts): two hours long, the place, and a link
+ * Same shape as the web's .ics (apps/web/lib/calendar.ts): its own length (or two hours), the place, and a link
  * back to the plan for who's coming and what's changed.
  */
-const DURATION_MS = 2 * 60 * 60 * 1000;
-
 export async function addPlanToCalendar(slug: string, detail: PlanDetail): Promise<void> {
   const { plan } = detail;
   if (!plan.starts_at) return;
@@ -23,7 +22,7 @@ export async function addPlanToCalendar(slug: string, detail: PlanDetail): Promi
     await createEventInCalendarAsync({
       title: plan.title,
       startDate: start,
-      endDate: new Date(start.getTime() + DURATION_MS),
+      endDate: new Date(start.getTime() + slotMs(plan.duration_mins)),
       location,
       notes: `Who's coming and what's changed: ${url}`,
       url,

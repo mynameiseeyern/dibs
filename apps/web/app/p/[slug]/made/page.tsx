@@ -5,7 +5,7 @@ import { Wordmark } from "@/components/Logo";
 import { CopyButton } from "@/components/CopyButton";
 import * as Alert from "@/components/ui/alert";
 import * as Button from "@/components/ui/button";
-import { formatShort, formatWhen, isoToLocal } from "@/lib/time";
+import { formatShort, formatWhenRange, isoToLocal } from "@/lib/time";
 import { shareTextFor } from "@/lib/share-text";
 import { loadPlan } from "@/lib/viewer";
 import { siteUrl } from "@/lib/site";
@@ -61,7 +61,8 @@ export default async function Made({ params, searchParams }: { params: Promise<{
         slug={slug}
         title={plan.title}
         whenLocal={isoToLocal(plan.starts_at)}
-        whenLabel={formatWhen(plan.starts_at)}
+        whenLabel={formatWhenRange(plan)}
+        duration={plan.duration_mins ?? null}
         where={where}
         whereNote={voting ? ["Anyone going adds places", plan.vote_deadline ? `closes ${formatShort(plan.vote_deadline)}` : null].filter(Boolean).join(" · ") : null}
         placeSet={Boolean(plan.venue_name) && !voting}

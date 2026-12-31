@@ -19,7 +19,7 @@ export async function shareTextFor(plan: Plan, members: PlanMember[], me: PlanMe
   const now = Date.now();
   const start = plan.starts_at ? Date.parse(plan.starts_at) : null;
   const active = plan.status === "voting" || plan.status === "locked";
-  const phase: ShareFacts["phase"] = !active ? "over" : start === null || start > now ? "before" : now - start < ON_FOR_MS ? "on" : "over";
+  const phase: ShareFacts["phase"] = !active ? "over" : start === null || start > now ? "before" : now - start < (plan.duration_mins ? plan.duration_mins * 60_000 : ON_FOR_MS) ? "on" : "over";
 
   // Only a crew-only plan has a full list of who was asked.
   const asked = await crewAsked(plan);

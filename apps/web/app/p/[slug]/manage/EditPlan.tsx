@@ -16,6 +16,8 @@ import { ScenePick } from "./ScenePick";
 import { isScene, sceneLabel } from "@dibs/shared/scenes";
 import { CategoryPick } from "@/app/new/CategoryPick";
 import { DESCRIPTION_MAX, MAX_SPOTS, MIN_SPOTS, PLAN_EXTRAS, type PlanExtra } from "@dibs/shared/plans";
+import { HowLongField } from "@/app/new/HowLong";
+import { howLong } from "@dibs/shared/duration";
 import { MULTI_VOTES } from "@dibs/shared/votes";
 import * as Textarea from "@/components/ui/textarea";
 import * as Label from "@/components/ui/label";
@@ -34,6 +36,8 @@ export interface EditPlanProps {
   /** The painted scene they picked, or null while it matches the plan. */
   scene: string | null;
   startsAt: string | null;
+  /** Minutes, or null for no end time. */
+  duration: number | null;
   /** The organiser's own categories (signed in), for the picker. */
   savedCategories: string[];
   signedIn: boolean;
@@ -67,6 +71,7 @@ export interface EditPlanProps {
     setScene: (v: string) => Promise<Result>;
     setDescription: (v: string) => Promise<Result>;
     setWhen: (v: string) => Promise<Result>;
+    setDuration: (mins: number | null) => Promise<Result>;
     setArea: (v: string) => Promise<Result>;
     setVoteDeadline: (v: string) => Promise<Result>;
     setCapacity: (n: number | null) => Promise<Result>;
@@ -89,7 +94,7 @@ const VOLUME = {
   loud: { label: "Loud", hint: "Everything Normal does, up to five a day." },
 } as const;
 
-type SheetId = "title" | "category" | "description" | "scene" | "when" | "where" | "deadline" | "spots" | "vibe" | "volume" | "cancel" | "delete";
+type SheetId = "title" | "category" | "description" | "scene" | "when" | "duration" | "where" | "deadline" | "spots" | "vibe" | "volume" | "cancel" | "delete";
 
 /**
  * The edit screen as a settings list: each row shows the current value and opens a sheet to
@@ -123,6 +128,7 @@ export function EditPlan(p: EditPlanProps) {
         <Row label="Description" value={p.description ? p.description.replace(/\s+/g, " ") : "None"} onOpen={() => setSheet("description")} />
         <Row label="Scene" value={isScene(p.scene) ? sceneLabel(p.scene) : "Matches the plan"} onOpen={() => setSheet("scene")} />
         <Row label="When" value={p.whenLabel ?? "To be decided"} onOpen={() => setSheet("when")} />
+        <Row label="How long" value={howLong(p.startsAt, p.duration)} onOpen={() => setSheet("duration")} />
         <Row label="Where" value={whereValue} onOpen={() => setSheet("where")} />
         {voting && <Row label="Vote closes" value={p.deadlineLabel ?? "When you lock it in"} onOpen={() => setSheet("deadline")} />}
         {voting && <MultiVoteRow on={p.multiVote} save={p.actions.setMultiVote} />}
@@ -205,6 +211,16 @@ export function EditPlan(p: EditPlanProps) {
         save={p.actions.setWhen}
       >
         <DateTimeField name="starts_at" label="Day and time" defaultValue={p.whenInput} hint="Sydney and Melbourne time." />
+      </TextSheet>
+      <TextSheet
+        open={sheet === "duration"}
+        onClose={close}
+        title="How long?"
+        body="Optional. It goes on the plan and in everyone's calendar."
+        name="duration_mins"
+        save={(v) => p.actions.setDuration(v ? Number(v) : null)}
+      >
+        <HowLongField start={p.whenInput ? p.whenInput.slice(11, 16) : null} initial={p.duration} />
       </TextSheet>
       <TextSheet
         open={sheet === "deadline"}

@@ -7,6 +7,7 @@ import * as Haptics from "expo-haptics";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Animated, { Easing, FadeIn, FadeInDown, FadeInLeft, FadeInRight } from "react-native-reanimated";
 import type { NewPlanRequest, PlanSummary } from "@dibs/shared/api";
+import { asksHowLong, howLong } from "@dibs/shared/duration";
 import { TIME_PRESETS } from "@dibs/shared/daypart";
 import { briefAsk, briefFor, emptyAskError } from "@dibs/shared/dibby-brief";
 import { readPlanText } from "@dibs/shared/plan-text";
@@ -14,6 +15,7 @@ import { CATEGORY_MAX, PLAN_CATEGORIES, cleanCategory, shareText } from "@dibs/s
 import { PlanCard, type PlanFact } from "@/components/dibby/plan-card";
 import { Choice, DIBBY, Option, usePace, type Pose } from "@/components/dibby/flow";
 import { DayStrip } from "@/components/dibby/day-strip";
+import { HowLong, HowLongSheet } from "@/components/dibby/how-long";
 import { BigTime } from "@/components/dibby/big-time";
 import { PushAsk } from "@/components/dibby/push-ask";
 import { DibbyHero, HERO_SIZE, StepBar } from "@/components/dibby/hero";
@@ -36,7 +38,7 @@ import { Placeholder } from "@/components/ui/placeholder";
 import { PlacePicker } from "@/components/dibby/place";
 import { API_URL, ApiError, createPlan, editPlan, getPlan } from "@/lib/api";
 import { sydneyToday, whenLong } from "@/lib/dates";
-import { lc, timeLabel, whenLine } from "@/lib/when-words";
+import { lc, timeLabel, whenLine, sydneyHhmm } from "@/lib/when-words";
 import { useSession } from "@/lib/session";
 import { useFocusOnOpen } from "@/lib/use-focus-on-open";
 import { locate, type Coords } from "@/lib/locate";
@@ -119,6 +121,8 @@ function PlanFlow() {
   const [date, setDate] = useState<string | null>(null);
   const [time, setTime] = useState<string | null>(null);
   const [exact, setExact] = useState(false);
+  /** Minutes. Only asked for the kinds that book by the hour (asksHowLong). */
+  const [duration, setDuration] = useState<number | null>(null);
   const [where, setWhere] = useState<Where | null>(givenPlaceName ? "place" : null);
   /** Dibby was picked on the first question ("Not sure? Let Dibby plan it"), not on "where". */
   const [viaDibby, setViaDibby] = useState(false);
@@ -251,6 +255,7 @@ function PlanFlow() {
       category,
       date,
       time,
+      ...(duration && asksHowLong(category) ? { duration_mins: duration } : {}),
       where: w,
       place: w === "place" ? (placeId ? { name: placeName.trim(), place_id: placeId } : { name: placeName.trim(), address: placeAddress.trim() || null }) : null,
       ask: w === "dibby" ? fullAsk : undefined,
@@ -470,6 +475,14 @@ function PlanFlow() {
                   </LinkButton.Root>
                 </View>
               )}
+              {time && !exact && asksHowLong(category) ? (
+                <View className="gap-3">
+                  <Text className="text-label-md text-text-strong-950">
+                    How long? <Text className="text-text-soft-400">Optional</Text>
+                  </Text>
+                  <HowLong start={time} value={duration} onChange={setDuration} />
+                </View>
+              ) : null}
             </>
           ) : null}
 
@@ -626,13 +639,16 @@ function Done({ slug, plan, title }: { slug: string; plan: PlanSummary | null; t
   const { state } = useSession();
   const url = `${API_URL}/p/${slug}`;
   const [details, setDetails] = useState<string | null>(plan?.description ?? null);
+  const [mins, setMins] = useState<number | null>(plan?.duration_mins ?? null);
+  const [addingEnd, setAddingEnd] = useState(false);
+  const [savingEnd, setSavingEnd] = useState(false);
   const [addingDetails, setAddingDetails] = useState(false);
   const [draft, setDraft] = useState("");
   const [savingDetails, setSavingDetails] = useState(false);
   const detailsBox = useFocusOnOpen<ComponentRef<typeof TextInput>>(addingDetails);
 
   const facts: PlanFact[] = [];
-  const when = whenLong(plan?.starts_at ?? null) ?? plan?.when;
+  const when = whenLong(plan?.starts_at ?? null, mins) ?? plan?.when;
   if (when) facts.push({ icon: "calendar-line", text: when });
   const place = plan?.voting ? `Up for a vote${plan.area ? ` around ${plan.area}` : ""}` : (plan?.place ?? plan?.area);
   if (place) facts.push({ icon: "map-pin-line", text: place });
@@ -665,6 +681,12 @@ function Done({ slug, plan, title }: { slug: string; plan: PlanSummary | null; t
               Add details
             </LinkButton.Root>
           )}
+          {plan?.starts_at && plan.duration_mins !== undefined ? (
+            <LinkButton.Root variant="primary" className="self-start" onPress={() => setAddingEnd(true)}>
+              <LinkButton.Icon name={mins ? "time-line" : "add-line"} />
+              {mins ? howLong(null, mins) : "Add an end time"}
+            </LinkButton.Root>
+          ) : null}
           <RepeatRow slug={slug} onlyIfCan />
         </Animated.View>
 
@@ -688,6 +710,25 @@ function Done({ slug, plan, title }: { slug: string; plan: PlanSummary | null; t
           </Animated.View>
         ) : null}
       </ScrollView>
+      <HowLongSheet
+        open={addingEnd}
+        start={plan?.starts_at ? sydneyHhmm(new Date(plan.starts_at)) : null}
+        initial={mins}
+        busy={savingEnd}
+        onClose={() => setAddingEnd(false)}
+        onSave={async (v) => {
+          setSavingEnd(true);
+          try {
+            await editPlan(slug, { field: "duration", value: v });
+            setMins(v);
+            setAddingEnd(false);
+          } catch (e) {
+            toast.error("Couldn't save that", { description: (e as Error).message });
+          } finally {
+            setSavingEnd(false);
+          }
+        }}
+      />
       <Modal.Root open={addingDetails} onOpenChange={setAddingDetails}>
         <Modal.Content>
           <Modal.Header title="Add details" description="What to bring, where to meet. Anyone with the link sees this, like the name." />

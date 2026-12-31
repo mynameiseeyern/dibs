@@ -22,6 +22,7 @@ export async function nextCardFor(view: PlanView, shareText: string): Promise<Ne
   return nextCard({
     status: plan.status,
     starts_at: plan.starts_at,
+    duration_mins: plan.duration_mins,
     host: isHost,
     in: me.rsvp === "in" && !me.waitlisted,
     going: countIn(members),

@@ -192,6 +192,8 @@ export const supabaseStore: Store = {
           extras_off: p.extrasOff ?? [],
           area: p.area,
           starts_at: p.startsAt,
+          // Only when there is one, so making a plan never needs migration 0049.
+          ...(p.durationMins ? { duration_mins: p.durationMins } : {}),
           vibe: p.vibe,
           plus_ones: p.plusOnes,
           max_votes: MULTI_VOTES,

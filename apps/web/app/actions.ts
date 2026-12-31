@@ -1,5 +1,6 @@
 "use server";
 
+import { asksHowLong, readDuration } from "@dibs/shared/duration";
 import { planName } from "@dibs/shared/plan-name";
 import { track } from "@/lib/events";
 import { missingPay, payFromForm } from "@/lib/pay";
@@ -188,6 +189,7 @@ export async function createPlan(_prev: FormState, form: FormData): Promise<Form
   const organiserName = host.name;
   const category = cleanCategory(form.get("category"));
   const description = cleanDescription(form.get("description"));
+  const durationMins = asksHowLong(category) ? (readDuration(form.get("duration_mins")) ?? null) : null;
   // The kind of plan picks which extras start on (its kit), unless the form had the extras switches.
   const extrasOff = form.get("extras_set") ? extrasOffFrom((n) => form.get(n) === "on") : kitExtrasOff(category);
 
@@ -212,6 +214,7 @@ export async function createPlan(_prev: FormState, form: FormData): Promise<Form
       title: title || draft.title,
       area: clean(form.get("area"), 80) || draft.area,
       startsAt: startsAt ?? (draft.startsAtLocal ? localToIso(draft.startsAtLocal) : null),
+      durationMins,
       vibe,
       plusOnes,
     });
@@ -254,6 +257,7 @@ export async function createPlan(_prev: FormState, form: FormData): Promise<Form
     title: title || planName({ category, starts_at: startsAt, venue_name: venue?.name }),
     area: venue ? null : clean(form.get("area"), 80) || null,
     startsAt,
+    durationMins,
     vibe,
     plusOnes,
     venue,

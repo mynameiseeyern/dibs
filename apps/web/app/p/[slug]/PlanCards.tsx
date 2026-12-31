@@ -7,7 +7,7 @@
 // host menus live.
 
 import { useState, type ReactNode } from "react";
-import { spots, type PlanCardKind, type PlanInfoCard } from "@dibs/shared/plan-cards";
+import { goesSmaller, spots, type PlanCardKind, type PlanInfoCard } from "@dibs/shared/plan-cards";
 import type { PlanScene as Scene } from "@dibs/shared/scenes";
 import { PlanScene, sceneColours } from "./PlanScene";
 import type { MonogramColour } from "@dibs/shared/types";
@@ -54,7 +54,7 @@ export function PlanCards({
         <span className="info-card__words">
           <span className="info-card__top">
             <span className="info-card__label">{c.label}</span>
-            <span className={`info-card__big${tight || c.big.length > 14 ? " info-card__big--long" : ""}`}>{c.big}</span>
+            <span className={`info-card__big${tight || goesSmaller(c) ? " info-card__big--long" : ""}`}>{c.big}</span>
             <span className="info-card__lines">
               {c.short.map((l) => (
                 <span key={l}>{l}</span>
@@ -86,7 +86,7 @@ export function PlanCards({
       <>
         <span className="info-card__top">
           <span className="info-card__label">{c.label}</span>
-          <span className={`info-card__big${c.big.length > 14 ? " info-card__big--long" : ""}`}>{c.big}</span>
+          <span className={`info-card__big${goesSmaller(c) ? " info-card__big--long" : ""}`}>{c.big}</span>
         </span>
         <span className="info-card__foot">
           <span className="info-card__lines">

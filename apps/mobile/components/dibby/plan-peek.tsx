@@ -24,7 +24,7 @@ export function PlanPeek({
   onCallOff?: ((p: MyPlan) => void) | null;
 }) {
   const p = plan;
-  const when = p ? whenLong(p.starts_at) : null;
+  const when = p ? whenLong(p.starts_at, p.duration_mins) : null;
   const where = p ? (p.place ?? p.area) : null;
   return (
     <Modal.Root open={Boolean(p)} onOpenChange={(o) => !o && onClose()}>

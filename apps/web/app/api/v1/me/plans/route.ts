@@ -85,7 +85,7 @@ async function listed(rows: Awaited<ReturnType<typeof store.listPlansForUser>>, 
     })
   );
   const plans = all.filter((p): p is NonNullable<typeof p> => p !== null);
-  const upcoming = (p: MyPlan) => (p.status === "voting" || p.status === "locked") && (!p.starts_at || Date.parse(p.starts_at) > Date.now() - SIX_HOURS);
+  const upcoming = (p: MyPlan) => (p.status === "voting" || p.status === "locked") && (!p.starts_at || Date.parse(p.starts_at) > Date.now() - Math.max(SIX_HOURS, (p.duration_mins ?? 0) * 60_000));
   const next = plans.filter((p) => upcoming(p.row));
   const sortOut = plans.filter((p) => !upcoming(p.row) && (p.money || p.wrap));
   const past = plans.filter((p) => !next.includes(p) && !sortOut.includes(p)).reverse().slice(0, 5);

@@ -17,6 +17,8 @@ export interface PlanSummary {
   status: PlanStatus;
   /** ISO start time, or null when the day is still being worked out. */
   starts_at: string | null;
+  /** How long it runs, in minutes, or null for no end time. Missing on older servers, which can't save one. */
+  duration_mins?: number | null;
   /** "Fri 7pm", Sydney time, formatted on the server so the app needn't know the time zone. */
   when: string | null;
   /** The set place's name, or null while it's up for a vote. */
@@ -43,6 +45,7 @@ export function toPlanSummary(plan: Plan, members: readonly PlanMember[], when: 
     title: plan.title,
     status: plan.status,
     starts_at: plan.starts_at,
+    duration_mins: plan.duration_mins ?? null,
     when,
     place: voting ? null : plan.venue_name,
     area: plan.area,
@@ -148,6 +151,8 @@ export interface NewPlanRequest {
   /** "2026-11-14" and "19:00", Sydney wall clock. */
   date?: string | null;
   time?: string | null;
+  /** How long it runs, in minutes. */
+  duration_mins?: number | null;
   where: "vote" | "place" | "dibby";
   /** Typed in (name, optional address), or picked from the map (place_id, which the server checks). */
   place?: { name: string; address?: string | null; place_id?: string | null } | null;
@@ -415,6 +420,8 @@ export interface PlanEditState {
   /** Extras switched off on this plan (chat, photos, bills, recap). */
   extras_off: string[];
   starts_at: string | null;
+  /** Minutes, or null for no end time. Missing on older servers, which can't change it. */
+  duration_mins?: number | null;
   /** "Fri 22 Nov, 7pm", or null while it's to be decided. */
   when_label: string | null;
   vote_deadline: string | null;
@@ -442,6 +449,8 @@ export type PlanEditRequest =
   | { field: "when" | "vote_deadline"; value: string }
   /** A `SceneId`, or "" to match the plan. */
   | { field: "scene"; value: string }
+  /** Minutes; null for no end time. */
+  | { field: "duration"; value: number | null }
   | { field: "capacity"; value: number | null }
   | { field: "plus_ones" | "multi_vote"; value: boolean }
   | { field: "extra"; value: { extra: string; on: boolean } }

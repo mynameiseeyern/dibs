@@ -34,6 +34,7 @@ export interface NextCard {
 export interface NextFacts {
   status: PlanStatus;
   starts_at: string | null;
+  duration_mins?: number | null;
   /** You're the organiser or a co-host. */
   host: boolean;
   /** You're going. */
@@ -65,7 +66,7 @@ const first = (n: string) => n.split(" ")[0]!;
 export function nextCard(f: NextFacts, now = Date.now()): NextCard | null {
   if (f.status !== "locked") return null;
   const at = f.starts_at ? Date.parse(f.starts_at) : NaN;
-  if (planOver(f.starts_at, now)) {
+  if (planOver(f.starts_at, now, f.duration_mins)) {
     if (!f.host) return null;
     return { kind: "wrap", title: "Who made it?", body: f.bills ? "Tap anyone who didn't, then split the bill." : "Tap anyone who didn't.", people: f.people, bills: f.bills, action: "wrap", cta: "That's everyone" };
   }

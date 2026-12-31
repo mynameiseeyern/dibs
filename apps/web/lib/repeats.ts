@@ -166,6 +166,7 @@ export async function makeNext(r: Repeat, now = Date.now()): Promise<string | nu
     title: renamed(last, { venue_name: keepPlace ? last.venue_name : null, starts_at: startsAt }).title ?? last.title,
     area: keepPlace ? null : last.area,
     startsAt,
+    durationMins: last.duration_mins,
     vibe: last.vibe,
     plusOnes: last.plus_ones,
     venue: keepPlace ? { placeId: last.venue_place_id, name: last.venue_name!, address: last.venue_address } : null,

@@ -1,4 +1,5 @@
 import "server-only";
+import { slotMs } from "@dibs/shared/duration";
 import { canPostNote } from "@dibs/shared/activity";
 import { askLog, canAsk } from "@dibs/shared/ask-dibby";
 import { whenRanges } from "./when-range";
@@ -18,7 +19,7 @@ import { canAddToCalendar, googleCalendarLink, outlookCalendarLink } from "./cal
 import { mapsLink } from "./places";
 import { quickShareText } from "./share-text";
 import { siteUrl } from "./site";
-import { formatDay, formatShort, formatWhen, isoToLocal, localToIso } from "./time";
+import { formatDay, formatShort, formatWhen, formatWhenRange, isoToLocal, localToIso } from "./time";
 import { loadPlan } from "./viewer";
 import { crewGate, crewSuggestionFor } from "./crew-plans";
 import { screenFor } from "./moderation";
@@ -88,7 +89,7 @@ export async function planDetail(slug: string): Promise<PlanDetail | null> {
   const picks = await dibbyPlaces(plan.id);
   const sharing = quickShareText(plan, members, me, `${siteUrl()}/p/${plan.slug}`);
   // People in the plan, once it's locked in with a time, until it's been.
-  const calendarOn = Boolean(me) && plan.status === "locked" && canAddToCalendar(plan) && !planOver(plan.starts_at);
+  const calendarOn = Boolean(me) && plan.status === "locked" && canAddToCalendar(plan) && !planOver(plan.starts_at, undefined, plan.duration_mins);
   const gate = await crewGate(plan, { userId: view.organiser?.id ?? null, onPlan: Boolean(me) });
   return {
     plan: { ...toPlanSummary(plan, members, formatShort(plan.starts_at)), share_text: await sharing },
@@ -192,7 +193,7 @@ export async function planDetail(slug: string): Promise<PlanDetail | null> {
                 }).filter((r) => r.count > 0),
               })),
             // The web's pinned line (chat/page.tsx).
-            summary: [plan.title, formatWhen(plan.starts_at), plan.venue_name ?? plan.area, `${countIn(members)} going`].filter(Boolean).join(" · "),
+            summary: [plan.title, formatWhenRange(plan), plan.venue_name ?? plan.area, `${countIn(members)} going`].filter(Boolean).join(" · "),
             muted: plan.status === "wrapped" ? null : Boolean(me!.dibby_muted),
             react: canReact ? [...REACTIONS] : [],
           }
@@ -200,7 +201,6 @@ export async function planDetail(slug: string): Promise<PlanDetail | null> {
   };
 }
 
-const SLOT_MS = 2 * 60 * 60 * 1000;
 const nextDay = (ymd: string) => new Date(Date.parse(`${ymd}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
 
 /**
@@ -236,7 +236,7 @@ async function whenFor(view: PlanView): Promise<PlanDetail["when"]> {
         day_start: localToIso(`${ymd}T00:00`)!,
         day_end: localToIso(`${nextDay(ymd)}T00:00`)!,
         slot_start: slotStart,
-        slot_end: slotStart ? new Date(Date.parse(slotStart) + SLOT_MS).toISOString() : null,
+        slot_end: slotStart ? new Date(Date.parse(slotStart) + slotMs(plan.duration_mins)).toISOString() : null,
         whole_day: whole,
         free: r.free.flatMap((id) => {
           const m = byId.get(id);

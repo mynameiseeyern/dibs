@@ -4,6 +4,8 @@ import { startTransition, useActionState, useEffect, useRef, useState } from "re
 import { briefAsk, briefFor, emptyAskError } from "@dibs/shared/dibby-brief";
 import { PLAN_EXTRAS } from "@dibs/shared/plans";
 import { locate } from "@/lib/locate";
+import { asksHowLong } from "@dibs/shared/duration";
+import { HowLong } from "./HowLong";
 import { createPlan } from "../actions";
 import { FieldError, FormError } from "@/components/Field";
 import * as Button from "@/components/ui/button";
@@ -108,6 +110,8 @@ export function PlanFlow({
   const [date, setDate] = useState<string | null>(null);
   const [time, setTime] = useState<string | null>(null);
   const [exact, setExact] = useState(false);
+  /** Minutes. Only asked for the kinds that book by the hour (asksHowLong). */
+  const [duration, setDuration] = useState<number | null>(null);
   // Nothing picked until someone picks: no option is the "right" one.
   const [where, setWhere] = useState<Where | null>(initialPlace ? "place" : null);
   const [place, setPlace] = useState<PlacePick | null>(() =>
@@ -293,6 +297,7 @@ export function PlanFlow({
       <input type="hidden" name="category" value={category ?? ""} />
       <input type="hidden" name="pick_date" value={date ?? ""} />
       <input type="hidden" name="pick_time" value={time ?? ""} />
+      {duration && asksHowLong(category) && <input type="hidden" name="duration_mins" value={duration} />}
       <input type="hidden" name="vibe" value="chill" />
       {where !== "place" && <input type="hidden" name="area" value={area} />}
       {where === "dibby" && <input type="hidden" name="ask" value={fullAsk} />}
@@ -433,6 +438,14 @@ export function PlanFlow({
                 >
                   Pick an exact time
                 </Button.Root>
+              </div>
+            )}
+            {time && !exact && asksHowLong(category) && (
+              <div>
+                <p className="label-md pf-chiplabel">
+                  How long? <span className="muted">Optional</span>
+                </p>
+                <HowLong start={time} value={duration} onChange={setDuration} />
               </div>
             )}
           </>

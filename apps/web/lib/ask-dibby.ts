@@ -10,7 +10,7 @@ import { answerPlan, asSearchMemo, catchUp, groupChatMessage, pickOne, routeAsk,
 import { areaChoices } from "./area";
 import { crewBrief } from "./crew-memory";
 import { crews } from "./crews";
-import { countdown, formatDay, formatWhen, isoToLocal } from "./time";
+import { countdown, formatDay, formatWhen, formatWhenRange, isoToLocal } from "./time";
 import { rangeFor } from "./when-range-view";
 import { kitDetailFor } from "./plan-kit-view";
 import { shareTextFor } from "./share-text";
@@ -147,7 +147,7 @@ async function planAnswer(view: View, typed: string): Promise<AskDibbyAnswer> {
   const going = members.filter((m) => m.rsvp === "in" && !m.waitlisted && !isGone(m)).map((m) => firstOf(m.display_name));
   const facts = [
     `Plan: ${plan.title}. Status: ${plan.status}.`,
-    `When: ${plan.starts_at ? formatWhen(plan.starts_at) : "not set yet"}.`,
+    `When: ${formatWhenRange(plan) ?? "not set yet"}.`,
   ];
   if (plan.status === "voting") {
     const [options, votes] = await Promise.all([store.listOptions(plan.id), store.listVotes(plan.id)]);
@@ -358,7 +358,7 @@ async function caughtUp(view: View): Promise<AskDibbyAnswer> {
   const going = members.filter((m) => m.rsvp === "in" && !m.waitlisted).map((m) => m.display_name.split(" ")[0]);
   const maybe = members.filter((m) => m.rsvp === "maybe").length;
   const quiet = members.filter((m) => !m.rsvp).length;
-  const facts = [`Plan: ${plan.title}. Status: ${plan.status}.`, `When: ${plan.starts_at ? formatWhen(plan.starts_at) : "not set yet"}.`];
+  const facts = [`Plan: ${plan.title}. Status: ${plan.status}.`, `When: ${formatWhenRange(plan) ?? "not set yet"}.`];
   if (plan.status === "voting") {
     const [options, votes] = await Promise.all([store.listOptions(plan.id), store.listVotes(plan.id)]);
     facts.push(`Where: still voting. ${options.map((o) => `${o.label} (${votes.filter((v) => v.option_id === o.id).length} votes)`).join("; ") || "Nothing on the vote yet."}`);
@@ -378,7 +378,7 @@ async function needToKnow(view: View): Promise<AskDibbyAnswer> {
   const going = members.filter((m) => m.rsvp === "in" && !m.waitlisted && !isGone(m));
   const names = going.map((m) => m.display_name.split(" ")[0]);
   const named = names.length <= 4 ? names.join(", ") : `${names.slice(0, 3).join(", ")} and ${names.length - 3} more`;
-  const when = formatWhen(plan.starts_at);
+  const when = formatWhenRange(plan);
   const left = countdown(plan.starts_at);
   const facts: NonNullable<AskDibbyAnswer["facts"]> = [];
   facts.push({ icon: "time-line", text: when ?? "Time's not set yet", sub: when && left ? left : null });

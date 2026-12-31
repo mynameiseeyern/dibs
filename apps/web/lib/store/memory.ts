@@ -148,6 +148,7 @@ export const memoryStore: Store = {
       extras_off: p.extrasOff ?? [],
       area: p.area,
       starts_at: p.startsAt,
+      duration_mins: p.durationMins ?? null,
       venue_place_id: p.venue?.placeId ?? null,
       venue_name: p.venue?.name ?? null,
           venue_address: p.venue?.address ?? null,

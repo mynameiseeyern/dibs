@@ -65,7 +65,7 @@ export default async function Home() {
   );
 
   const isUpcoming = (r: Row) =>
-    (r.plan.status === "voting" || r.plan.status === "locked") && (!r.plan.starts_at || Date.parse(r.plan.starts_at) > Date.now() - SIX_HOURS);
+    (r.plan.status === "voting" || r.plan.status === "locked") && (!r.plan.starts_at || Date.parse(r.plan.starts_at) > Date.now() - Math.max(SIX_HOURS, (r.plan.duration_mins ?? 0) * 60_000));
   const upcoming = rows.filter(isUpcoming);
   const squareUp = rows.filter((r) => !isUpcoming(r) && (r.iOwe > 0 || r.owedToMe > 0 || ((r.me.role === "organiser" || r.me.role === "cohost") && wrapState(r.plan) === "ready")));
   const past = rows.filter((r) => !upcoming.includes(r) && !squareUp.includes(r)).reverse().slice(0, 5);

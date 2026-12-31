@@ -9,12 +9,14 @@ import { toast } from "@/components/ui/toast";
 import { FieldError } from "@/components/Field";
 import { DayStrip, sydneyToday } from "@/components/DateTime";
 import { PlacePicker, pickArg } from "@/components/PlacePicker";
+import { HowLong } from "../../../new/HowLong";
+import { howLong } from "@dibs/shared/duration";
 import { BigTime } from "../../../new/BigTime";
-import { setDescription, setPlace, setTitle, setWhen } from "../manage/actions";
+import { setDescription, setDuration, setPlace, setTitle, setWhen } from "../manage/actions";
 import "../../../new/plan-flow.css";
 import "./overview.css";
 
-type Sheet = "title" | "when" | "note" | null;
+type Sheet = "title" | "when" | "duration" | "note" | null;
 
 /**
  * The plan just made, in edit mode: tap a line to change it in a sheet. Saving changes the
@@ -25,6 +27,7 @@ export function Overview({
   title,
   whenLocal,
   whenLabel,
+  duration,
   where,
   whereNote,
   placeSet,
@@ -35,6 +38,8 @@ export function Overview({
   /** "2026-10-30T19:00" in Sydney time, or "". */
   whenLocal: string;
   whenLabel: string | null;
+  /** Minutes, or null for no end time. */
+  duration: number | null;
   where: string | null;
   /** "Anyone going adds places · closes Fri 6pm" while it's a vote. */
   whereNote: string | null;
@@ -50,6 +55,7 @@ export function Overview({
   const [name, setName] = useState(title);
   const [date, setDate] = useState<string | null>(whenLocal ? whenLocal.slice(0, 10) : null);
   const [time, setTime] = useState(whenLocal ? whenLocal.slice(11, 16) : "19:00");
+  const [mins, setMins] = useState(duration);
   const [note, setNote] = useState(description ?? "");
 
   const open = (s: Sheet) => {
@@ -57,6 +63,7 @@ export function Overview({
     setName(title);
     setDate(whenLocal ? whenLocal.slice(0, 10) : sydneyToday());
     setTime(whenLocal ? whenLocal.slice(11, 16) : "19:00");
+    setMins(duration);
     setNote(description ?? "");
     setSheet(s);
   };
@@ -93,6 +100,13 @@ export function Overview({
           </span>
           {pen}
         </button>
+        {whenLocal && (
+          <button type="button" className="ov-row" onClick={() => open("duration")} aria-label={duration ? `How long: ${howLong(null, duration)}. Change it` : "Add an end time"}>
+            <i className="ri-timer-line ov-row__ico" aria-hidden="true" />
+            <span className={`ov-row__val${duration ? "" : " ov-row__val--add"}`}>{duration ? howLong(null, duration) : "Add an end time"}</span>
+            {duration ? pen : <i className="ri-add-line ov-row__pen" aria-hidden="true" />}
+          </button>
+        )}
         {placeSet ? (
           <button type="button" className="ov-row" onClick={() => setPicking(true)} aria-label={`Where: ${where}. Change it`}>
             <i className="ri-map-pin-line ov-row__ico" aria-hidden="true" />
@@ -146,6 +160,13 @@ export function Overview({
               <FieldError error={error ?? undefined} />
             </>
           )}
+          {sheet === "duration" && (
+            <>
+              <Modal.Title className="pf-q pf-q--sheet">How long?</Modal.Title>
+              <HowLong start={whenLocal.slice(11, 16) || null} value={mins} onChange={setMins} />
+              <FieldError error={error ?? undefined} />
+            </>
+          )}
           {sheet === "note" && (
             <>
               <Modal.Title asChild>
@@ -165,7 +186,7 @@ export function Overview({
               disabled={pending || (sheet === "when" && !date)}
               onClick={() =>
                 save(() =>
-                  sheet === "title" ? setTitle(slug, name) : sheet === "when" ? setWhen(slug, date ? `${date}T${time}` : "") : setDescription(slug, note),
+                  sheet === "title" ? setTitle(slug, name) : sheet === "when" ? setWhen(slug, date ? `${date}T${time}` : "") : sheet === "duration" ? setDuration(slug, mins) : setDescription(slug, note),
                 )
               }
             >

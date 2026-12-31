@@ -1,5 +1,6 @@
 import "server-only";
 import { planName } from "@dibs/shared/plan-name";
+import { asksHowLong, readDuration } from "@dibs/shared/duration";
 import { emptyAskError } from "@dibs/shared/dibby-brief";
 import { kitExtrasOff } from "@dibs/shared/plan-kits";
 import { startKit } from "./plan-kit-store";
@@ -29,6 +30,8 @@ export interface NewPlanInput {
   /** "2026-11-14" and "19:00", Sydney wall clock. Fixed facts, like the web's chips. */
   date: string | null;
   time: string | null;
+  /** Minutes, for the kinds that get asked (asksHowLong). */
+  duration: number | null;
   where: "vote" | "place" | "dibby";
   place: { name: string; address: string | null } | null;
   /** A business picked from the map; wins over a typed-in place. Checked with getPlace when the plan's made. */
@@ -70,6 +73,7 @@ export function readNewPlan(body: Record<string, unknown>): NewPlanInput {
     category: cleanCategory(body.category),
     date: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : null,
     time: /^([01]\d|2[0-3]):[0-5]\d$/.test(time) ? time : null,
+    duration: asksHowLong(cleanCategory(body.category)) ? (readDuration(body.duration_mins) ?? null) : null,
     where,
     place: custom ? { name: custom.name, address: custom.address } : null,
     placeId: p && typeof p.place_id === "string" && /^[\w:-]{1,300}$/.test(p.place_id) ? p.place_id : null,
@@ -100,7 +104,7 @@ export async function makePlan(p: NewPlanInput, host: Host): Promise<{ slug: str
   const startLocal = resolveStart(null, picks);
   const startsAt = startLocal ? localToIso(startLocal) : null;
   // The kind of plan picks which extras start on (its kit). Edit plan can change any of them.
-  const base = { ...host, category: p.category, description: null, extrasOff: kitExtrasOff(p.category), vibe, plusOnes: true };
+  const base = { ...host, category: p.category, description: null, extrasOff: kitExtrasOff(p.category), durationMins: p.duration, vibe, plusOnes: true };
 
   if (p.where === "dibby") {
     let draft;
