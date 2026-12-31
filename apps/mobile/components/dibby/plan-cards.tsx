@@ -6,7 +6,7 @@
 
 import type { ReactNode } from "react";
 import { Pressable, Text, useWindowDimensions, View } from "react-native";
-import { spots, type PlanCardKind, type PlanInfoCard } from "@dibs/shared/plan-cards";
+import { goesSmaller, spots, type PlanCardKind, type PlanInfoCard } from "@dibs/shared/plan-cards";
 import { SCENE_H, SCENE_W } from "@dibs/shared/scene-art";
 import type { PlanScene as Scene } from "@dibs/shared/scenes";
 import type { MonogramColour } from "@dibs/shared/types";
@@ -43,7 +43,7 @@ function SceneCard({ card: c, scene, onPress }: { card: PlanInfoCard; scene: Sce
   const type = (size: number, line: number) => ({ color: text, fontSize: size * u, lineHeight: line * u });
   // "3 of 5" is wide, so it and a place's name next to it go down a size.
   const wide = (c.num?.length ?? 0) > 3;
-  const long = c.big.length > (wide ? 8 : 14);
+  const long = goesSmaller(c, wide ? 8 : 14);
   return (
     <Pressable
       disabled={!onPress}
@@ -84,7 +84,7 @@ function SceneCard({ card: c, scene, onPress }: { card: PlanInfoCard; scene: Sce
 }
 
 function InfoCard({ card: c, lit = false, onPress, byDibby, faces = [] }: { faces?: Face[]; card: PlanInfoCard; lit?: boolean; onPress?: () => void; byDibby?: boolean }) {
-  const long = c.big.length > 14;
+  const long = goesSmaller(c);
   const sub = lit ? "text-static-white" : "text-text-sub-600";
   const main = lit ? "text-static-white" : "text-text-strong-950";
   const big = lit ? (long ? "text-[32px] leading-[38px]" : "text-[44px] leading-[52px]") : long ? "text-[20px] leading-[26px]" : "text-[24px] leading-[30px]";

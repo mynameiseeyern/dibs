@@ -19,6 +19,7 @@
     "./scenes": "./src/scenes.ts",
     "./scene-art": "./src/scene-art.ts",
     "./repeats": "./src/repeats.ts",
+    "./duration": "./src/duration.ts",
     "./when": "./src/when.ts",
     "./when-range": "./src/when-range.ts",
     "./daypart": "./src/daypart.ts",

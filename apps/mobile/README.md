@@ -135,3 +135,7 @@ Setup, once:
    it isn't a secret, it ships inside every APK. Upload the FCM V1 service account key with
    `npx eas-cli credentials -p android` (Push Notifications). That key is a secret: never commit it.
 4. Pushes need a development build; Expo Go on Android can't receive them.
+
+## OTA updates for older versions
+
+An OTA update only reaches the exact app version it's published for. `ota-versions.json` lists older versions that should get every update too (today 1.4.0, the App Store one). The publish workflow skips a version if the native code has changed since its build, and says so. Take a version out once hardly anyone's on it; add one with `node scripts/ota-versions.mjs --hash`, run at the commit it was built from.

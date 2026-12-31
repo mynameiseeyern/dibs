@@ -4,7 +4,7 @@ import * as Button from "@/components/ui/button";
 import { LiveRefresh } from "@/components/LiveRefresh";
 import { liveVersion } from "@/lib/live-version";
 import { store, usingSupabase } from "@/lib/store";
-import { formatWhen } from "@/lib/time";
+import { formatWhen, formatWhenRange } from "@/lib/time";
 import { loadPlan } from "@/lib/viewer";
 import { countIn } from "@dibs/shared/plans";
 import { planPreview } from "@/lib/plan-preview";
@@ -75,7 +75,7 @@ export default async function Chat({ params }: { params: Promise<{ slug: string 
           vibe={plan.vibe}
           reactions={reactions}
           react={me.user_id && !readOnly ? toggleReaction.bind(null, slug) : undefined}
-          summary={[plan.title, formatWhen(plan.starts_at), plan.venue_name ?? plan.area, `${countIn(members)} going`].filter(Boolean).join(" · ")}
+          summary={[plan.title, formatWhenRange(plan), plan.venue_name ?? plan.area, `${countIn(members)} going`].filter(Boolean).join(" · ")}
           members={members}
           meId={me.id}
           canPost={notes}

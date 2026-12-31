@@ -57,3 +57,16 @@ jobs:
           # The commit's first line, passed through env so quotes in it can't break the command.
           MESSAGE: ${{ github.event.head_commit.message || 'Manual publish' }}
         run: eas update --channel production --environment production --message "$(printf '%s' "$MESSAGE" | head -n 1)" --non-interactive
+
+      # People on the App Store version, until everyone's moved to the new one (apps/mobile/ota-versions.json).
+      - name: Publish to older versions too
+        working-directory: apps/mobile
+        env:
+          MESSAGE: ${{ github.event.head_commit.message || 'Manual publish' }}
+        run: |
+          VERSIONS="$(node scripts/ota-versions.mjs)"
+          for V in $VERSIONS; do
+            echo "Publishing for $V"
+            node scripts/ota-versions.mjs --set "$V"
+            eas update --channel production --environment production --message "$(printf '%s' "$MESSAGE" | head -n 1) ($V)" --non-interactive
+          done

@@ -1,3 +1,5 @@
+import { endLabel } from "@dibs/shared/duration";
+
 // Plans are in Australian time for the POC. Sydney and Melbourne share a time zone.
 export const TZ = "Australia/Sydney";
 
@@ -32,6 +34,12 @@ export function formatWhen(iso: string | null): string | null {
   const day = new Intl.DateTimeFormat("en-AU", { timeZone: TZ, weekday: "short", day: "numeric", month: "short" }).format(d);
   const time = new Intl.DateTimeFormat("en-AU", { timeZone: TZ, hour: "numeric", minute: "2-digit" }).format(d);
   return `${day} · ${time}`;
+}
+
+/** "Fri 23 Oct · 7:00 pm – 9:00 pm", or just the start with no end time. */
+export function formatWhenRange(plan: { starts_at: string | null; duration_mins?: number | null }): string | null {
+  const end = endLabel(plan.starts_at, plan.duration_mins);
+  return end ? `${formatWhen(plan.starts_at)} – ${end}` : formatWhen(plan.starts_at);
 }
 
 /** "Sat 7 Nov", the day only. */

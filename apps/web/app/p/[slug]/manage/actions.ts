@@ -1,5 +1,6 @@
 "use server";
 
+import { durationLabel, endLabel, readDuration } from "@dibs/shared/duration";
 import { renamed } from "@dibs/shared/plan-name";
 import { isScene } from "@dibs/shared/scenes";
 import { FILTERED_NOTE, isFiltered } from "@dibs/shared/moderation";
@@ -137,6 +138,23 @@ export async function setWhen(slug: string, local: string): Promise<Result> {
   const same = startsAt === view.plan.starts_at || (startsAt && view.plan.starts_at && Date.parse(startsAt) === Date.parse(view.plan.starts_at));
   if (same) return {};
   await announce(slug, view, { starts_at: startsAt, ...renamed(view.plan, { starts_at: startsAt }) }, startsAt ? `Moved to ${formatWhen(startsAt)}.` : "Time to be decided.");
+  return {};
+}
+
+/** How long it runs, in minutes; null takes the end time off. The end moves with the start. */
+export async function setDuration(slug: string, raw: number | null): Promise<Result> {
+  const view = await editable(slug);
+  if (!isView(view)) return view;
+  const mins = readDuration(raw);
+  if (mins === undefined) return { error: "Pick anything from 5 minutes to a whole day." };
+  if (mins === (view.plan.duration_mins ?? null)) return {};
+  const end = endLabel(view.plan.starts_at, mins);
+  try {
+    await announce(slug, view, { duration_mins: mins }, !mins ? "No end time now." : end ? `Goes till ${end}.` : `Goes for ${durationLabel(mins)}.`);
+  } catch (e) {
+    console.error("setDuration", e);
+    return { error: "Couldn't save that. Give it another go in a bit." };
+  }
   return {};
 }
 

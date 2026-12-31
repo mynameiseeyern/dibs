@@ -323,6 +323,8 @@ export interface CrewPlanRow {
   status: "voting" | "locked" | "wrapped" | "cancelled";
   /** ISO start, or null while the day's still being worked out. */
   starts_at: string | null;
+  /** Minutes, if there's an end time. Missing on older servers. */
+  duration_mins?: number | null;
   /** "Fri 7pm", Sydney time, from the server. */
   when: string | null;
   place: string | null;
@@ -345,7 +347,7 @@ export interface CrewPlanSections {
   past: CrewPlanRow[];
 }
 
-/** A plan stays in Coming up until six hours after it starts, like the home screen. */
+/** A plan stays in Coming up until six hours after it starts (or it ends, if that's later), like the home screen. */
 const STILL_ON_MS = 6 * 3600 * 1000;
 
 /**
@@ -357,7 +359,7 @@ export function crewPlanSections(rows: readonly CrewPlanRow[], now: number): Cre
   const t = (r: CrewPlanRow) => (r.starts_at ? Date.parse(r.starts_at) : null);
   const still_deciding = rows.filter((r) => r.status === "voting" && !r.starts_at).sort((a, b) => a.created_at.localeCompare(b.created_at));
   const coming_up = rows
-    .filter((r) => live(r) && !still_deciding.includes(r) && (t(r) === null || t(r)! > now - STILL_ON_MS))
+    .filter((r) => live(r) && !still_deciding.includes(r) && (t(r) === null || t(r)! > now - Math.max(STILL_ON_MS, (r.duration_mins ?? 0) * 60_000)))
     .sort((a, b) => (t(a) ?? Infinity) - (t(b) ?? Infinity));
   const past = rows
     .filter((r) => !still_deciding.includes(r) && !coming_up.includes(r))

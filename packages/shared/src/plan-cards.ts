@@ -3,6 +3,7 @@
 // lit: whatever matters right now. The lit one sits on a painted scene (scenes.ts), except the bill. The web (PlanCards.tsx) and the app (plan-cards.tsx) draw
 // what this says, so they always agree. Tested in plan-cards.test.ts.
 
+import { timeRange } from "./duration";
 import { planOver } from "./scenes";
 
 const TZ = "Australia/Sydney";
@@ -26,6 +27,8 @@ export interface PlanInfoCard {
 export interface PlanCardFacts {
   status: "voting" | "locked" | "wrapped";
   starts_at: string | null;
+  /** Minutes, if there's an end time. */
+  duration_mins?: number | null;
   /** The set place, if there is one. */
   place: string | null;
   area: string | null;
@@ -65,10 +68,10 @@ function whenCard(f: PlanCardFacts, now: number): PlanInfoCard {
   const at = new Date(f.starts_at);
   const say = (o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-AU", { timeZone: TZ, ...o }).format(at);
   // The label says where the plan's at, so the page needs no status chip: "Locked in for 7:00 pm".
-  const base = { kind: "when" as const, label: f.status === "locked" ? "Locked in for" : "When", big: say({ hour: "numeric", minute: "2-digit" }), lines: [say({ weekday: "long" }), say({ day: "numeric", month: "long" })] };
+  const base = { kind: "when" as const, label: f.status === "locked" ? "Locked in for" : "When", big: timeRange(f.starts_at, f.duration_mins) ?? say({ hour: "numeric", minute: "2-digit" }), lines: [say({ weekday: "long" }), say({ day: "numeric", month: "long" })] };
   const ms = at.getTime() - now;
   // It's been: ask how it went, instead of a countdown to nothing.
-  if (f.status === "wrapped" || planOver(f.starts_at, now)) return card({ kind: "when", label: ms <= 0 ? `That was ${say({ weekday: "long" })}` : "All wrapped up", big: "How was it?", lines: [say({ day: "numeric", month: "long" })] });
+  if (f.status === "wrapped" || planOver(f.starts_at, now, f.duration_mins)) return card({ kind: "when", label: ms <= 0 ? `That was ${say({ weekday: "long" })}` : "All wrapped up", big: "How was it?", lines: [say({ day: "numeric", month: "long" })] });
   if (ms <= 0) return card({ ...base, label: "Started at", metric: "On", num: "Now" });
   const days = day(at.getTime()) - day(now);
   if (days > 0) return card({ ...base, metric: days === 1 ? "Day to go" : "Days to go", num: String(days) });
@@ -110,7 +113,7 @@ function whoCard(f: PlanCardFacts, now: number): PlanInfoCard {
   const base = { kind: "who" as const, label: "Who", lines: names(f.names) };
   if (f.status === "wrapped") return card({ ...base, big: `${f.going} came` });
   // It's been, but nobody's said who came yet. Spots don't matter any more.
-  if (planOver(f.starts_at, now)) return card({ ...base, big: `${f.going} went` });
+  if (planOver(f.starts_at, now, f.duration_mins)) return card({ ...base, big: `${f.going} went` });
   const big = `${f.going} going`;
   if (f.capacity === null) return card({ ...base, big });
   const left = Math.max(f.capacity - f.going, 0);
@@ -144,3 +147,6 @@ export function planCards(f: PlanCardFacts, now = Date.now()): { lit: PlanInfoCa
   if (f.status === "voting" && !f.place) return { lit: where, rest: [when, who] };
   return { lit: when, rest: [where, who] };
 }
+
+/** The big fact goes down a size: a long name, or a start and an end time. `limit`: how many letters fit. */
+export const goesSmaller = (c: PlanInfoCard, limit = 14) => c.big.length > limit || (c.kind === "when" && c.big.includes("–"));

@@ -6,6 +6,7 @@ import { router, useFocusEffect, useLocalSearchParams } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import type { PlanEditRequest, PlanEditState } from "@dibs/shared/api";
 import { isScene, matchScene, SCENES, sceneLabel, skyAt, type SceneId } from "@dibs/shared/scenes";
+import { howLong } from "@dibs/shared/duration";
 import { TIME_PRESETS } from "@dibs/shared/daypart";
 import { DIBBY_VOLUMES, MAX_SPOTS, MIN_SPOTS, PLAN_EXTRAS, VIBES } from "@dibs/shared/plans";
 import * as Button from "@/components/ui/button";
@@ -19,6 +20,7 @@ import { toast } from "@/components/ui/toast";
 import { Choice } from "@/components/dibby/flow";
 import { DayStrip } from "@/components/dibby/day-strip";
 import { BigTime } from "@/components/dibby/big-time";
+import { HowLongSheet } from "@/components/dibby/how-long";
 import { PlacePicker } from "@/components/dibby/place";
 import { TypeRow } from "@/components/dibby/type-row";
 import { RepeatRow } from "@/components/dibby/repeat-row";
@@ -28,7 +30,7 @@ import { TopBar } from "@/components/dibby/top-bar";
 import { editPlan, getPlanEdit } from "@/lib/api";
 import { timeLabel } from "@/lib/when-words";
 
-type Sheet = "title" | "category" | "description" | "scene" | "when" | "where" | "deadline" | "spots" | "vibe" | "volume" | null;
+type Sheet = "title" | "category" | "description" | "scene" | "when" | "duration" | "where" | "deadline" | "spots" | "vibe" | "volume" | null;
 const DESCRIPTION_MAX = 500;
 
 /** Sydney wall clock for an ISO time: { ymd: "2026-12-04", hhmm: "19:00" }. */
@@ -124,6 +126,7 @@ export default function EditPlan() {
               <Row label="Details" value={state.description ? state.description.replace(/\s+/g, " ") : "None"} onPress={() => setSheet("description")} />
               {state.scene !== undefined ? <Row label="Scene" value={isScene(state.scene) ? sceneLabel(state.scene) : "Matches the plan"} onPress={() => setSheet("scene")} /> : null}
               <Row label="When" value={state.when_label ?? "To be decided"} onPress={() => setSheet("when")} />
+              {state.duration_mins !== undefined ? <Row label="How long" value={howLong(state.starts_at, state.duration_mins)} onPress={() => setSheet("duration")} /> : null}
               <Row label="Where" value={where} onPress={() => setSheet("where")} />
               {voting ? <Row label="Vote closes" value={state.deadline_label ?? "When you lock it in"} onPress={() => setSheet("deadline")} /> : null}
               {voting ? (
@@ -210,6 +213,14 @@ export default function EditPlan() {
         busy={busy}
         onClose={close}
         onSave={async (v) => (await save({ field: "when", value: v }, v ? "Time changed" : "Time cleared")) && close()}
+      />
+      <HowLongSheet
+        open={sheet === "duration"}
+        start={sydneyParts(state.starts_at).hhmm}
+        initial={state.duration_mins ?? null}
+        busy={busy}
+        onClose={close}
+        onSave={async (v) => (await save({ field: "duration", value: v }, v ? "Saved" : "End time taken off")) && close()}
       />
       <WhenSheet
         open={sheet === "deadline"}

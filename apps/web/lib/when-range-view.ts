@@ -1,5 +1,6 @@
 import "server-only";
 import type { WhenRangeDetail } from "@dibs/shared/api";
+import { slotMs } from "@dibs/shared/duration";
 import { planAccess } from "@dibs/shared/plans";
 import { sydneyDate } from "@dibs/shared/when";
 import { rangeDays, rankRange } from "@dibs/shared/when-range";
@@ -7,7 +8,6 @@ import { isoToLocal, localToIso } from "./time";
 import type { PlanView } from "./viewer";
 import { whenRanges } from "./when-range";
 
-const SLOT_MS = 2 * 60 * 60 * 1000;
 const TZ = "Australia/Sydney";
 const nextDay = (ymd: string) => new Date(Date.parse(`${ymd}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
 const part = (iso: string, o: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-AU", { timeZone: TZ, ...o }).format(new Date(iso));
@@ -42,7 +42,7 @@ export async function rangeFor(view: PlanView): Promise<WhenRangeDetail | null> 
       month: part(start, { month: "short" }),
       day_end: localToIso(`${nextDay(ymd)}T00:00`)!,
       slot_start: slotStart,
-      slot_end: slotStart ? new Date(Date.parse(slotStart) + SLOT_MS).toISOString() : null,
+      slot_end: slotStart ? new Date(Date.parse(slotStart) + slotMs(plan.duration_mins)).toISOString() : null,
     };
   };
 

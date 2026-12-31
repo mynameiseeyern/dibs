@@ -66,10 +66,11 @@ export function skyAt(startsAt: string | null | undefined): SceneSky {
 }
 
 const HOUR = 3_600_000;
-/** It's been and gone: six hours after the start, or the day after for a plan with no time. */
-export function planOver(startsAt: string | null | undefined, now = Date.now()): boolean {
+/** It's been and gone: when it ends, or with no end time six hours after the start (the day after for a plan with no time). */
+export function planOver(startsAt: string | null | undefined, now = Date.now(), mins?: number | null): boolean {
   const at = startsAt ? Date.parse(startsAt) : NaN;
   if (Number.isNaN(at)) return false;
+  if (mins) return now >= at + mins * 60_000;
   return now >= at + (isWholeDay(`0000-00-00T${sydneyTime(new Date(at))}`) ? 24 : 6) * HOUR;
 }
 
@@ -82,8 +83,8 @@ export interface PlanScene {
   over: boolean;
 }
 
-export function planScene(p: { scene?: string | null; category: string | null; title: string; starts_at: string | null; going: number; wrapped?: boolean }, now = Date.now()): PlanScene {
-  const over = Boolean(p.wrapped) || planOver(p.starts_at, now);
+export function planScene(p: { scene?: string | null; category: string | null; title: string; starts_at: string | null; duration_mins?: number | null; going: number; wrapped?: boolean }, now = Date.now()): PlanScene {
+  const over = Boolean(p.wrapped) || planOver(p.starts_at, now, p.duration_mins);
   if (over) return { id: "town", sky: "night", going: 1, over };
   return { id: isScene(p.scene) ? p.scene : matchScene(p.category, p.title), sky: skyAt(p.starts_at), going: Math.max(0, p.going), over };
 }

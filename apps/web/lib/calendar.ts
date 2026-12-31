@@ -1,7 +1,5 @@
+import { slotMs } from "@dibs/shared/duration";
 import type { Plan } from "@dibs/shared/types";
-
-/** How long a plan runs in calendars. Plans only have a start time. */
-const DURATION_MS = 2 * 60 * 60 * 1000;
 
 const stamp = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
 
@@ -33,7 +31,7 @@ const place = (plan: Plan) => (plan.venue_name && plan.venue_address ? `${plan.v
  */
 function planEvent(plan: Plan, url: string, status?: "confirmed" | "tentative", uid = `${plan.id}@dibby.social`): string[] {
   const start = new Date(plan.starts_at!);
-  const end = new Date(start.getTime() + DURATION_MS);
+  const end = new Date(start.getTime() + slotMs(plan.duration_mins));
   return [
     "BEGIN:VEVENT",
     `UID:${uid}`,
@@ -87,7 +85,7 @@ export const feedPath = (token: string) => `/cal/${token}.ics`;
 /** Google Calendar's own "add event" page, for people on desktop or without Apple Calendar. */
 export function googleCalendarLink(plan: Plan, url: string): string {
   const start = new Date(plan.starts_at!);
-  const end = new Date(start.getTime() + DURATION_MS);
+  const end = new Date(start.getTime() + slotMs(plan.duration_mins));
   const q = new URLSearchParams({
     action: "TEMPLATE",
     text: plan.title,
@@ -101,7 +99,7 @@ export function googleCalendarLink(plan: Plan, url: string): string {
 /** Outlook's add-event page. `work` uses Microsoft 365 (outlook.office.com), otherwise Outlook.com. */
 export function outlookCalendarLink(plan: Plan, url: string, work = false): string {
   const start = new Date(plan.starts_at!);
-  const end = new Date(start.getTime() + DURATION_MS);
+  const end = new Date(start.getTime() + slotMs(plan.duration_mins));
   const q = new URLSearchParams({
     path: "/calendar/action/compose",
     rru: "addevent",

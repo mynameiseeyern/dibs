@@ -109,6 +109,7 @@ function Plan({ slug, detail, apply, refresh }: { slug: string; detail: PlanDeta
   const cards = planCards({
     status: wrapped ? "wrapped" : plan.status === "voting" ? "voting" : "locked",
     starts_at: plan.starts_at,
+    duration_mins: plan.duration_mins,
     place: plan.place,
     area: plan.area,
     address: detail.address ?? null,
@@ -128,8 +129,8 @@ function Plan({ slug, detail, apply, refresh }: { slug: string; detail: PlanDeta
   const inNow = (going ?? []).filter((g) => !g.waitlisted && g.rsvp !== "out" && g.rsvp !== "maybe");
   const cameNow = came?.flatMap((n) => inNow.find((g) => g.name.split(" ")[0] === n) ?? []);
   const faces = !cameNow ? inNow : cameNow.length === came!.length ? cameNow : [];
-  const over = planOver(plan.starts_at);
-  const scene = planScene({ scene: detail.scene, category: plan.category, title: plan.title, starts_at: plan.starts_at, going: plan.going, wrapped });
+  const over = planOver(plan.starts_at, undefined, plan.duration_mins);
+  const scene = planScene({ scene: detail.scene, category: plan.category, title: plan.title, starts_at: plan.starts_at, duration_mins: plan.duration_mins, going: plan.going, wrapped });
   const press = {
     when: over && detail.bills?.wrap === "ready" ? () => router.push(`/p/${slug}/wrap`) : detail.when || detail.when_range ? () => goTo("when") : detail.calendar ? () => setCalendarOpen(true) : undefined,
     where: detail.directions ? () => void Linking.openURL(detail.directions!) : plan.status === "voting" && detail.vote ? () => goTo("vote") : undefined,
@@ -146,7 +147,7 @@ function Plan({ slug, detail, apply, refresh }: { slug: string; detail: PlanDeta
 
   // The card, for a called-off plan.
   const facts: PlanFact[] = [];
-  const when = whenLong(plan.starts_at);
+  const when = whenLong(plan.starts_at, plan.duration_mins);
   facts.push(when ? { icon: "calendar-line", text: when } : { icon: "calendar-line", text: "Time to be decided", muted: true });
   facts.push(plan.place ? { icon: "map-pin-line", text: plan.place } : plan.area ? { icon: "map-pin-line", text: plan.area } : { icon: "map-pin-line", text: "Place to be decided", muted: true });
 

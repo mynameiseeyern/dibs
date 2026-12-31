@@ -220,6 +220,7 @@ async function crewPlans(crewId: string, userId: string): Promise<CrewPlanSectio
         title: plan.title,
         status: plan.status,
         starts_at: plan.starts_at,
+        duration_mins: plan.duration_mins ?? null,
         when: formatShort(plan.starts_at),
         place: plan.venue_name,
         area: plan.area,

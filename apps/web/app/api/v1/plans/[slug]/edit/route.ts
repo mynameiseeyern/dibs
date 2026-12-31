@@ -14,6 +14,7 @@ import {
   setCategory,
   setDescription,
   setDibbyVolume,
+  setDuration,
   setExtra,
   setMultiVote,
   setPlace,
@@ -74,6 +75,9 @@ async function apply(slug: string, body: Record<string, unknown>): Promise<{ err
       return setArea(slug, str(v));
     case "when":
       return setWhen(slug, str(v));
+    case "duration":
+      if (v !== null && typeof v !== "number") return { error: "Pick how long it goes for." };
+      return setDuration(slug, v);
     case "vote_deadline":
       return setVoteDeadline(slug, str(v));
     case "capacity":
@@ -133,6 +137,7 @@ async function editState(slug: string): Promise<PlanEditState | "missing" | "not
     categories: [...new Set([...saved, ...PLAN_CATEGORIES.map((c) => c.label)])],
     extras_off: plan.extras_off ?? [],
     starts_at: plan.starts_at,
+    duration_mins: plan.duration_mins ?? null,
     when_label: formatWhen(plan.starts_at),
     vote_deadline: plan.vote_deadline,
     deadline_label: formatWhen(plan.vote_deadline),

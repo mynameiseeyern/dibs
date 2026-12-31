@@ -1,3 +1,5 @@
+import { endLabel } from "@dibs/shared/duration";
+
 /** Sydney wall-clock days, the same strings the web's DateTime uses ("2026-11-14"). */
 
 const TZ = "Australia/Sydney";
@@ -31,12 +33,13 @@ export function dayWord(ymd: string, today = sydneyToday()): string {
 }
 
 /** "Fri 28 Nov · 3:00 pm", Sydney time: the web's formatWhen (apps/web/lib/time.ts). */
-export function whenLong(iso: string | null): string | null {
+export function whenLong(iso: string | null, mins?: number | null): string | null {
   if (!iso) return null;
   const d = new Date(iso);
   const day = new Intl.DateTimeFormat("en-AU", { timeZone: "Australia/Sydney", weekday: "short", day: "numeric", month: "short" }).format(d);
   const time = new Intl.DateTimeFormat("en-AU", { timeZone: "Australia/Sydney", hour: "numeric", minute: "2-digit" }).format(d);
-  return `${day} · ${time}`;
+  const end = endLabel(iso, mins);
+  return `${day} · ${time}${end ? ` – ${end}` : ""}`;
 }
 
 /** "Sat, 7 Nov" and "11:00 am", Sydney time: the two lines of the web's When fact. */

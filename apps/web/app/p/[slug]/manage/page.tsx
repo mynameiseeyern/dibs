@@ -3,7 +3,7 @@ import { TZ, formatWhen } from "@/lib/time";
 import { canDeletePlan, countIn, wrapState } from "@dibs/shared/plans";
 import { loadPlan } from "@/lib/viewer";
 import { maxVotes } from "@dibs/shared/votes";
-import { cancelPlan, deletePlan, openVote, setArea, setExtra, setCategory, setDescription, setCapacity, setDibbyVolume, setMultiVote, setPlace, setPlusOnes, setScene, setTitle, setVibe, setVoteDeadline, setWhen } from "./actions";
+import { cancelPlan, deletePlan, openVote, setArea, setExtra, setCategory, setDescription, setDuration, setCapacity, setDibbyVolume, setMultiVote, setPlace, setPlusOnes, setScene, setTitle, setVibe, setVoteDeadline, setWhen } from "./actions";
 import { store } from "@/lib/store";
 import { EditPlan } from "./EditPlan";
 import "../plan-top.css";
@@ -72,6 +72,7 @@ export default async function Manage({ params }: { params: Promise<{ slug: strin
         description={plan.description ?? null}
         scene={plan.scene ?? null}
         startsAt={plan.starts_at}
+        duration={plan.duration_mins ?? null}
         savedCategories={profile?.plan_categories ?? []}
         signedIn={Boolean(view.organiser)}
         extrasOff={plan.extras_off ?? []}
@@ -108,6 +109,7 @@ export default async function Manage({ params }: { params: Promise<{ slug: strin
           setCategory: setCategory.bind(null, slug),
           setScene: setScene.bind(null, slug),
           setDescription: setDescription.bind(null, slug),
+          setDuration: setDuration.bind(null, slug),
           setWhen: setWhen.bind(null, slug),
           setArea: setArea.bind(null, slug),
           setVoteDeadline: setVoteDeadline.bind(null, slug),

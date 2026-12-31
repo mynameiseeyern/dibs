@@ -9,7 +9,7 @@ export function planStatus(plan: Plan): { label: string; tone: "warning" | "succ
       return { label: plan.vote_deadline ? `Voting · closes ${formatShort(plan.vote_deadline)}` : "Voting", tone: "warning", icon: "ri-time-line" };
     case "locked":
       // It's been, and nobody's wrapped it up yet.
-      if (planOver(plan.starts_at)) return { label: "Done", tone: "faded", icon: "ri-check-line" };
+      if (planOver(plan.starts_at, undefined, plan.duration_mins)) return { label: "Done", tone: "faded", icon: "ri-check-line" };
       return { label: "Locked in", tone: "success", icon: "ri-lock-2-line" };
     case "wrapped":
       return { label: "Wrapped", tone: "primary", icon: "ri-flag-line" };

@@ -18,6 +18,8 @@ export interface Plan {
   title: string;
   area: string | null;
   starts_at: string | null;
+  /** How long it runs, in minutes (duration.ts). Null, or missing on old rows: no end time. */
+  duration_mins?: number | null;
   venue_place_id: string | null;
   venue_name: string | null;
   /** A custom (typed-in) set place's address. Only shown to people in the plan. */
